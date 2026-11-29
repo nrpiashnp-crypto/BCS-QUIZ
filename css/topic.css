@@ -133,3 +133,4 @@ body.tp{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .sj-more{margin-top:10px;width:100%;min-height:48px;border:1px solid #13294b;border-radius:3px;background:#fffdf8;font-size:15px;font-weight:700;color:#13294b;cursor:pointer}
 .sj-none{margin:12px 0 0;font-size:15px;line-height:1.65}
 .sj-ch>button:focus-visible,.sj-ls a:focus-visible,.sj-sort button:focus-visible,.sj-more:focus-visible,.sj-card:focus-visible{outline:2px solid #13294b;outline-offset:2px}
+body.tp-on .omr{display:none}

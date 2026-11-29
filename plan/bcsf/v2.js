@@ -23,7 +23,7 @@ function js(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){r
 function put(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var K=['ক','খ','গ'];
 var LEN=[[50,'হাতে সময় কম, রোজ বেশি পড়তে পারবেন'],[100,'রোজ এক-দুই ঘণ্টা পড়তে পারবেন'],[150,'চাকরি বা ক্লাসের পাশে অল্প অল্প করে']];
-var PH=[['আমি কোথায় আছি?','প্রস্তুতি যাচাই, [২৫] মিনিট। দিতে না চাইলে বাদ দিয়ে শুরু করা যায়।'],['প্রতিদিনের রিভিশন, প্রশ্ন আর শিট','১০টি বিষয় পালা করে আসে।'],['সাপ্তাহিক পরীক্ষা','ওই সপ্তাহে পড়া সব টপিক নিয়ে।'],['শেষ রিভিশন','পূর্ণাঙ্গ মডেল টেস্ট আর ভুলের খাতা।']];
+var PH=[['আমি কোথায় আছি?','প্রস্তুতি যাচাই। দিতে না চাইলে বাদ দিয়ে শুরু করা যায়।'],['প্রতিদিনের রিভিশন, প্রশ্ন আর শিট','১০টি বিষয় পালা করে আসে।'],['সাপ্তাহিক পরীক্ষা','ওই সপ্তাহে পড়া সব টপিক নিয়ে।'],['শেষ রিভিশন','পূর্ণাঙ্গ মডেল টেস্ট আর ভুলের খাতা।']];
 var IDX={};
 function idx(s){if(!IDX[s])IDX[s]=fetch('/subject/idx/'+s+'.json').then(function(r){if(!r.ok)throw 0;return r.json()});return IDX[s]}
 function routine(){var r=js('lb:bcsf');return r&&r.d&&r.start?r:null}
