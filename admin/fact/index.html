@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#f3ead7">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ফ্যাক্ট চেক: অ্যাডমিন · লিয়ানা বুকস</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/paper.css">
+<style>
+/* ফ্যাক্ট চেকের অ্যাডমিন (কাজ গ-৫; plan.md §৪.৩)। ছাত্রের পাঠানো তথ্যে রায়, ব্যাখ্যা, উৎস, প্রকাশের দিন দিয়ে "প্রকাশ" বা "বাদ"।
+   পথ /api/admin/fact (functions/api/admin/fact.js → functions/api/fact/[[p]].js); শুধু ADMIN_EMAILS-এর ইমেইল। */
+body.paper{margin:0;min-height:100vh}
+.ad{max-width:720px;margin:0 auto;padding:0 16px 48px}
+.ad-tabs{display:flex;gap:8px;margin:12px 0}
+.ad-tabs button{flex:1}
+.ad-it{border:1px solid var(--pp-ink);padding:12px;margin:14px 0}
+.ad-it q{display:block;font-size:19px;line-height:1.5}
+.ad-meta{font-family:var(--pp-sans);font-size:13px;color:var(--pp-ink2);margin:4px 0 0;line-height:1.6}
+.ad-v{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 0}
+.ad-v label{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 12px;border:1px solid var(--pp-ink);font-family:var(--pp-sans);font-size:15px;cursor:pointer}
+.ad-v input{width:18px;height:18px;accent-color:#1d1a16}
+.ad-src{display:grid;grid-template-columns:1fr 2fr;gap:6px;margin-top:6px}
+.ad-row{display:flex;gap:8px;margin-top:14px}
+.ad-row .pp-btn{flex:1}
+.ad-msg{font-family:var(--pp-sans);font-size:14px;margin:8px 0 0}
+.ad-msg.bad{color:var(--pp-false)}
+.ad-done{opacity:.55}
+</style>
+</head>
+<body class="paper">
+<main class="ad">
+  <div class="pp-np pp-sm"><h1>ফ্যাক্ট চেক</h1><p class="pp-ed">অ্যাডমিন · দৈনিক লিয়ানা</p></div>
+  <hr class="pp-dbl">
+  <div class="ad-tabs pp-chips" role="group" aria-label="অবস্থা">
+    <button type="button" data-st="new" aria-pressed="true">নতুন</button>
+    <button type="button" data-st="pub" aria-pressed="false">প্রকাশিত</button>
+    <button type="button" data-st="no" aria-pressed="false">বাদ</button>
+  </div>
+  <p class="ad-msg" id="msg" role="status"></p>
+  <div id="list"></div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var bn = function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
+  var SUB = {bangla: 'বাংলা', bangladesh: 'বাংলাদেশ', economics: 'অর্থনীতি', english: 'ইংরেজি', ethics: 'নৈতিকতা', geography: 'ভূগোল', ict: 'আইসিটি', international: 'আন্তর্জাতিক', law: 'আইন', math: 'গণিত', mental: 'মানসিক দক্ষতা', samprotik: 'সাম্প্রতিক', science: 'বিজ্ঞান', other: 'অন্যান্য'};
+  var V = [['true', 'ঠিক'], ['false', 'ভুল'], ['part', 'আংশিক ঠিক']];
+  var st = 'new';
+
+  function item(x) {
+    var src = (x.src || []).concat([{}, {}, {}]).slice(0, 3);
+    return '<form class="ad-it pp-form" data-id="' + x.id + '"><q>' + esc(x.claim) + '</q>' +
+      '<p class="ad-meta">' + esc(SUB[x.subj] || x.subj || '') + ' · ' + new Date(x.ts).toLocaleString('bn-BD', {timeZone: 'Asia/Dhaka'}) +
+      (x.seen ? '<br>কোথায় পেয়েছেন: ' + esc(x.seen) : '') + '<br>নাম: ' + (x.show_name ? 'দেখাতে চেয়েছেন' : 'চাননি (একজন শিক্ষার্থী)') + '</p>' +
+      '<div class="ad-v" role="radiogroup" aria-label="রায়">' + V.map(function (v) {
+        return '<label><input type="radio" name="verdict" value="' + v[0] + '"' + (x.verdict === v[0] ? ' checked' : '') + '><span class="pp-v-' + v[0] + '">' + v[1] + '</span></label>';
+      }).join('') + '</div>' +
+      '<label>ব্যাখ্যা (৬০০ অক্ষর পর্যন্ত)</label><textarea name="ans" maxlength="600">' + esc(x.ans || '') + '</textarea>' +
+      '<label>তথ্যসূত্র (১-৩টা, https লিংক)</label>' + src.map(function (s, i) {
+        return '<div class="ad-src"><input type="text" name="t' + i + '" placeholder="নাম" aria-label="উৎসের নাম ' + bn(i + 1) + '" value="' + esc(s.t || '') + '">' +
+          '<input type="text" name="u' + i + '" placeholder="https://…" aria-label="উৎসের লিংক ' + bn(i + 1) + '" value="' + esc(s.u || '') + '" inputmode="url"></div>';
+      }).join('') +
+      (x.show_name ? '<label>প্রকাশের নাম</label><input type="text" name="name" maxlength="80" value="' + esc(x.name || '') + '">' : '') +
+      '<label>প্রকাশের দিন</label><input type="text" name="pub_day" value="' + esc(x.pub_day || x.tomorrow || '') + '" pattern="\\d{4}-\\d{2}-\\d{2}">' +
+      '<div class="ad-row"><button class="pp-btn" type="submit" value="pub">প্রকাশ</button><button class="pp-btn pp-ghost" type="button" data-no>বাদ</button></div>' +
+      '<p class="ad-msg" aria-live="polite"></p></form>';
+  }
+  function post(body) {
+    return fetch('/api/admin/fact', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); });
+  }
+  var ERR = {verdict: 'রায় বাছুন।', ans: 'ব্যাখ্যা লিখুন (৬০০ অক্ষরের মধ্যে)।', src: 'অন্তত একটা উৎস দিন (নাম আর https লিংক)।', day: 'দিন লিখুন: YYYY-MM-DD।'};
+  function done(f, j, word) {
+    var m = f.querySelector('.ad-msg');
+    if (j._s === 200 && j.ok) { m.className = 'ad-msg'; m.textContent = word; f.classList.add('ad-done'); f.querySelectorAll('button,input,textarea').forEach(function (e) { e.disabled = true; }); }
+    else { m.className = 'ad-msg bad'; m.textContent = ERR[j.error] || 'হয়নি (' + bn(j._s) + ')।'; }
+  }
+  $('list').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, g = function (n) { var el = f.elements[n]; return el ? el.value.trim() : ''; };
+    var v = f.querySelector('input[name=verdict]:checked');
+    var src = [0, 1, 2].map(function (i) { return {t: g('t' + i), u: g('u' + i)}; }).filter(function (s) { return s.t || s.u; });
+    post({id: +f.getAttribute('data-id'), st: 'pub', verdict: v ? v.value : '', ans: g('ans'), src: src, pub_day: g('pub_day'), name: g('name')})
+      .then(function (j) { done(f, j, 'প্রকাশ হয়েছে (' + g('pub_day') + ')।'); });
+  });
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-no]'); if (!b) return;
+    var f = b.closest('form');
+    post({id: +f.getAttribute('data-id'), st: 'no'}).then(function (j) { done(f, j, 'বাদ দেওয়া হয়েছে।'); });
+  });
+  function load() {
+    $('msg').textContent = ''; $('list').innerHTML = '';
+    fetch('/api/admin/fact?st=' + st, {credentials: 'same-origin'}).then(function (r) {
+      if (r.status === 401) throw 'login'; if (r.status === 403) throw 'admin'; if (!r.ok) throw 'err'; return r.json();
+    }).then(function (j) {
+      var rows = j.rows || [];
+      $('msg').textContent = bn(rows.length) + 'টি';
+      $('list').innerHTML = rows.map(item).join('');
+    }).catch(function (e) {
+      $('msg').className = 'ad-msg bad';
+      $('msg').innerHTML = e === 'login' ? 'আগে <a href="/account/">লগইন</a> করুন (অ্যাডমিন ইমেইল দিয়ে)।' : e === 'admin' ? 'এই ইমেইল অ্যাডমিন তালিকায় নেই।' : 'সার্ভারে সমস্যা, একটু পরে আবার চেষ্টা করুন।';
+    });
+  }
+  document.querySelector('.ad-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    st = b.getAttribute('data-st');
+    document.querySelectorAll('.ad-tabs button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>
