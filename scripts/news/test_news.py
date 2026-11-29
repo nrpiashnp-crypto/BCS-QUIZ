@@ -616,6 +616,21 @@ class MasikTest(unittest.TestCase):
             self.assertNotIn(".mz{", day)                                             # মাসিকের CSS শুধু মাসিকের পাতায়
 
 
+class SubjectTagTest(unittest.TestCase):
+    """দ-২১: লেখার একই AI-ডাকে বিষয়-চিহ্ন; ভুল বা না দিলে স্ক্রিপ্টের ম্যাপ; দিনের আর মাসের ফাইলে subject ঘর।"""
+
+    def test_fix_and_public(self):
+        g = {"category": "economy", "score": 7, "section": "bd"}
+        self.assertEqual(pick._fix({"category": "scitech", "section": "gk", "subject": "economy"}, g)["subject"], "economy")
+        self.assertEqual(pick._fix({"category": "scitech", "section": "gk", "subject": "bangla_english"}, g)["subject"], "science")
+        self.assertEqual(pick._fix({"category": "law", "section": "intl"}, g)["subject"], "international")
+        it = {"title": "ক", "short": "খ", "detail": "গ", "category": "law", "section": "bd", "score": 8, "sources": [], "subject": "international"}
+        self.assertEqual(build.public_item(it, 1, "2026-11-29")["subject"], "international")
+        it.pop("subject")
+        self.assertEqual(build.public_item(it, 1, "2026-11-29")["subject"], "bangladesh")
+        self.assertIn('"subject":"bangladesh|international|science|economy"', pick.WRITE_PROMPT)
+
+
 class IssueTest(unittest.TestCase):
     """দৈনিক লিয়ানার সংখ্যা (দ-১২): এক নজরে ছাঁচে, নিয়োগ-নোটিশ গোনা, ভাঙা লিংকে শুধু সেই ভাগ বাদ — AI নয়।"""
 

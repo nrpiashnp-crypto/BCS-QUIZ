@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from common import CATEGORIES, HOME_QUOTA, NEWS_DIR, SECTIONS, now_dhaka, read_json, write_json
+from subjects import subject_of
 
 QC_VERSION = 2          # ২০২৬-১১-১০: পরীক্ষার জন্য গুরুত্বপূর্ণ + ছক ৩-৬ + বানান-ধাপ (quality.py)
 
@@ -23,6 +24,7 @@ def public_item(item: dict, n: int, date: str) -> dict:
         "category_bn": CATEGORIES[item["category"]],
         "section": item.get("section", "intl"),
         "section_bn": SECTIONS[item.get("section", "intl")],
+        "subject": subject_of(item),                                 # দৈনিক লিয়ানার ৫ বিষয়ের একটা (দ-২১; subjects.py)
         "score": item["score"],
         "facts": [{"label": f["label"], "value": f["value"]} for f in item.get("facts", [])],
         "sources": item["sources"],
@@ -73,7 +75,7 @@ def update_month(day: dict) -> dict:
     for it in day["top"] + day["more"]:
         if it["score"] >= MONTH_MIN_SCORE:
             month["items"].append({"date": date, "id": it["id"], "title": it["title"], "short": it["short"],
-                                   "section": it["section"], "category": it["category"], "score": it["score"]})
+                                   "section": it["section"], "category": it["category"], "subject": subject_of(it), "score": it["score"]})
     month["items"].sort(key=lambda x: (-x["score"], x["date"]))
     month["updated"] = day["generated_at"]
     write_json(path, month)
@@ -102,7 +104,7 @@ def rebuild_all(news_dir=None) -> None:
         for it in [*day.get("top", []), *day.get("more", [])]:
             if it["score"] >= MONTH_MIN_SCORE:
                 m["items"].append({"date": day["date"], "id": it["id"], "title": it["title"], "short": it["short"],
-                                   "section": it["section"], "category": it["category"], "score": it["score"]})
+                                   "section": it["section"], "category": it["category"], "subject": subject_of(it), "score": it["score"]})
         m["updated"] = day.get("generated_at", "")
     for ym, m in months.items():
         m["items"].sort(key=lambda x: (-x["score"], x["date"]))
