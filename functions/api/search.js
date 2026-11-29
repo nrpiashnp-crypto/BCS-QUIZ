@@ -12,7 +12,7 @@
      {rows:[[id, kind, tid, src, txt, nrm], …]}  (এক বারে ২০০) → {ok, add, upd, same}
      {op:'sheets', off}  D1-এর rd_part থেকে ২০০টা অংশ খোঁজায় তোলে → {ok, n, next}  (next null হলে শেষ)
      {op:'count'}  → {docs, miss}
-   GET  /api/admin/search/load?days=7  (চাবিতে) → {zero:[[q, n]], top:[[q, n]]}  শূন্য-ফল আর বেশি খোঁজা (খ-৫-এর খাতা)
+   GET  /api/admin/search/load?days=7  (চাবিতে, বা অ্যাডমিন লগইনে; /admin/search/ পাতা) → {zero:[[q, n]], top:[[q, n]]}  শূন্য-ফল আর বেশি খোঁজা (খ-৫-এর খাতা)
    নতুন টেবিল (কোড থেকে CREATE … IF NOT EXISTS; চালু কোনো টেবিল বদলায় না, কিছু মোছে না):
      qs_doc(rid, id, kind, tid, src, txt, nrm, h)  খোঁজার দলিল; id এক থাকলে হালনাগাদ
      qs (fts5, trigram, external content = qs_doc)  খোঁজার সূচি
@@ -154,8 +154,19 @@ async function upsert(db, docs) {
   return {add, upd, same};
 }
 
-export async function admin(req, db, now = Date.now()) {
-  if (!(await keyOk(req, db))) return json({error: 'key'}, 403);
+/* অ্যাডমিন লগইন (ADMIN_EMAILS-এর ইমেইল): শুধু খাতা দেখতে (GET) */
+async function adminUser(req, db, env) {
+  const m = (req.headers.get('Cookie') || '').match(/(?:^|;\s*)lb_s=([A-Za-z0-9_-]+)/);
+  if (!m || !env) return false;
+  try {
+    const u = await db.prepare('SELECT u.email FROM sessions s JOIN users u ON u.id = s.uid WHERE s.token = ? AND s.exp > ?').bind(await sha(m[1]), Date.now()).first();
+    return !!(u && u.email) && String(env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,]+/).filter(Boolean).includes(u.email.toLowerCase());
+  } catch (e) { return false; }
+}
+
+export async function admin(req, db, now = Date.now(), env = null) {
+  const viaKey = /^Bearer /.test(req.headers.get('Authorization') || '') && await keyOk(req, db);
+  if (!viaKey && !(req.method === 'GET' && await adminUser(req, db, env))) return json({error: 'key'}, 403);
   await setup(db);
   if (req.method === 'GET') {
     const url = new URL(req.url), days = Math.max(1, Math.min(60, parseInt(url.searchParams.get('days'), 10) || 7));
@@ -195,7 +206,7 @@ export async function onRequest({request, env}) {
   const db = env.DB;
   const path = new URL(request.url).pathname.replace(/\/+$/, '');
   try {
-    if (path === '/api/admin/search/load') return await admin(request, db);
+    if (path === '/api/admin/search/load') return await admin(request, db, Date.now(), env);
     if (path === '/api/search' && request.method === 'GET') {
       const cache = typeof caches !== 'undefined' ? caches.default : null;
       const key = new Request(request.url, {method: 'GET'});

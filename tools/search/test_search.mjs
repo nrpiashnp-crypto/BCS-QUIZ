@@ -143,11 +143,23 @@ if (rows.length) {
   ok('গতি: প্রতি খোঁজা <৫০ms');
 }
 
+// ১২ক. অ্যাডমিন লগইনে খাতা দেখা যায় (GET), তোলা যায় না (POST); সাধারণ লগইনে কিছুই না
+D.raw.exec('CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT); CREATE TABLE sessions(token TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)');
+D.raw.exec("INSERT INTO users VALUES(1, 'boss@example.org'), (2, 'learner@example.org')");
+D.raw.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await sha('tokA'), 1, Date.now() + 9e9);
+D.raw.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await sha('tokB'), 2, Date.now() + 9e9);
+const ENV = {ADMIN_EMAILS: 'boss@example.org'};
+const asUser = async (tok, method) => (await admin(new Request(O + '/api/admin/search/load?days=7', {method, headers: {Cookie: 'lb_s=' + tok}, body: method === 'POST' ? '{"op":"count"}' : undefined}), D, NOW, ENV)).status;
+assert.equal(await asUser('tokA', 'GET'), 200);
+assert.equal(await asUser('tokA', 'POST'), 403);
+assert.equal(await asUser('tokB', 'GET'), 403);
+ok('অ্যাডমিন লগইনে খাতা দেখা যায়, তোলা নয়; সাধারণ লগইনে 403');
+
 // ১৩. চালু টেবিল অক্ষত, নতুন শুধু qs_*
 const after = D.raw.prepare("SELECT name, sql FROM sqlite_master WHERE name IN ('upkey','rd_part')").all();
 assert.deepEqual(after, before);
 const names = D.raw.prepare("SELECT name FROM sqlite_master WHERE type IN ('table') AND name NOT LIKE 'qs\\_%' ESCAPE '\\' ORDER BY name").all().map(x => x.name);
-assert.deepEqual(names, ['qs', 'rd_part', 'upkey']);
+assert.deepEqual(names, ['qs', 'rd_part', 'sessions', 'upkey', 'users']);
 assert.equal(SCHEMA.filter(s => !/IF NOT EXISTS/.test(s)).length, 0);
 ok('চালু টেবিল অক্ষত; নতুন শুধু qs, qs_doc, qs_q, qs_rate');
 console.log('সব পরীক্ষা পাশ:', n);
