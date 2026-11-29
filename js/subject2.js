@@ -22,7 +22,7 @@
   var href = function (t) { return '/topic/?t=' + encodeURIComponent(t.id); };
 
   var SID = new URLSearchParams(location.search).get('s');
-  if (!SID) { var m = /^\/subject\/v2\/([a-z]+)\/?$/.exec(location.pathname); if (m) SID = m[1]; }
+  if (!SID) { var m = /^\/subject\/(?:v2\/)?([a-z]+)\/?$/.exec(location.pathname); if (m) SID = m[1]; }
   var S = null; SUBJ.forEach(function (x) { if (x[0] === SID) S = x; });
 
   var I = null, CH = [], ALL = [], P = null, OPEN = -1, MORE = false;
@@ -30,7 +30,7 @@
   function miss(net) {
     $('pg').hidden = true; $('miss').hidden = false; $('bcC').hidden = true; $('bcC').previousElementSibling.hidden = true;
     if (net) { $('missH').textContent = 'প্রশ্ন আনা যায়নি।'; $('missP').textContent = 'ইন্টারনেট দেখে আবার চেষ্টা করুন।'; }
-    $('missL').innerHTML = SUBJ.map(function (s) { return '<li><a href="/subject/v2/?s=' + s[0] + '">' + esc(s[1]) + '</a></li>'; }).join('');
+    $('missL').innerHTML = SUBJ.map(function (s) { return '<li><a href="/subject/' + s[0] + '/">' + esc(s[1]) + '</a></li>'; }).join('');
   }
 
   /* অধ্যায়: chapters.json-এর ক্রমে; সূচিতে আছে কিন্তু অধ্যায়ে নেই এমন টপিক শেষে এক অধ্যায়ে (হওয়ার কথা নয়, ক-২খ-এর assert) */

@@ -9,7 +9,8 @@ subject/data/t/<টপিক>/, Lyanna_data-র archive/tools/build_subject.py �
 subject/data/sets/<বিষয়>.json = {id: "<কোড>-all", name, g: [{kind, label, s: [[টপিক (কোড- ছাড়া), সেট], …]}]};
 সেটের নাম <ধরন><ক্রম> (যেমন b12, সাম্প্রতিকে y2026-3), ক্রম ১ থেকে। প্রশ্নের ফাইল নতুন করে লেখা হয় না
 (Cloudflare Pages-এ ২০,০০০ ফাইলের সীমা); q/ পাতা টপিকের সেট-ফাইলই আনে।
-বিষয়ের পাতা subject/<বিষয়>/index.html-এর তালিকা-অংশ (<!--sets-->…<!--/sets-->) আর স্ক্রিপ্টও এখানে বসে।
+বিষয়ের পাতা subject/<বিষয়>/index.html-ও এখানে বানানো হয় (খ-৮: অধ্যায় আর টপিক ধরে, ছাঁচ subject/v2/index.html;
+পুরোনো সেট-তালিকা subject/old/index.html, ?s=<বিষয়>)।
 """
 import glob, hashlib, json, os, re
 
@@ -43,48 +44,29 @@ def build(slug):
     return code, S['name'], n
 
 
-BODY = '''<!--sets--><h1>{name}</h1>
-<p class="sub">{ns}টি সেট · উত্তর দিলেই ব্যাখ্যা</p>
-<div class="meter" aria-hidden="true"><i id="bar" style="width:0"></i></div>
-<p class="pr" id="pr"></p>
-<a class="mine" id="wrong" hidden></a>
-<div id="list"><p class="sub">লোড হচ্ছে…</p></div>
-</div>
-<script>
-/* বিষয়ের সব সেট (tools/subject_sets.py, টপিক দেখানো হয় না)। অগ্রগতি এই ফোনে 'subj:v1'.t['{code}-all'].s = {{<সেট>:[সঠিক,মোট,সময়]}};
-   ভুল প্রশ্ন 'subj:w' (q/ পাতা লেখে)। */
-const bn=n=>String(n).replace(/\\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const get=(k,d)=>{{try{{return JSON.parse(localStorage.getItem(k))||d}}catch(e){{return d}}}};
-const P=get('subj:v1',{{}}),s=((P.t||{{}})['{code}-all']||{{}}).s||{{}},W=get('subj:w',{{}});
-const SHOW=30;
-fetch('/subject/data/sets/{slug}.json').then(r=>r.json()).then(A=>{{
-  const list=document.getElementById('list');let h='',done=0,all=0;
-  A.g.forEach(g=>{{const pre=/^[a-z]$/.test(g.kind)?g.kind:'y'+g.kind+'-',ss=g.s.map((x,i)=>pre+(i+1));all+=ss.length;
-    const sh=Math.max(SHOW,ss.reduce((m,x,i)=>s[x]?i+2:m,0)),more=ss.length-sh;
-    h+=`<div class="step"><h3>${{g.label}} · ${{bn(ss.length)}}টি সেট</h3><div class="pills">`+ss.map((x,i)=>{{if(s[x])done++;
-      return `<a class="pill${{s[x]?' ok':''}}" href="/subject/q/?t={code}-all&s=${{x}}"${{i>=sh&&more>0?' hidden':''}}>সেট ${{bn(i+1)}}</a>`}}).join('')
-      +(more>0?`<button type="button" class="pill more" onclick="const h=[...this.parentNode.querySelectorAll('[hidden]')];h.slice(0,60).forEach(e=>e.hidden=false);if(h.length<=60)this.remove();else this.textContent='আরও '+bn(h.length-60)+'টি সেট'">আরও ${{bn(more)}}টি সেট</button>`:'')+'</div></div>'}});
-  list.innerHTML=h;
-  document.getElementById('bar').style.width=(done/all*100)+'%';
-  document.getElementById('pr').textContent=done?`${{bn(done)}}/${{bn(all)}} সেট শেষ`:'যেকোনো সেট দিয়ে শুরু করুন';
-  const nw=Object.values(W).filter(q=>q.tp&&q.tp.startsWith('{code}-')).length,w=document.getElementById('wrong');
-  if(nw){{w.href='/subject/q/?w={code}';w.innerHTML=`ভুলের খাতা: <b>${{bn(nw)}}টি</b> প্রশ্ন আবার অনুশীলন করুন →`;w.hidden=false}}
-}}).catch(()=>{{document.getElementById('list').innerHTML='<p class="sub">তালিকা আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</p>'}});
-</script><!--/sets-->'''
-
 
 def page(slug, code, name, sets):  # sets = মোট সেটের সংখ্যা
+    """খ-৮ (২৯/১১/২০২৬): বিষয়ের পাতা এখন অধ্যায় আর টপিক ধরে — subject/v2/index.html-এর ছাঁচ থেকে বানানো
+    (js/subject2.js ঠিকানা /subject/<বিষয়>/ থেকে বিষয় চেনে)। পুরোনো সেট-তালিকা /subject/old/?s=<বিষয়>-এ;
+    এই পাতায় ?old=1 এলে সেখানে পাঠায়। seo_build.py-র <!--seo-links--> অংশ আর গোনার স্ক্রিপ্ট যেমন ছিল থাকে।"""
     p = os.path.join(ROOT, 'subject', slug, 'index.html')
     if not os.path.exists(p): return
-    s = open(p, encoding='utf-8').read()
-    body = BODY.format(name=name, ns=str(sets).translate(BN), code=code, slug=slug)
-    if '<!--sets-->' in s:
-        s = re.sub(r'<!--sets-->.*?<!--/sets-->', lambda m: body, s, count=1, flags=re.S)
-    else:  # প্রথমবার (বা build_subject.py বিজ্ঞানের ছাঁচ থেকে নতুন করে লিখলে): h1 থেকে প্রথম </script> পর্যন্ত বদল
-        s = re.sub(r'<h1>.*?</script>', lambda m: body, s, count=1, flags=re.S)
-    d = f'{name}: {str(sets).translate(BN)}টি সেটে বিসিএস ও চাকরির প্রশ্নে অনুশীলন, প্রতিটি প্রশ্নের ব্যাখ্যা।'
-    s = re.sub(r'(<meta (?:name="description"|property="og:description") content=")[^"]*"', lambda m: m.group(1) + d + '"', s)
-    open(p, 'w', encoding='utf-8').write(s)
+    old = open(p, encoding='utf-8').read()
+    t = open(os.path.join(ROOT, 'subject', 'v2', 'index.html'), encoding='utf-8').read()
+    url = f'https://lyannabooks.com/subject/{slug}/'
+    title = f'{name}: বিষয়ভিত্তিক প্রস্তুতি · লিয়ানা বুকস'
+    d = f'{name}: বিসিএস ও চাকরির প্রশ্ন অধ্যায় আর টপিক ধরে সাজানো, ১০টি করে প্রশ্ন, প্রতিটি প্রশ্নের ব্যাখ্যা।'
+    t = re.sub(r'<title>.*?</title>', lambda m: f'<title>{title}</title>', t, count=1)
+    t = re.sub(r'<meta name="description" content="[^"]*">', lambda m: f'<meta name="description" content="{d}">', t, count=1)
+    t = t.replace('<meta name="robots" content="noindex">',
+                  f'<link rel="canonical" href="{url}">\n'
+                  f'<meta property="og:title" content="{title}"><meta property="og:description" content="{d}"><meta property="og:url" content="{url}">\n'
+                  "<script>if(/[?&]old=1(&|$)/.test(location.search))location.replace('/subject/old/?s=" + slug + "')</script>", 1)
+    t = re.sub(r'<!-- বিষয়ের নতুন পাতা .*?-->', lambda m: '<!-- tools/subject_sets.py বানায় (ছাঁচ subject/v2/index.html); হাতে বদলাবেন না। পুরোনো সেট-তালিকা: ?old=1 → /subject/old/?s=' + slug + ' -->', t, count=1, flags=re.S)
+    keep = ''.join(re.findall(r'<!-- Cloudflare Web Analytics -->.*?<!-- End Cloudflare Web Analytics -->\n?', old, flags=re.S)[:1])
+    keep += ''.join(re.findall(r'<!--seo-links-->.*?(?=</body>)', old, flags=re.S)[:1])
+    t = t.replace('</body>', keep + '</body>', 1)
+    open(p, 'w', encoding='utf-8').write(t)
 
 
 if __name__ == '__main__':
