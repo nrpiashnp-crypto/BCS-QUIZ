@@ -41,8 +41,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm button{font-family:inherit}
 .hm-w{max-width:520px;margin:0 auto;padding:0 16px 28px;box-sizing:border-box}
 
-.hm-c{margin-top:6px;position:relative;background:#fffdf8;border:1.5px solid #13294b;border-radius:3px;padding:14px 14px 14px 26px}
-.hm-c::before{content:"";position:absolute;left:8px;top:14px;bottom:14px;width:7px;background:repeating-linear-gradient(#1d1f21 0 9px,transparent 9px 21px)}
+.hm-c{margin-top:6px;position:relative;background:#fffdf8;border:1.5px solid #13294b;border-radius:3px;padding:14px}
 .hm-au{display:flex;align-items:center;gap:12px}
 .hm-au img{flex:none;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px solid #e0b45c;object-fit:cover;display:block}
 .hm-au b{display:block;font-size:16px;color:#13294b;line-height:1.4}
@@ -106,7 +105,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-ak p.hm-note{margin-top:6px}
 .hm-ft{margin-top:18px;display:flex;flex-wrap:wrap;column-gap:20px}
 .hm-ft a{min-height:44px;min-width:44px;display:flex;align-items:center;font-size:14px;color:#3d4148}
-.hb-on .hm-c,.hb-on .hm-rt,.hb-on .hm-free,.hb-on .hm-down{display:none}
+.hb-on .hm-c,.hb-on .hm-rt,.hb-on .hm-down{display:none}
 .hb-hi{margin-top:6px;display:flex;gap:12px;align-items:flex-start}
 .hb-hi img{flex:none;width:46px;height:46px;border-radius:50%;box-sizing:border-box;border:2px solid #e0b45c;object-fit:cover;display:block}
 .hb-dt{font-size:13px;font-weight:600;color:#8a6116}
@@ -147,6 +146,12 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-ly p.hm-lyh{font-family:'Tiro Bangla',serif;font-size:19px;color:#13294b}
 .hm-ly p.hm-lyt{margin-top:4px;font-size:14px;line-height:1.65;color:#3d4148}
 .hm-ly b{color:#13294b}
+.hm .omr{display:none}
+.hm-fr{margin-top:6px;background:#13294b;color:#fff;border-radius:3px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.hm-fr i{flex:none;font-style:normal;background:#c8326a;color:#fff;font-weight:700;font-size:15px;padding:4px 10px;border-radius:3px}
+.hm-fr b{display:block;font-size:16.5px;line-height:1.35}
+.hm-fr small{display:block;margin-top:2px;font-size:12.5px;color:#dfe5ee;line-height:1.45}
+.hm-fr+.hm-sv{margin-top:8px}
 .hm-sv{margin-top:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 0;background:#fffdf8;border:1px solid #d9d2c3;border-radius:3px;padding:8px 2px}
 .hm-sv a{min-height:76px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;text-decoration:none!important;color:#13294b;text-align:center;border-radius:3px}
 .hm-sv span{width:42px;height:42px;border-radius:50%;background:#fbe9f0;color:#c8326a;display:flex;align-items:center;justify-content:center}
@@ -162,6 +167,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 </head>
 <body class="hm" data-shell-sub="বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি">
 <main class="hm-w">
+<section class="hm-fr" aria-label="সব ফ্রি"><i>ফ্রি</i><div><b>এখানে সব কিছু সম্পূর্ণ ফ্রি</b><small>প্রশ্ন, ব্যাখ্যা, রুটিন, ভুলের খাতা, PDF; লগইনও লাগে না</small></div></section>
 <nav class="hm-sv" aria-label="সেবাগুলো">
 <a href="/subject/"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/></svg></span><b>বিষয়ভিত্তিক</b></a>
 <a href="/exams/"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><circle cx="9.5" cy="9" r="1.4"/><circle cx="14.5" cy="9" r="1.4"/><path d="M8.5 15h7"/></svg></span><b>বিগত প্রশ্ন</b></a>
@@ -235,7 +241,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 <div><a href="/petrobangla/">পেট্রোবাংলা</a><a href="/running/sub-registrar/">সাব-রেজিস্ট্রার</a></div>
 </section>
 
-<p class="hm-free">সব ফ্রি, লগইন লাগে না। ভুল হওয়া প্রশ্ন নিজে থেকেই আবার ফিরে আসে।</p>
+<p class="hm-free">ভুল হওয়া প্রশ্ন নিজে থেকেই আবার ফিরে আসে।</p>
 <section class="hm-ak" aria-label="লেখকের কথা">
 <div><picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="44" height="44" alt="" loading="lazy" decoding="async"></picture>
 <p>আমার বড় ভুল ছিল রিভিশন না দেওয়া। তাই এখানে আপনার ভুল প্রশ্নগুলো ঘুরে ফিরে আসে, আর সব জমা থাকে আপনার ভুলের খাতায়।</p></div>
