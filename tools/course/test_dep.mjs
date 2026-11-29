@@ -3,7 +3,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {handle, dayQs, dayOf, dayEnd, CFG, SCHEMA} from '../../functions/api/dep/[[path]].js';
+import {handle, dayQs, dayOf, dayEnd, CFG, SCHEMA, goal} from '../../functions/api/dep/[[path]].js';
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
@@ -137,6 +137,7 @@ assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, qid: B[0].id
 const meB = await call('/api/dep/me?c=' + C, {tok: 'tokB', now: T(1, 11)});
 assert.equal(meB.b.today.done, 1); assert.equal(meB.b.today.r.cnt, 1); assert.equal(meB.b.today.r.pass, 1);
 assert.equal(meB.b.today.r.ok, B.length); assert.equal(meB.b.att, 1);
+assert.deepEqual(meB.b.goal, {att: [1, 24], pass: [1, 15], ok: 0, back: 190});
 ok('সময় শেষে নিজে থেকে জমা, সব ঠিক = পাশ, হাজিরা ১; ১০ মিনিটের বেশি দেরিতে দাগ নয়');
 
 // ১১. পরের দিন নতুন পরীক্ষা; আগের দিন আর খোলে না; ক-এর হাজিরা ০ (আগে জমা)
@@ -150,4 +151,12 @@ ok('দিন ২-এ দিন ২-এর প্রশ্ন, দিন ১-এ
 assert.equal((await call('/api/dep/me?c=bank-1', {tok: 'tokB'})).s, 404);
 assert.equal(D.raw.prepare('SELECT COUNT(*) n FROM users').get().n, 2);
 ok('অন্যের কোর্স ৪০৪, চালু টেবিল অক্ষত');
+
+// ১৩. ফেরতের শর্ত: ৮০% দিন হাজির, অর্ধেক দিনে ৫০% নম্বর (৩০ দিনে ২৪ আর ১৫; ৯০ দিনে ৭২ আর ৪৫)
+assert.deepEqual(goal(30, 24, 15), {att: [24, 24], pass: [15, 15], ok: 1, back: 190});
+assert.equal(goal(30, 23, 30).ok, 0); assert.equal(goal(30, 30, 14).ok, 0);
+assert.deepEqual([goal(90, 0, 0).att[1], goal(90, 0, 0).pass[1], goal(60, 0, 0).att[1]], [72, 45, 48]);
+// পাশের সীমা ৫০%: ৪৫টিতে ২৫ ঠিক ৩ ভুল = ২৩.৫ (পাশ), ২৪ ঠিক ৪ ভুল = ২২ (ফেল)
+assert.ok(25 - 1.5 >= CFG.pass * 45 && !(24 - 2 >= CFG.pass * 45));
+ok('ফেরতের শর্ত: ৮০% হাজিরা + অর্ধেক পরীক্ষায় ৫০% নম্বর, ১৯০ টাকা');
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');

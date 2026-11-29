@@ -7,9 +7,9 @@
      dep_c(uid, cid, g, opt, v, al, od, st, ts) — কোর্সের জামানত। st: wait (জামানত বাকি) | on (চালু) | end | out; od = দিন ১-এর ঢাকার তারিখ।
        সারি বানানো আর চালু করা গ-২-এর কাজ (টিক-পাতা, লেনদেন, অ্যাডমিন); এখানে শুধু পড়া, আর al না থাকলে একবার লেখা।
      dep_sit(uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw, qd) — দিনের বসা: খোলা/শেষ/জমা সার্ভারের সময়, qd = সেদিনের প্রশ্ন (উত্তরসহ, বাইরে যায় না),
-       cnt = গোনা হবে কি না (এক-তৃতীয়াংশ সময়ের আগে জমা = ০), sc = নম্বর (ঠিক − ০.৫ × ভুল), sw = অ্যাপ বদলের সংকেত (শুধু গোনা)।
+       cnt = গোনা হবে কি না (এক-তৃতীয়াংশ সময়ের আগে জমা = ০), sc = নম্বর (ঠিক − ০.৫ × ভুল; পাশ ≥৫০%), sw = অ্যাপ বদলের সংকেত (শুধু গোনা)।
      dep_ans(uid, cid, day, qid, pick, ok, ts, late) — একটি উত্তর = একটি সারি, প্রথম দাগই থাকে।
-   GET  /api/dep/me?c=            → কোর্সের অবস্থা, আজ দিন কত, আজকের বসা, আগের দিনগুলোর হিসাব
+   GET  /api/dep/me?c=            → কোর্সের অবস্থা, আজ দিন কত, আজকের বসা, আগের দিনগুলোর হিসাব, ফেরতের পথ (goal)
    POST /api/dep/start {c}        → আজকের পরীক্ষা শুরু বা চলতিটা আবার খোলা: প্রশ্ন (উত্তর ছাড়া), বাকি সময়, আগে দেওয়া দাগ
    POST /api/dep/ans {c,qid,pick} → দাগ রাখা; ঠিক/ভুল ফেরত যায় না
    POST /api/dep/sw {c}           → অ্যাপ বদলের সংকেত (ফোন এলেও হয়; নিজে থেকে কিছু বাতিল নয়)
@@ -20,7 +20,13 @@ import LC from '../../../js/course.js';
 import LQ from '../../../js/search-norm.js';
 
 const COOKIE = 'lb_s', H = 3600e3;
-export const CFG = {mins: 30, max: 50, grace: 60e3, late: 10 * 60e3, pass: 0.4};
+/* ফেরতের শর্ত (পিয়াস ৩০/১১): কোর্সের দিনের ৮০% পরীক্ষা দেওয়া (গোনা হওয়া) আর মোট দিনের অর্ধেক পরীক্ষায় ৫০% নম্বর
+   (নম্বর = ঠিক − ০.৫ × ভুল)। জামানত ২০০, ফেরত ১৯০ একই বিকাশে, ১০ টাকা লেনদেনের খরচ। */
+export const CFG = {mins: 30, max: 50, grace: 60e3, late: 10 * 60e3, pass: 0.5, att: 0.8, passDays: 0.5, dep: 200, back: 190};
+export const goal = (days, att, pass) => {
+  const na = Math.ceil(CFG.att * days), np = Math.ceil(CFG.passDays * days);
+  return {att: [att, na], pass: [pass, np], ok: att >= na && pass >= np ? 1 : 0, back: CFG.back};
+};
 export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS dep_c(uid INTEGER NOT NULL, cid TEXT NOT NULL, g TEXT NOT NULL, opt TEXT NOT NULL, v TEXT, al TEXT, od TEXT, st TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid))',
   'CREATE TABLE IF NOT EXISTS dep_sit(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, ts INTEGER NOT NULL, dl INTEGER NOT NULL, qs TEXT NOT NULL, done INTEGER, cnt INTEGER, ok INTEGER, no INTEGER, sk INTEGER, sc REAL, sw INTEGER NOT NULL DEFAULT 0, qd TEXT, PRIMARY KEY(uid, cid, day))',
@@ -149,7 +155,8 @@ export async function handle(req, db, load, now = Date.now()) {
     const t = past.find(x => x[0] === day);
     return json({st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
       today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : {done: null, ends: dayEnd(c.od, day)}) : null,
-      att: past.filter(x => x[1] && x[1].cnt).length, past});
+      att: past.filter(x => x[1] && x[1].cnt).length, past,
+      goal: goal(days, past.filter(x => x[1] && x[1].cnt).length, past.filter(x => x[1] && x[1].pass).length)});
   }
   if (path === 'review') {
     const d = parseInt(url.searchParams.get('day'), 10) || day;
