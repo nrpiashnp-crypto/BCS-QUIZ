@@ -108,6 +108,18 @@
     return out;
   }
 
+  /* রুটিনের আগাম ছবি (কাজ ক-৩): প্রথম n দিনে নতুন কোন টপিক থেকে কটা, ধরে নিয়ে প্রতিদিনের কাজ শেষ হয়।
+     অবস্থা বদলায় না। ফল: [[দিন (১ থেকে), [[টপিক, কটা]…]]…]; পুরোনোর পালা এখানে নেই (উত্তরের ওপর নির্ভর করে)। */
+  function routine(st, n) {
+    var cp = { al: st.al, sj: st.sj, subj: st.subj, per: st.per, dn: st.dn.slice() }, out = [], d, P;
+    for (d = 1; d <= n; d++) {
+      P = newPlan(cp);
+      if (!P.length) break;
+      out.push([d, P.map(function (x) { cp.dn[x[0]] += x[1]; return [st.al[x[0]][0], x[1]]; })]);
+    }
+    return out;
+  }
+
   /* ---------- আজকের কাজ ---------- */
   /* পালা-আসা পুরোনো: ভুলের পালা আগে (ধাপ ছোট আগে), তারপর পুরোনো তারিখ, তারপর id। সর্বোচ্চ ১৫। */
   function dueOld(st, d) {
@@ -253,7 +265,7 @@
 
   var LC = {
     make: make, preview: preview, topicList: topicList, need: need, plan: plan, answer: answer,
-    progress: progress, endDate: endDate, dueOld: dueOld, today: today, dnum: dnum, dstr: dstr,
+    progress: progress, routine: routine, endDate: endDate, dueOld: dueOld, today: today, dnum: dnum, dstr: dstr,
     GAP: GAP, FIRST_OK: FIRST_OK, MAX_OLD: MAX_OLD, MAX_NEW: MAX_NEW, DAYS: DAYS
   };
   if (typeof module === 'object' && module.exports) module.exports = LC;

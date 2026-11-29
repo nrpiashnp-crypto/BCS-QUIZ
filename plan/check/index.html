@@ -154,7 +154,7 @@ function done(){
   '<ul class="res">'+R.subj.map(function(b){var w=b.weakTopics.slice(0,3).map(function(t){return esc(doc.tn[t]||t)});
     return '<li class="'+b.band+'"><div class="h">'+esc(b.name)+' <span>'+BAND[b.band]+'</span></div><small>ঠিক '+bn(b.ok)+'/'+bn(b.n)+
     (b.skip?', জানি না '+bn(b.skip):'')+'।'+(w.length&&b.band!=='strong'?' আগে পড়ুন: '+w.join(', '):'')+'</small></li>'}).join('')+'</ul>'+
-  '<a class="go" style="text-align:center;line-height:52px;text-decoration:none" href="/plan/?g='+encodeURIComponent(st.g)+'&from=check">এবার আপনার রুটিন দেখুন</a>'+
+  '<a class="go" style="text-align:center;line-height:52px;text-decoration:none" href="/course/?g='+encodeURIComponent(st.g)+'">এবার আপনার কোর্স দেখুন</a>'+
   '<details id="d"><summary>উত্তর আর ব্যাখ্যা দেখুন</summary><div id="ex"><p class="note">ব্যাখ্যা আনা হচ্ছে…</p></div></details>'+
   '<a href="#" class="again" id="ag">আবার দিন</a>';
   document.getElementById('ag').onclick=function(e){e.preventDefault();save(KEY,null);start();scrollTo(0,0)};

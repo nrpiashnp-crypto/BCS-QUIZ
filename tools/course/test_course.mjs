@@ -175,5 +175,20 @@ function run(st, lists, start, nDays, skip, wrongRate) {
   }
   ok(same === tids.length, `আসল ফাইলে ${tids.length}টা টপিকে গোনা = pool.json`);
 }
+{
+  // রুটিনের আগাম ছবি: প্রতিদিন ঠিক per-টা নতুন, আসল plan-এর মতো একই টপিক, অবস্থা অক্ষত
+  const lists = fake(P);
+  const st = LC.make(P, { g: 'bcs', days: 90, start: '2026-12-01' });
+  const before = JSON.stringify(st), R7 = LC.routine(st, 7);
+  ok(JSON.stringify(st) === before, 'routine অবস্থা বদলায় না');
+  ok(R7.length === 7 && R7.every(d => d[1].reduce((a, x) => a + x[1], 0) === st.per), `রুটিনে দিনে ${st.per}টা নতুন, ৭ দিন`);
+  const pl = LC.plan(st, '2026-12-01', lists), want = {};
+  for (const x of pl.it) if (x[2]) want[st.al[x[1]][0]] = (want[st.al[x[1]][0]] || 0) + 1;
+  const got = Object.fromEntries(R7[0][1]);
+  ok(JSON.stringify(Object.keys(want).sort()) === JSON.stringify(Object.keys(got).sort()) && Object.keys(want).every(k => want[k] === got[k]), 'দিন ১-এর রুটিন = আসল আজকের কাজের নতুন প্রশ্ন');
+  const small = LC.make(P, { g: 'petrobangla', subj: ['ict'], days: 30, start: '2026-12-01' });
+  const Rall = LC.routine(small, 400), sum = Rall.reduce((a, d) => a + d[1].reduce((b, x) => b + x[1], 0), 0);
+  ok(sum === small.tot, `পুরো রুটিনে মোট = কোর্সের মোট (${sum}/${small.tot})`);
+}
 console.log(`পাশ ${pass}, ফেল ${fail}`);
 process.exit(fail ? 1 : 0);

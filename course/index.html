@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>নিজের কোর্স বানান · লিয়ানা বুকস</title>
+<meta name="description" content="পরীক্ষা, বিষয় আর সময় বেছে নিজের কোর্স বানান। রোজ কতগুলো প্রশ্ন, শেষ কবে, আগেই দেখে নিন।">
+<link rel="canonical" href="https://lyannabooks.com/course/">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* সাজানো কোর্স বানানোর পাতা (কাজ ক-৩)। ঝুড়ি courses/pool.json, ইঞ্জিন js/course.js (LC)।
+   যাচাইয়ের ফল আসে /plan/check/-এর localStorage ld_check_<দল> থেকে। বানানো কোর্স এই ফোনে lc_course-এ
+   "রাখা" থাকে ৩ দিন; জামানত মিললে চালু (গ-২), তখন দিন ১। */
+:root{--paper:#f8f5ee;--ink:#1d1f21;--muted:#5d5a55;--rule:#e6d3d9;--card:#fffdf7;--navy:#13294b;--pink:#c8326a;--ok:#1f6b3a;--bad:#a3333d;
+  --body:'Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+a{color:var(--navy)}
+.wrap{max-width:640px;margin:0 auto;padding:14px 16px 72px}
+h1{font:600 22px/1.35 'Tiro Bangla',serif;margin:4px 0 10px;color:var(--navy)}
+h2{font:600 17px/1.4 var(--body);margin:22px 0 6px;color:var(--navy)}
+label.f{display:block;font-weight:600;margin:18px 0 6px}
+select{width:100%;height:48px;border:1.4px solid var(--pink);border-radius:3px;background:var(--card);font:16px var(--body);color:var(--ink);padding:0 10px}
+.sj{display:grid;gap:6px}
+.sj label{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 10px;border:1.4px solid var(--rule);border-radius:3px;background:var(--card);cursor:pointer}
+.sj input{width:20px;height:20px;accent-color:var(--navy);flex:none}
+.sj span{flex:1}
+.sj small{color:var(--muted);font-size:13px;white-space:nowrap}
+.sj small.weak{color:var(--bad)}
+.sj small.strong{color:var(--ok)}
+.dy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dy label{display:flex;align-items:center;justify-content:center;min-height:52px;border:1.4px solid var(--rule);border-radius:3px;background:var(--card);cursor:pointer}
+.dy input{position:absolute;opacity:0;pointer-events:none}
+.dy label:has(input:checked){border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink);color:var(--navy);font-weight:700}
+.dy label:has(input:focus-visible){outline:2px solid var(--navy);outline-offset:2px}
+.pv{background:var(--card);border-left:3px solid var(--pink);padding:10px 12px;margin:16px 0 0}
+.pv p{margin:0}
+.pv .s{color:var(--muted);font-size:14px}
+.go{display:block;width:100%;min-height:52px;margin:18px 0 0;border:0;border-radius:3px;background:var(--navy);color:#fff;font:600 18px/52px var(--body);text-align:center;text-decoration:none;cursor:pointer}
+.go:disabled{opacity:.6}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+.first{border:1.4px solid var(--pink);border-radius:3px;background:var(--card);padding:12px;margin:0 0 6px}
+.first p{margin:0 0 8px}
+.first .go{margin:8px 0 0}
+.sum{margin:0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.sum li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.sum li span{white-space:nowrap;font-weight:600}
+.day{border-bottom:1px solid var(--rule);padding:8px 0}
+.day b{color:var(--navy)}
+.day small{display:block;color:var(--muted);font-size:14px}
+details{margin:10px 0 0}
+#sjd{margin:0}
+#sjd summary{border:1.4px solid var(--rule);border-radius:3px;background:var(--card);padding:0 12px;font-weight:400;color:var(--ink)}
+#sjd .sj{margin:8px 0 0}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;color:var(--navy)}
+.dep{border:1.4px solid var(--navy);border-radius:3px;background:var(--card);padding:12px 14px;margin:24px 0 0}
+.dep h2{margin:0 0 6px}
+.dep p{margin:0 0 6px}
+.warn{background:#fff6e0;border-left:3px solid #b7791f;padding:8px 12px;margin:0 0 12px}
+.alt{display:inline-flex;align-items:center;min-height:48px;margin:6px 0 0}
+</style>
+<link rel="stylesheet" href="/css/omr.css">
+</head>
+<body>
+<div class="sitebar"><a href="/" aria-label="লিয়ানা বুকস"><img src="/img/logo/li-mark.svg" alt="" width="34" height="44"><span class="lgn-n">লিয়ানা বুকস</span></a></div>
+<main class="wrap" id="view">
+<noscript>এই পাতা চালাতে ব্রাউজারে JavaScript চালু রাখুন।</noscript>
+</main>
+<script src="/js/course.js"></script>
+<script>
+(function(){
+'use strict';
+var V=document.getElementById('view');
+var BN='০১২৩৪৫৬৭৮৯';function bn(n){return String(n).replace(/\d/g,function(d){return BN[d]})}
+function num(n){return bn(Number(n).toLocaleString('en-US'))}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function bdate(s){var p=s.split('-');return bn(+p[2])+' '+MON[p[1]-1]+' '+bn(p[0])}
+var BAND={strong:'এগিয়ে আছেন',mid:'মাঝামাঝি',weak:'আরও সময় দিন'};
+var HOLD=3; // জামানত দেওয়ার দিন (পিয়াসের প্রস্তাব; বোর্ডে)
+var KEY='lc_course';
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var P=null,qp=new URLSearchParams(location.search);
+
+function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
+
+/* রাখা কোর্সের অবস্থা: কত দিন পেরোল */
+function held(c){if(!c||!c.rs||c.on)return null;var el=(Date.now()-c.rs)/864e5;return el>=HOLD?-1:el}
+
+/* ১. বানানো: পরীক্ষা, বিষয়, কত দিনে */
+function build(o){
+  o=o||{};
+  var gs=Object.keys(P.groups),g=o.g||qp.get('g')||'bcs';
+  if(gs.indexOf(g)<0)g='bcs';
+  var G=P.groups[g],ck=load('ld_check_'+g),band={};
+  if(ck&&ck.subj)ck.subj.forEach(function(x){band[x[0]]=x[2]});
+  var old=load(KEY),h=held(old),top='';
+  if(h===-1)top='<p class="warn">আগের রাখা কোর্সের '+bn(HOLD)+' দিন পেরিয়ে গেছে, তাই সেটা ছেড়ে দেওয়া হয়েছে। চাইলে নিচে আবার বানান।</p>';
+  var first=ck||o.skip?'':'<div class="first"><p><b>আগে ছোট একটা প্রস্তুতি যাচাই দিন।</b> তাতে বোঝা যায় কোন বিষয়ে আপনি দুর্বল, আর কোর্সটা আপনার মাপে সাজানো যায়।</p>'+
+    '<a class="go" href="/plan/check/?g='+g+'">প্রস্তুতি যাচাই দিন</a><a href="#" class="alt" id="skip">যাচাই ছাড়াই কোর্স দেখুন</a></div>';
+  V.innerHTML=top+'<h1>নিজের কোর্স বানান</h1>'+first+
+  '<label class="f" for="g">১. কোন পরীক্ষা?</label><select id="g">'+gs.map(function(k){return '<option value="'+k+'"'+(k===g?' selected':'')+'>'+esc(P.groups[k].name)+'</option>'}).join('')+'</select>'+
+  '<label class="f" id="sjl">২. কোন বিষয়?</label>'+
+  (Object.keys(band).some(function(k){return band[k]==='weak'})?'<p class="note">যাচাইয়ে দুর্বল: '+G.subj.filter(function(s){return band[s[0]]==='weak'}).map(function(s){return esc(s[1])}).join(', ')+'। এগুলো বাদ দেবেন না।</p>':'')+
+  '<details id="sjd"'+(o.subj&&o.subj.length<G.subj.length?' open':'')+'><summary id="sjs"></summary><div class="sj" role="group" aria-labelledby="sjl">'+
+  G.subj.map(function(s){var b=band[s[0]],on=!o.subj||o.subj.indexOf(s[0])>=0;
+    return '<label><input type="checkbox" value="'+s[0]+'"'+(on?' checked':'')+'><span>'+esc(s[1])+'</span>'+(b?'<small class="'+b+'">'+BAND[b]+'</small>':'')+'</label>'}).join('')+'</div></details>'+
+  '<label class="f" id="dyl">৩. কত দিনে শেষ করবেন?</label><div class="dy" role="radiogroup" aria-labelledby="dyl">'+
+  LC.DAYS.map(function(d){return '<label><input type="radio" name="d" value="'+d+'"'+(d===(o.days||90)?' checked':'')+'>'+bn(d)+' দিন</label>'}).join('')+'</div>'+
+  '<div class="pv" id="pv" aria-live="polite"></div>'+
+  '<button class="go" id="go">আমার কোর্স দেখুন</button>';
+  var sk=document.getElementById('skip');if(sk)sk.onclick=function(e){e.preventDefault();build({g:g,skip:1})};
+  document.getElementById('g').onchange=function(){build({g:this.value,skip:o.skip})};
+  function opt(){var s=[].map.call(V.querySelectorAll('.sj input:checked'),function(x){return x.value});
+    return {g:g,subj:s,days:+V.querySelector('input[name=d]:checked').value,start:LC.today()}}
+  function show(){var p=opt(),pv=document.getElementById('pv'),go=document.getElementById('go');
+    document.getElementById('sjs').textContent=p.subj.length===G.subj.length?'সব বিষয় ধরা আছে ('+bn(p.subj.length)+'টি)। বদলাতে চাপুন':bn(p.subj.length)+'টি বিষয় বাছা হয়েছে। বদলাতে চাপুন';
+    if(!p.subj.length){pv.innerHTML='<p>অন্তত একটা বিষয় বেছে নিন।</p>';go.disabled=true;return}
+    var r=LC.preview(P,p);go.disabled=false;
+    pv.innerHTML='<p>রোজ <b>~'+bn(r.per)+'টি নতুন প্রশ্ন</b>, শেষ হবে <b>'+bdate(r.end)+'</b>।</p>'+
+    '<p class="s">'+(r.dropped>0?num(r.all)+'টি প্রশ্নের মধ্যে সবচেয়ে জরুরি '+num(r.tot)+'টি। কম আসা টপিকের বাকিগুলো বাদ।':'বাছা বিষয়ের সব '+num(r.tot)+'টি প্রশ্ন ধরে।')+'</p>'}
+  V.querySelectorAll('.sj input,.dy input').forEach(function(x){x.onchange=show});show();
+  document.getElementById('go').onclick=function(){var p=opt();if(!p.subj.length)return;
+    var st=LC.make(P,p);save(KEY,{st:st,rs:Date.now(),on:0});mine();scrollTo(0,0)};
+}
+
+/* ২. নিজের কোর্স আর রুটিন, সেখানেই জামানত */
+function mine(){
+  var c=load(KEY),h=held(c);
+  if(!c||!c.st||h===-1)return build();
+  var st=c.st,G=P.groups[st.g],nm={};G.subj.forEach(function(s){nm[s[0]]=s[1]});
+  var by={};st.al.forEach(function(a,i){var s=st.sj[i];by[s]=(by[s]||0)+a[1]});
+  var R=LC.routine(st,7),last=LC.dstr(LC.dnum(LC.today(c.rs))+HOLD-1);
+  function day(d){var t={};d[1].forEach(function(x){var T=P.topics[x[0]];(t[T[1]]=t[T[1]]||[]).push(esc(T[0]))});
+    var n=d[1].reduce(function(a,x){return a+x[1]},0);
+    return '<div class="day"><b>দিন '+bn(d[0])+'</b>: '+bn(n)+'টি নতুন<small>'+Object.keys(t).map(function(s){return esc(nm[s]||s)+': '+t[s].join(', ')}).join('<br>')+'</small></div>'}
+  var remind=h>=1?'<p class="warn">কোর্সটা আর <b>'+bdate(last)+'</b> পর্যন্ত রাখা আছে। এর মধ্যে জামানত না দিলে ছেড়ে দেওয়া হবে।</p>':'';
+  V.innerHTML=remind+'<h1>আপনার কোর্স: '+esc(G.name)+', '+bn(st.days)+' দিন</h1>'+
+  '<ul class="sum"><li>রোজ নতুন প্রশ্ন<span>~'+bn(st.per)+'টি</span></li>'+
+  '<li>মোট প্রশ্ন<span>'+num(st.tot)+'টি</span></li>'+
+  '<li>শেষ হবে (আজ চালু হলে)<span>'+bdate(LC.endDate(st,LC.today()))+'</span></li></ul>'+
+  (st.all>st.tot?'<p class="note">'+num(st.all)+'টির মধ্যে সবচেয়ে জরুরিগুলো রাখা হয়েছে; কম আসা টপিকের বাকি '+num(st.all-st.tot)+'টি বাদ।</p>':'')+
+  '<h2>কোন বিষয়ে কতগুলো</h2><ul class="sum">'+st.subj.map(function(s){return '<li>'+esc(nm[s]||s)+'<span>'+num(by[s]||0)+'টি</span></li>'}).join('')+'</ul>'+
+  '<h2>প্রথম সপ্তাহের রুটিন</h2>'+R.slice(0,2).map(day).join('')+
+  (R.length>2?'<details><summary>বাকি '+bn(R.length-2)+' দিন দেখুন</summary>'+R.slice(2).map(day).join('')+'</details>':'')+
+  '<p class="note">দিন ২ থেকে আগের ভুলগুলোও ফিরে আসে, রোজ সর্বোচ্চ '+bn(LC.MAX_OLD)+'টি। কাজ ১০টি প্রশ্নের ছোট ছোট খণ্ডে।</p>'+
+  '<div class="dep"><h2>কোর্স চালু হয় জামানত দিলে</h2>'+
+  '<p>জামানত <b>২০০ টাকা</b>। শর্ত মেনে কোর্স শেষ করলে <b>১৮০ টাকা ফেরত</b> পাবেন।</p>'+
+  '<p>কোর্সটা আপনার জন্য <b>'+bdate(last)+'</b> পর্যন্ত রাখা থাকবে। জামানত মিলিয়ে যেদিন চালু হবে, সেদিন দিন ১।</p>'+
+  '<a class="go" href="/course/jamanat/?c='+encodeURIComponent(st.id)+'">এখন জামানত দিন</a>'+
+  '<p class="note">টপিক ধরে অনুশীলন, বিগত প্রশ্ন আর খোঁজা আগের মতোই খোলা।</p></div>'+
+  '<a href="#" class="alt" id="re">অন্যভাবে বানান</a>';
+  document.getElementById('re').onclick=function(e){e.preventDefault();build({g:st.g,subj:st.subj,days:st.days,skip:1});scrollTo(0,0)};
+}
+
+getJSON('/courses/pool.json').then(function(j){P=j;var c=load(KEY);
+  if(qp.get('new')||qp.get('g')||!c||held(c)===-1||c.on)build();else mine()},
+  function(){V.innerHTML='<h1>নিজের কোর্স বানান</h1><p>কোর্সের তালিকা আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p>'});
+})();
+</script>
+<script src="/js/omr.js" defer></script>
+</body>
+</html>
