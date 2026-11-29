@@ -137,6 +137,47 @@
     return p[n];
   }
 
-  var LQ = { norm: norm, lat: lat, skel: skel, toBn: toBn, dist: dist, isLatin: function (s) { return !BN.test(s) && /[a-z]/i.test(s); } };
+
+  // ছোট সূচিতে খোঁজা (search/idx.json)। prep একবার, find প্রতি খোঁজায়।
+  // ফল: [{k:'t'|'x', i: সারির সূচক, s: নম্বর}], বড় নম্বর আগে
+  function prep(idx) {
+    var items = [];
+    function add(k, i, name, w) { var n = norm(name); if (n) items.push({ k: k, i: i, n: n, l: lat(name), w: w }); }
+    idx.t.forEach(function (r, i) { add('t', i, r[1], 1); });
+    idx.x.forEach(function (r, i) { add('x', i, r[0], 0.95); });
+    idx.e.forEach(function (r) {
+      r[0].split('|').forEach(function (nm) { for (var j = 1; j < r.length; j++) add('t', r[j], nm, j === 1 ? 0.9 : 0.8); });
+    });
+    return { idx: idx, items: items };
+  }
+  function score(it, qn, ql) {
+    if (it.n === qn) return 100;
+    if (ql && it.l === ql) return 92;
+    if (qn.length >= 2 && it.n.indexOf(qn) === 0) return 85;
+    if (qn.length >= 2 && (' ' + it.n).indexOf(' ' + qn) >= 0) return 75;
+    if (ql.length >= 3 && it.l.indexOf(ql) >= 0) return 60;
+    if (ql.length < 3) return 0;
+    var allow = ql.length <= 4 ? 0 : ql.length <= 7 ? 1 : 2, best = 99, ws = it.l.split(' '), qw = ql.split(' ').length;
+    for (var a = 0; a + qw <= ws.length; a++) best = Math.min(best, dist(ws.slice(a, a + qw).join(' '), ql));
+    best = Math.min(best, dist(it.l, ql));
+    return best <= allow ? 45 - best * 8 : 0;
+  }
+  function find(P, q, n) {
+    var qn = norm(q), ql = lat(q), top = {};
+    if (!qn) return [];
+    P.items.forEach(function (it) {
+      var s = score(it, qn, ql) * it.w;
+      if (!s) return;
+      var key = it.k + it.i;
+      if (!top[key] || top[key].s < s) top[key] = { k: it.k, i: it.i, s: s };
+    });
+    return Object.keys(top).map(function (k) {
+      var r = top[k];
+      if (r.k === 't') { var t = P.idx.t[r.i]; r.s += (t[5] ? 2 : 0) + Math.log(1 + (t[4] || 0)) / 4; }
+      return r;
+    }).sort(function (a, b) { return b.s - a.s || (a.k + a.i < b.k + b.i ? -1 : 1); }).slice(0, n || 10);
+  }
+
+  var LQ = { prep: prep, find: find, norm: norm, lat: lat, skel: skel, toBn: toBn, dist: dist, isLatin: function (s) { return !BN.test(s) && /[a-z]/i.test(s); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = LQ; else root.LQ = LQ;
 })(typeof window !== 'undefined' ? window : this);
