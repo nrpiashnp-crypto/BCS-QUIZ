@@ -57,4 +57,6 @@
 
   var LR = { GAP: GAP, due: due, isDue: isDue, todays: todays, review: review, counts: counts, addDays: addDays, today: today, store: store, _mem: mem };
   if (typeof module === 'object' && module.exports) module.exports = LR; else root.LR = LR;
+  /* লগইন থাকলে ফোন আর সার্ভার মেলাতে js/sync.js একবার আনা (খ-৫খ); লগইন না থাকলে কিছুই নয় */
+  try { if (root.document && root.localStorage && JSON.parse(root.localStorage.getItem('lb:u') || 'null') && !root.document.getElementById('ly-sync')) { var sy = root.document.createElement('script'); sy.id = 'ly-sync'; sy.src = '/js/sync.js?v=1'; sy.defer = true; root.document.head.appendChild(sy); } } catch (e) {}
 })(typeof window !== 'undefined' ? window : globalThis);
