@@ -12,21 +12,27 @@ var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'
 var P=location.pathname;
 /* [নাম, ছোট লেখা, [[লেখা, ঠিকানা, চলছে?]…]] */
 var G=[
- ['রুটিন','প্রতিদিনের পড়া ঠিক করে দেওয়া',[['বিসিএস প্রিলি (৫০, ১০০ বা ১৫০ দিন)','/plan/bcsf/'],['পেট্রোবাংলা','/petrobangla/',1],['সাব-রেজিস্ট্রার','/running/sub-registrar/',1],['প্রস্তুতি যাচাই: আমি কোথায় আছি?','/plan/']]],
- ['বিষয়ভিত্তিক প্রস্তুতি','বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন',[['সব বিষয় (১৩টি)','/subject/'],['ভুলের খাতা','/account/mistakes/'],['চাকরির বিজ্ঞান','/job-science/'],['আইটি প্রস্তুতি','/it/']]],
- ['বিগত বছরের প্রশ্ন ও পরীক্ষা','পুরো প্রশ্নপত্র, জব সলিউশন',[['বিসিএস (১০ম–৫০তম)','/bcs/'],['ব্যাংক','/exams/?g=bank'],['প্রাথমিক শিক্ষক','/exams/?g=primary'],['অন্য সরকারি চাকরি','/exams/?g=other'],['আজকের প্রশ্ন','/today/'],['দলের পরীক্ষা','/group/'],['মুখোমুখি','/challenge/'],['চাকরির গেম','/game/']]],
- ['খবর ও নিয়োগ','দিনের খবর আর চলমান নিয়োগ',[['আজকের গুরুত্বপূর্ণ সংবাদ','/news/'],['নিয়োগ বিজ্ঞপ্তি','/circular/'],['আমার চাকরি','/myjobs/']]],
+ ['রুটিন','প্রতিদিনের পড়া ঠিক করে দেওয়া',[['বিসিএস প্রিলি (৫০, ১০০ বা ১৫০ দিন)','/plan/bcsf/'],['নিজের মতো প্রস্তুতি (যেকোনো পরীক্ষা বা বিষয়)','/custom/'],['পেট্রোবাংলা','/petrobangla/',1],['সাব-রেজিস্ট্রার','/running/sub-registrar/',1],['প্রস্তুতি যাচাই: আমি কোথায় আছি?','/plan/']]],
+ ['বিষয়ভিত্তিক প্রস্তুতি','১৩ বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন',[['সব বিষয় একসাথে','/subject/'],['সাম্প্রতিক বিষয়াবলি','/subject/samprotik/'],['বাংলা','/subject/bangla/'],['ইংরেজি','/subject/english/'],['বাংলাদেশ বিষয়াবলি','/subject/bangladesh/'],['আন্তর্জাতিক বিষয়াবলি','/subject/international/'],['ভূগোল ও পরিবেশ','/subject/geography/'],['সাধারণ বিজ্ঞান','/subject/science/'],['কম্পিউটার ও তথ্যপ্রযুক্তি','/subject/ict/'],['গাণিতিক যুক্তি','/subject/math/'],['মানসিক দক্ষতা','/subject/mental/'],['নৈতিকতা ও সুশাসন','/subject/ethics/'],['আইন','/subject/law/'],['অর্থনীতি','/subject/economics/'],['চাকরির বিজ্ঞান','/job-science/'],['আইটি প্রস্তুতি','/it/']]],
+ ['বিগত বছরের প্রশ্ন','পুরো প্রশ্নপত্র, জব সলিউশন',[['বিসিএস (১০ম–৫০তম)','/bcs/'],['ব্যাংক','/exams/?g=bank'],['প্রাথমিক শিক্ষক','/exams/?g=primary'],['অন্য সরকারি চাকরি','/exams/?g=other']]],
+ ['অনুশীলন ও খেলা','রোজের প্রশ্ন, বন্ধুর সঙ্গে পরীক্ষা',[['আজকের প্রশ্ন','/today/'],['মুখোমুখি: বন্ধুর সঙ্গে পরীক্ষা','/challenge/'],['দলের পরীক্ষা','/group/'],['চাকরির গেম','/game/'],['ভুলের খাতা','/account/mistakes/']]],
+ ['লিখিত ও ভাইবা','প্রিলির পরের ধাপ',[['লিখিত পরীক্ষার প্রস্তুতি','/written/'],['ভাইবার প্রস্তুতি','/viva/']]],
+ ['সাম্প্রতিক সংবাদ','পরীক্ষার জন্য দিনের খবর',[['আজকের গুরুত্বপূর্ণ সংবাদ','/news/']]],
+ ['নিয়োগ বিজ্ঞপ্তি','চলমান চাকরির খবর',[['চলমান নিয়োগ বিজ্ঞপ্তি','/circular/'],['আমার চাকরি','/myjobs/']]],
  ['লিয়ানা বই ও লেখক','বই, ফ্রি অধ্যায়, লেখককে প্রশ্ন',[['লিয়ানা বিজ্ঞান','/book/'],['লিয়ানা আন্তর্জাতিক বিষয়াবলি','/sample/international/'],['ফ্রি অধ্যায়','/sample/sound/'],['লেখক পরিচিতি','/home-old/#author'],['লেখককে প্রশ্ন করুন','/home-old/#author']]]
 ];
 var FOOT=[['সাধারণ জিজ্ঞাসা','/home-old/#faq'],['যোগাযোগ','/home-old/#contact'],['অ্যাপ বসান','/app/'],['গোপনীয়তা','/privacy/']];
 /* পথের চিহ্নের দরজা: ঠিকানার শুরু → [দরজা, দরজার ঠিকানা] */
 var SCI='sound light heat electricity magnet matter acid air water earth food plants biology genetics human-body disease measure metals modern polymer make science'.split(' ');
 var DOOR=[
- [/^\/(plan|running|petrobangla|prep|pilot)\//,'রুটিন','/plan/bcsf/'],
+ [/^\/(plan|running|petrobangla|prep|pilot|custom)\//,'রুটিন','/plan/bcsf/'],
  [/^\/(subject|topic|job-science|it)\//,'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
  [new RegExp('^/('+SCI.join('|')+')/'),'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
- [/^\/(exams|bcs|jobs|today|group|challenge|c|game|questions)\//,'বিগত বছরের প্রশ্ন ও পরীক্ষা','/exams/'],
- [/^\/(news|circular|myjobs)\//,'খবর ও নিয়োগ','/news/'],
+ [/^\/(exams|bcs|jobs|questions)\//,'বিগত বছরের প্রশ্ন','/exams/'],
+ [/^\/(today|group|challenge|c|game)\//,'অনুশীলন ও খেলা','/today/'],
+ [/^\/(written|viva)\//,'লিখিত ও ভাইবা','/written/'],
+ [/^\/news\//,'সাম্প্রতিক সংবাদ','/news/'],
+ [/^\/(circular|myjobs)\//,'নিয়োগ বিজ্ঞপ্তি','/circular/'],
  [/^\/(book|sample)\//,'লিয়ানা বই ও লেখক','/book/'],
  [/^\/account\//,'আমার পাতা','/account/']
 ];
@@ -34,6 +40,14 @@ var TAB=[['হোম','/','<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'],
  ['বিষয়ভিত্তিক','/subject/','<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/>'],
  ['বিগত প্রশ্ন','/exams/','<rect x="5" y="3" width="14" height="18" rx="1.5"/><circle cx="9.5" cy="9" r="1.4"/><circle cx="14.5" cy="9" r="1.4" fill="currentColor"/><circle cx="9.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.4"/>'],
  ['আমার পাতা','/account/','<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>']];
+var QK=[['রুটিন','/plan/bcsf/','<rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8.5 14.5l2 2 4-4"/>'],
+ ['বিষয়ভিত্তিক','/subject/','<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/>'],
+ ['বিগত প্রশ্ন','/exams/','<rect x="5" y="3" width="14" height="18" rx="1.5"/><circle cx="9.5" cy="9" r="1.4"/><circle cx="14.5" cy="9" r="1.4"/><path d="M8.5 15h7"/>'],
+ ['ভুলের খাতা','/account/mistakes/','<path d="M6 3h9l4 4v14H6z"/><path d="M10 11l4 4M14 11l-4 4"/>'],
+ ['সাম্প্রতিক সংবাদ','/news/','<rect x="3" y="5" width="15" height="15" rx="1.5"/><path d="M18 9h3v9a2 2 0 01-2 2"/><path d="M7 9h7M7 13h7M7 16h4"/>'],
+ ['নিয়োগ বিজ্ঞপ্তি','/circular/','<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 9a4 4 0 010 6M19 6.5a7.5 7.5 0 010 11"/>'],
+ ['লিখিত','/written/','<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>'],
+ ['ভাইবা','/viva/','<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>']];
 var ICO=function(p,w,c,sw){return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="'+(sw||2)+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
 var door=null;for(var i=0;i<DOOR.length;i++)if(DOOR[i][0].test(P)){door=DOOR[i];break}
 
@@ -61,7 +75,9 @@ ov.innerHTML='<button type="button" class="lys-dim" tabindex="-1" aria-label="�
  '<div class="lys-mh"><h2>সকল সেবা</h2><button type="button" class="lys-x" aria-label="মেনু বন্ধ করুন">'+ICO('<path d="M6 6l12 12M18 6L6 18"/>',20,'#e0b45c',2.4)+'</button></div>'+
  '<label class="lys-s">'+ICO('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',18,'#5b5f66')+'<input type="search" aria-label="খুঁজুন" placeholder="পরীক্ষা, বিষয় বা টপিক খুঁজুন" autocomplete="off"></label>'+
  '<a class="lys-me" href="/account/">'+ICO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',24,'#13294b')+'<span><b>আমার পাতা</b><small>অগ্রগতি, ভুলের খাতা, লগইন</small></span>'+ICO('<path d="M9 6l6 6-6 6"/>',18,'#8a8f98')+'</a>'+
- '<div class="lys-gs">'+gs+'</div><p class="lys-none" hidden>মেনুতে এই নামে কিছু পাইনি।</p>'+
+ '<a class="lys-cp" href="/custom/">'+ICO('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',22,'#fff')+'<span><b>নিজের মতো প্রস্তুতি</b><small>পরীক্ষা বা বিষয়, দিন আর সময় বেছে নিন</small></span></a>'+
+ '<div class="lys-q">'+QK.map(function(x){return '<a href="'+x[1]+'"><i>'+ICO(x[2],22,'currentColor',1.9)+'</i>'+x[0]+'</a>'}).join('')+'</div>'+
+ '<h3 class="lys-gh">সব সেবা</h3><div class="lys-gs">'+gs+'</div><p class="lys-none" hidden>মেনুতে এই নামে কিছু পাইনি।</p>'+
  '<div class="lys-f">'+FOOT.map(function(f){return '<a href="'+f[1]+'">'+f[0]+'</a>'}).join('')+'</div></nav>';
 B.appendChild(ov);
 var mb=h.querySelector('.lys-mb'),nav=ov.querySelector('.lys-m'),inp=ov.querySelector('input'),none=ov.querySelector('.lys-none'),groups=[].slice.call(ov.querySelectorAll('.lys-g'));
@@ -70,7 +86,7 @@ function setG(g,on){g.firstChild.setAttribute('aria-expanded',on?'true':'false')
 var cur=-1;groups.forEach(function(g,k){[].forEach.call(g.querySelectorAll('a'),function(a){var u=a.getAttribute('href').split('#')[0];if(u!=='/'&&P.indexOf(u)===0&&cur<0)cur=k})});
 groups.forEach(function(g,k){setG(g,k===(cur<0?0:cur));g.firstChild.addEventListener('click',function(){var on=g.firstChild.getAttribute('aria-expanded')!=='true';groups.forEach(function(x){setG(x,false)});setG(g,on)})});
 function norm(s){return s.toLowerCase().replace(/\s+/g,' ').trim()}
-inp.addEventListener('input',function(){var q=norm(inp.value),any=0;
+inp.addEventListener('input',function(){var q=norm(inp.value),any=0;[].forEach.call(ov.querySelectorAll('.lys-cp,.lys-q,.lys-gh'),function(e){e.hidden=!!q});
  groups.forEach(function(g,k){var hit=0,gm=q&&norm(g.querySelector('b').textContent).indexOf(q)>=0;
   [].forEach.call(g.querySelectorAll('li'),function(li){var m=!q||gm||norm(li.textContent).indexOf(q)>=0;li.hidden=!m;if(m)hit++});
   g.hidden=q&&!hit;if(q&&hit){setG(g,true);any=1}});
