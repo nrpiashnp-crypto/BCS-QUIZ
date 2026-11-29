@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>নিজের মতো প্রস্তুতি · লিয়ানা বুকস</title>
+<meta name="description" content="পরীক্ষা বা বিষয় বেছে নিন, হাতে কত দিন আর দিনে কত সময় বলুন; রোজ কোন টপিক পড়বেন, সাইট সাজিয়ে দেবে। সম্পূর্ণ ফ্রি, লগইন লাগে না।">
+<link rel="canonical" href="https://lyannabooks.com/custom/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:title" content="নিজের মতো প্রস্তুতি · লিয়ানা বুকস">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<script>/* ফন্ট: কম দামি ফোন/ধীর নেটে হালকা রূপ (tools/font_mode.py) */!function(){var n=navigator,c=n.connection||{},l=c.saveData||/2g/.test(c.effectiveType)||c.downlink<1||n.deviceMemory<=2;try{var q=location.search.match(/[?&]font=(lite|full|auto)/);if(q)localStorage.lyFont=q[1]=='auto'?'':q[1];if(localStorage.lyFont)l=localStorage.lyFont=='lite'}catch(e){}if(l)document.documentElement.classList.add('ly-lite');document.write(l?'<link rel="stylesheet" href="/fonts/lite.css">':'<link rel="preload" href="/fonts/AnekBangla-bengali.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">')}()</script><noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<link rel="stylesheet" href="/css/topic.css">
+<style>
+/* নিজের মতো প্রস্তুতি (PIASH, ২৯/১১): পরীক্ষা বা বিষয় → দিন → দিনে সময় → রোজের টপিক-তালিকা।
+   সব ফোনে (localStorage 'ly:cp'), সার্ভার নয়। টপিকের ক্রম: পরীক্ষা হলে subject/idx/exams.json (রুটিনে কতবার + বিগত প্রশ্ন) ধরে বেশি আসে আগে;
+   বিষয় হলে chapters.json-এর অধ্যায়ের ক্রমে। শেষের ১৫% দিন রিভিশন। */
+.omr{display:none}
+.cp{max-width:520px;margin:0 auto;padding:6px 16px 32px;box-sizing:border-box;color:#1d1f21}
+.cp h1{margin:8px 0 0;font-family:'Tiro Bangla',serif;font-weight:400;font-size:26px;line-height:1.3;color:#13294b}
+.cp .cp-p{margin:6px 0 0;font-size:14.5px;line-height:1.65;color:#3d4148}
+.cp h2{margin:20px 0 0;font-size:15.5px;font-weight:700;color:#13294b;display:flex;gap:8px;align-items:center}
+.cp h2 i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;border:1.6px solid #c8326a;color:#c8326a;font-size:13px;display:flex;align-items:center;justify-content:center}
+.cp-tg{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;border:1px solid #13294b;border-radius:3px;overflow:hidden}
+.cp-tg button{min-height:44px;border:0;background:#fff;color:#13294b;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.cp-tg button[aria-pressed=true]{background:#13294b;color:#fff}
+.cp-ch{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+.cp-ch button{min-height:44px;padding:4px 14px;border:1px solid #b9b2a2;border-radius:22px;background:#fffdf8;color:#1d1f21;font:inherit;font-size:14.5px;cursor:pointer;text-align:left}
+.cp-ch button[aria-pressed=true]{border-color:#c8326a;background:#fbe9f0;color:#13294b;font-weight:700;box-shadow:inset 0 0 0 1px #c8326a}
+.cp-go{margin-top:22px;width:100%;min-height:52px;border:0;border-radius:3px;background:#c8326a;color:#fff;font:inherit;font-size:16.5px;font-weight:700;cursor:pointer}
+.cp-go:disabled{background:#d9c3cb;cursor:default}
+.cp-note{margin:10px 0 0;font-size:13px;color:#5b5f66;line-height:1.6}
+.cp-lb{margin-top:6px;font-size:13px;font-weight:700;color:#8a6116}
+.cp-sub{margin-top:2px;font-size:13.5px;color:#5b5f66}
+.cp-today{margin-top:14px;background:#13294b;color:#fff;border-radius:3px;padding:14px}
+.cp-today .cp-dl{font-size:13px;font-weight:700;color:#e0b45c}
+.cp-today h3{margin:2px 0 0;font-size:20px;font-weight:700}
+.cp-ls{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid #33486b}
+.cp-ls a{min-height:56px;padding:6px 0;border-bottom:1px solid #33486b;display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none}
+.cp-ls .t{flex:1;min-width:0}
+.cp-ls b{display:block;font-size:15.5px;line-height:1.35}
+.cp-ls small{display:block;font-size:12.5px;color:#c9d1de;line-height:1.4}
+.cp-ls .bb{display:flex;gap:3px;margin-top:4px}
+.cp-ls .bb i{width:9px;height:9px;border-radius:50%;border:1.3px solid #8fa0bd;box-sizing:border-box}
+.cp-ls .bb i.on{background:#e0b45c;border:0}
+.cp-ls .ar{flex:none;color:#e0b45c;font-size:18px}
+.cp-ls a:focus-visible{outline:2px solid #e0b45c;outline-offset:2px}
+.cp-nx{margin-top:18px}
+.cp-nx h2{margin:0}
+.cp-dy{margin-top:8px;border-top:1px solid #d9d2c3}
+.cp-dy div{padding:8px 0;border-bottom:1px solid #d9d2c3;display:flex;gap:12px;font-size:14px;line-height:1.55}
+.cp-dy div b{flex:none;width:58px;color:#8a6116;font-weight:700;font-size:13.5px}
+.cp-dy div.rv span{color:#c8326a;font-weight:600}
+.cp-more{margin-top:8px;min-height:44px;width:100%;border:1px solid #13294b;border-radius:3px;background:#fffdf8;color:#13294b;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.cp-row{margin-top:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cp-ln{min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;color:#13294b;text-decoration:underline;cursor:pointer;display:inline-flex;align-items:center}
+.cp [hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="/css/shell.css?v=1"><script src="/js/shell.js" defer></script>
+<script src="/js/topic.js" defer></script>
+</head>
+<body>
+<main class="cp">
+<section id="set">
+<h1>নিজের মতো প্রস্তুতি</h1>
+<p class="cp-p">তিনটা জিনিস বেছে নিন। রোজ কোন টপিক পড়বেন আর কতগুলো প্রশ্ন করবেন, সাইট সাজিয়ে দেবে। সম্পূর্ণ ফ্রি, লগইন লাগে না।</p>
+<h2><i>১</i>কিসের প্রস্তুতি নেবেন?</h2>
+<div class="cp-tg" role="group" aria-label="কীভাবে বাছবেন"><button type="button" id="kE" aria-pressed="true">পরীক্ষা ধরে</button><button type="button" id="kS" aria-pressed="false">একটা বিষয় ধরে</button></div>
+<div class="cp-ch" id="chE" role="group" aria-label="পরীক্ষা"></div>
+<div class="cp-ch" id="chS" role="group" aria-label="বিষয়" hidden></div>
+<h2><i>২</i>হাতে কত দিন আছে?</h2>
+<div class="cp-ch" id="chD" role="group" aria-label="দিন"></div>
+<h2><i>৩</i>দিনে কত সময় দিতে পারবেন?</h2>
+<div class="cp-ch" id="chM" role="group" aria-label="দিনে সময়"></div>
+<button type="button" class="cp-go" id="go" disabled>আমার প্রস্তুতি সাজান</button>
+<p class="cp-note">পরীক্ষা বাছলে সেই পরীক্ষার রুটিন আর বিগত প্রশ্ন দেখে যে টপিক বেশি আসে, সেটা আগে রাখা হয়। শেষের কয়েক দিন রিভিশন।</p>
+</section>
+
+<section id="pl" hidden>
+<div class="cp-lb">আপনার প্রস্তুতি</div>
+<h1 id="pT"></h1>
+<div class="cp-sub" id="pS"></div>
+<p class="cp-note" id="pCut" hidden></p>
+<div class="cp-today">
+<div class="cp-dl" id="tD"></div>
+<h3 id="tH"></h3>
+<ul class="cp-ls" id="tL"></ul>
+</div>
+<div class="cp-nx">
+<h2>সামনের দিনগুলো</h2>
+<div class="cp-dy" id="nL"></div>
+<button type="button" class="cp-more" id="all">পুরো তালিকা দেখুন</button>
+</div>
+<div class="cp-row"><button type="button" class="cp-ln" id="chg">সাজানো বদলান</button><a class="cp-ln" href="/account/mistakes/">ভুলের খাতা</a></div>
+</section>
+<noscript><p class="cp-p">এই পাতা চালাতে ব্রাউজারে JavaScript চালু রাখুন।</p></noscript>
+</main>
+<script>
+(function(){
+var K='ly:cp',d=document,$=function(i){return d.getElementById(i)};
+function bn(n){return String(n).replace(/[0-9]/g,function(x){return '০১২৩৪৫৬৭৮৯'[x]})}
+var SUB={samprotik:'সাম্প্রতিক বিষয়াবলি',bangla:'বাংলা ভাষা ও সাহিত্য',english:'ইংরেজি ভাষা ও সাহিত্য',bangladesh:'বাংলাদেশ বিষয়াবলি',international:'আন্তর্জাতিক বিষয়াবলি',
+geography:'ভূগোল, পরিবেশ ও দুর্যোগ',science:'সাধারণ বিজ্ঞান',ict:'কম্পিউটার ও তথ্যপ্রযুক্তি',math:'গাণিতিক যুক্তি',mental:'মানসিক দক্ষতা',ethics:'নৈতিকতা, মূল্যবোধ ও সুশাসন',law:'আইন',economics:'অর্থনীতি, ব্যাংকিং ও ব্যবসায়'};
+var EX=[['bcs','বিসিএস প্রিলি'],['bank','ব্যাংক'],['primary','প্রাথমিক শিক্ষক'],['noncadre','নন-ক্যাডার (৯-১৩ গ্রেড)'],['jobs','১৪-২০ গ্রেড ও অন্য চাকরি'],['ntrca','এনটিআরসিএ'],['petrobangla','পেট্রোবাংলা'],['subreg','সাব-রেজিস্ট্রার']];
+var DAYS=[30,60,90,120,180],MINS=[[30,'৩০ মিনিট'],[60,'১ ঘণ্টা'],[120,'২ ঘণ্টা'],[180,'৩ ঘণ্টা বা বেশি']];
+var G={'bcs':'','bank':'?g=bank','primary':'?g=primary'};
+var sel={k:'e',v:null,d:null,m:null};
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function chips(box,list,key){box.innerHTML='';list.forEach(function(x){var b=d.createElement('button');b.type='button';b.textContent=x[1];b.setAttribute('aria-pressed',String(sel[key]===x[0]));
+b.onclick=function(){sel[key]=x[0];chips(box,list,key);ok()};box.appendChild(b)})}
+function kind(k){if(sel.k!==k)sel.v=null;sel.k=k;$('kE').setAttribute('aria-pressed',String(k==='e'));$('kS').setAttribute('aria-pressed',String(k==='s'));
+$('chE').hidden=k!=='e';$('chS').hidden=k!=='s';drawSet()}
+function drawSet(){chips($('chE'),EX,'v');chips($('chS'),Object.keys(SUB).map(function(s){return [s,SUB[s]]}),'v');
+if(sel.k==='e')$('chS').innerHTML='';else $('chE').innerHTML='';
+chips($('chD'),DAYS.map(function(n){return [n,bn(n)+' দিন']}),'d');chips($('chM'),MINS,'m');ok()}
+function ok(){$('go').disabled=!(sel.v&&sel.d&&sel.m)}
+var cache={};function get(u){if(!cache[u])cache[u]=fetch(u).then(function(r){if(!r.ok)throw r.status;return r.json()});return cache[u]}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function dayNo(start){var a=new Date(start+'T00:00:00'),b=new Date(today()+'T00:00:00');return Math.round((b-a)/864e5)+1}
+/* রোজ কত রাউন্ড (১০টি প্রশ্নে এক রাউন্ড, ব্যাখ্যাসহ মোটামুটি ১০ মিনিট) */
+function perDay(m){return Math.max(2,Math.round(m/10))}
+function build(){
+  return Promise.all([get('/subject/idx/chapters.json'),sel.k==='e'?get('/subject/idx/exams.json'):get('/subject/idx/'+sel.v+'.json')]).then(function(r){
+    var ch=r[0].subjects,list=[],sub={};
+    Object.keys(ch).forEach(function(s){ch[s].forEach(function(c){c.topics.forEach(function(t){sub[t]=s})})});
+    if(sel.k==='e'){var E=r[1],x=E.exams.filter(function(e){return e.id===sel.v})[0],mr=1,mq=1;
+      x.t.forEach(function(t){mr=Math.max(mr,t[1]||0);mq=Math.max(mq,t[3]||0)});
+      list=x.t.map(function(t,i){return {id:E.topics[t[0]],sc:(t[1]||0)/mr+(t[3]||0)/mq,o:i}}).filter(function(t){return sub[t.id]});
+      list.sort(function(a,b){return b.sc-a.sc||a.o-b.o});
+    }else{var I=r[1],by={},mx=1;I.t.forEach(function(t){by[t.id]=t;mx=Math.max(mx,t.b+t.x)});
+      ch[sel.v].forEach(function(c){c.topics.forEach(function(id){var t=by[id];if(t)list.push({id:id,sc:(t.b+t.x)/mx+.05,o:list.length})})});
+    }
+    var D=sel.d,rv=Math.max(2,Math.round(D*.15)),sd=D-rv,R=perDay(sel.m),C=sd*R,cut=0;
+    if(list.length>C){var keep=list.slice().sort(function(a,b){return b.sc-a.sc}).slice(0,C).map(function(t){return t.id});
+      cut=list.length-C;list=list.filter(function(t){return keep.indexOf(t.id)>=0})}
+    var tot=0;list.forEach(function(t){t.r=1;tot+=t.sc});var extra=C-list.length;
+    if(extra>0&&tot>0){list.forEach(function(t){var a=Math.min(5,Math.floor(extra*t.sc/tot));t.r+=a});
+      var used=0;list.forEach(function(t){used+=t.r});var left=C-used,byS=list.slice().sort(function(a,b){return b.sc-a.sc});
+      for(var g=0;left>0&&g<6;g++)for(var j=0;j<byS.length&&left>0;j++)if(byS[j].r<6){byS[j].r++;left--}}
+    var days=[],cur=[],room=R;
+    list.forEach(function(t){var left=t.r;while(left>0){var k=Math.min(left,room);cur.push([t.id,k]);left-=k;room-=k;if(!room){days.push(cur);cur=[];room=R}}});
+    if(cur.length)days.push(cur);
+    var P={k:sel.k,v:sel.v,d:D,m:sel.m,R:R,start:today(),days:days,rv:D-days.length,cut:cut,sub:{}};
+    days.forEach(function(dd){dd.forEach(function(x){P.sub[x[0]]=sub[x[0]]})});
+    ls(K,P);return P});
+}
+function name(P){return P.k==='e'?(EX.filter(function(e){return e[0]===P.v})[0]||[,''])[1]:SUB[P.v]}
+function mins(m){return MINS.filter(function(x){return x[0]===m})[0][1]}
+function names(P,ids){var ss={};ids.forEach(function(id){ss[P.sub[id]]=1});
+  return Promise.all(Object.keys(ss).map(function(s){return get('/subject/idx/'+s+'.json').then(function(j){return j},function(){return {t:[]}})})).then(function(js){
+    var m={};js.forEach(function(j){j.t.forEach(function(t){m[t.id]=t})});return m})}
+function bn2(d){var x=new Date(d+'T00:00:00');return bn(x.getDate())+' '+['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'][x.getMonth()]}
+function showPlan(P,full){
+  $('set').hidden=true;$('pl').hidden=false;
+  $('pT').textContent=name(P)+' · '+bn(P.d)+' দিন';
+  $('pS').textContent='দিনে '+mins(P.m)+' · শুরু '+bn2(P.start);
+  $('pCut').hidden=!P.cut;if(P.cut)$('pCut').textContent='সময়ের তুলনায় টপিক বেশি, তাই যেগুলো কম আসে এমন '+bn(P.cut)+'টি টপিক বাদ রাখা হয়েছে। দিন বা সময় বাড়ালে এগুলোও আসবে।';
+  var n=dayNo(P.start),N=P.days.length,ids=[];
+  var from=Math.max(1,n),to=full?P.d:Math.min(P.d,from+6);
+  for(var i=from;i<=Math.min(to,N);i++)P.days[i-1].forEach(function(x){ids.push(x[0])});
+  names(P,ids).then(function(T){
+    var tl=$('tL');tl.innerHTML='';
+    if(n>P.d){$('tD').textContent='প্রস্তুতির সময় শেষ';$('tH').textContent=bn(P.d)+' দিনের প্রস্তুতি শেষ হয়েছে';
+      add(tl,'/exams/'+(G[P.v]||(P.k==='e'?'?g=other':'')),'পুরো প্রশ্নপত্রে পরীক্ষা দিন','বিগত বছরের প্রশ্ন',null);
+    }else if(n>N){$('tD').textContent='আজ দিন '+bn(n)+' / '+bn(P.d);$('tH').textContent='আজ রিভিশনের দিন';
+      add(tl,'/account/mistakes/','ভুলের খাতার রিভিশন','যেসব প্রশ্নে ভুল হয়েছিল',null);
+      add(tl,P.k==='e'?'/exams/'+(G[P.v]||'?g=other'):'/subject/'+P.v+'/',P.k==='e'?'একটা পুরো প্রশ্নপত্রে পরীক্ষা দিন':'বিষয়ের টপিক টেস্ট দিন',P.k==='e'?'বিগত বছরের প্রশ্ন':SUB[P.v],null);
+    }else{$('tD').textContent='আজ দিন '+bn(n)+' / '+bn(P.d);var rr=0;P.days[n-1].forEach(function(x){rr+=x[1]});
+      $('tH').textContent='আজ '+bn(P.days[n-1].length)+'টি টপিক, '+bn(rr*10)+'টি প্রশ্ন';
+      P.days[n-1].forEach(function(x){var t=T[x[0]];if(!t)return;var p=window.LT?LT.progress(t):{bubbles:0};
+        add(tl,'/topic/?t='+encodeURIComponent(t.id)+'#round',t.name,SUB[P.sub[t.id]]+' · ১০টি করে প্রশ্ন, '+bn(x[1])+' বার',p.bubbles)});
+      if(n>1)add(tl,'/account/mistakes/','আগের ভুলগুলো একবার দেখুন','ভুলের খাতা',null);
+    }
+    var nl=$('nL');nl.innerHTML='';var st=full?1:n+1;
+    for(var i=st;i<=to;i++){var row=d.createElement('div'),b=d.createElement('b'),s=d.createElement('span');b.textContent='দিন '+bn(i);
+      if(i<=N)s.textContent=P.days[i-1].map(function(x){return T[x[0]]?T[x[0]].name:''}).filter(Boolean).filter(function(v,j,a){return a.indexOf(v)===j}).join(' · ');
+      else{row.className='rv';s.textContent='রিভিশন আর পুরো পরীক্ষা'}
+      row.appendChild(b);row.appendChild(s);nl.appendChild(row)}
+    $('all').hidden=!!full||to>=P.d;
+  });
+}
+function add(ul,href,t,sm,bub){var li=d.createElement('li'),a=d.createElement('a');a.href=href;
+  var h='<span class="t"><b></b><small></small>'+(bub===null?'':'<span class="bb" aria-hidden="true">'+Array(11).join('<i></i>')+'</span>')+'</span><span class="ar" aria-hidden="true">→</span>';
+  a.innerHTML=h;a.querySelector('b').textContent=t;a.querySelector('small').textContent=sm;
+  if(bub){var ii=a.querySelectorAll('.bb i');for(var k=0;k<bub&&k<10;k++)ii[k].className='on'}
+  li.appendChild(a);ul.appendChild(li)}
+$('kE').onclick=function(){kind('e')};$('kS').onclick=function(){kind('s')};
+$('go').onclick=function(){$('go').disabled=true;$('go').textContent='সাজানো হচ্ছে…';build().then(function(P){$('go').textContent='আমার প্রস্তুতি সাজান';showPlan(P);scrollTo(0,0)},function(){$('go').disabled=false;$('go').textContent='আবার চেষ্টা করুন'})};
+$('chg').onclick=function(){var P=ls(K);if(P){sel={k:P.k,v:P.v,d:P.d,m:P.m}}$('pl').hidden=true;$('set').hidden=false;kind(sel.k);scrollTo(0,0)};
+$('all').onclick=function(){showPlan(ls(K),true)};
+function start(){var q=new URLSearchParams(location.search),P=ls(K);
+  if(q.get('e')){sel.k='e';sel.v=q.get('e')}else if(q.get('s')&&SUB[q.get('s')]){sel.k='s';sel.v=q.get('s')}
+  if(P&&P.days&&!q.get('e')&&!q.get('s')&&!q.has('new'))showPlan(P);else kind(sel.k)}
+if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+</body>
+</html>
