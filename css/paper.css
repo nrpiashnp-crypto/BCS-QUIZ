@@ -1,0 +1,88 @@
+/* ভিনটেজ ছাপা কাগজ: ই-পেপার (/epaper/), ফ্যাক্ট চেক (/fact/) আর দৈনিকের ফ্যাক্ট-খোপ (js/fact-box.js)। কাজ গ-৩।
+   নিয়ম: প্রজেক্ট-নথি claude/fact-epaper/plan.md §২, নকশা claude/fact-epaper/design.html (Fable-যাচাই design-check.md)।
+   সব নিয়ম .paper-এর ভেতরে, তাই অন্য পাতায় লাগালেও বাকি পাতা বদলায় না। ছায়া, গোল কোণ, গ্রেডিয়েন্ট নয়।
+   সাইটের fonts.css-এ 'Tiro Bangla' নামটা Anek Bangla-র ডাকনাম, তাই এখানে আসল Tiro Bangla আলাদা নামে। */
+@font-face{font-family:'LY Paper';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/TiroBangla-400-bengali.woff2) format('woff2');unicode-range:U+0964-0965,U+0980-09FF,U+200C-200D,U+25CC}
+@font-face{font-family:'LY Paper';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/TiroBangla-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2013-2026}
+@font-face{font-family:'LY Paper Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/NotoSansBengali-bengali.woff2) format('woff2');unicode-range:U+0964-0965,U+0980-09FF,U+200C-200D}
+@font-face{font-family:'LY Paper Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/NotoSansBengali-latin.woff2) format('woff2');unicode-range:U+0000-00FF}
+.paper{
+  --pp-paper:#f3ead7;--pp-ink:#1d1a16;--pp-ink2:#5a5246;--pp-hair:rgba(29,26,22,.28);
+  --pp-false:#8a2a1c;--pp-true:#2f4a2b;--pp-part:#805d14;
+  --pp-serif:'LY Paper','Noto Serif Bengali',serif;--pp-sans:'LY Paper Sans','Noto Sans Bengali',sans-serif;
+  background-color:var(--pp-paper);color:var(--pp-ink);font-family:var(--pp-serif);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme:dark){.paper{--pp-paper:#1f1c17;--pp-ink:#ece3cf;--pp-ink2:#b9ae98;--pp-hair:rgba(236,227,207,.3);--pp-false:#e08a78;--pp-true:#9cc08f;--pp-part:#d9b15e}}
+.paper *,.paper *::before,.paper *::after{box-sizing:border-box}
+.paper a{color:var(--pp-ink)}
+.paper :focus-visible{outline:2px solid var(--pp-ink);outline-offset:2px}
+.paper ::placeholder{color:var(--pp-ink2);opacity:1}
+.paper [hidden]{display:none!important}
+
+/* নামফলক */
+.pp-np{text-align:center;padding:14px 16px 0}
+.pp-np h1{font-family:var(--pp-serif);font-weight:400;font-size:34px;line-height:1.15;margin:0;letter-spacing:.5px}
+.pp-np .pp-ed{font-family:var(--pp-sans);font-size:12.5px;color:var(--pp-ink2);margin:6px 0 8px;line-height:1.5}
+.pp-np.pp-sm h1{font-size:30px}
+.pp-dbl{border:0;border-top:3px solid var(--pp-ink);border-bottom:1px solid var(--pp-ink);height:6px;margin:0}
+.pp-strip{display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:var(--pp-sans);font-size:13px;color:var(--pp-ink2);padding:0 16px;min-height:44px;border-bottom:1px solid var(--pp-hair)}
+.pp-strip a,.pp-strip button{color:var(--pp-ink);min-height:44px;display:flex;align-items:center;background:none;border:0;font:inherit;padding:0;cursor:pointer;text-decoration:underline}
+.pp-bar{height:3px;background:var(--pp-hair);margin:0 16px}.pp-bar i{display:block;height:3px;background:var(--pp-ink)}
+
+/* খবর */
+.pp-kick{font-family:var(--pp-sans);font-size:12px;line-height:1.5;letter-spacing:.3px;color:var(--pp-ink2);margin:0 0 4px}
+.pp-lead h2{font-family:var(--pp-serif);font-weight:400;font-size:28px;line-height:1.3;margin:0 0 8px}
+.pp-p,.pp-lead p.pp-p,.pp-st p.pp-p{font-size:17px;line-height:1.7;margin:0 0 8px}
+.pp-st{border-top:1px solid var(--pp-hair);padding:12px 0}
+.pp-st h3{font-family:var(--pp-serif);font-weight:400;font-size:21px;line-height:1.35;margin:0 0 6px}
+.pp-lead h2 a,.pp-st h3 a{color:inherit;text-decoration:none;display:block;min-height:44px}
+.pp-box{border:1px solid var(--pp-ink);padding:8px 12px;margin:12px 0}
+.pp-box h4{font-family:var(--pp-serif);font-weight:400;font-size:17px;margin:0 0 4px}
+table.pp-ex{width:100%;border-collapse:collapse;font-size:17px;margin:8px 0}
+table.pp-ex td{border-top:1px solid var(--pp-hair);padding:7px 4px;vertical-align:top}
+table.pp-ex td:first-child{color:var(--pp-ink2);width:46%;font-family:var(--pp-sans);font-size:14px}
+
+/* বোতাম আর ঘর */
+.pp-btn{display:flex;align-items:center;justify-content:center;min-height:48px;width:100%;background:var(--pp-ink);color:var(--pp-paper);text-decoration:none;font-family:var(--pp-sans);font-size:16px;border:1px solid var(--pp-ink);border-radius:0;-webkit-appearance:none;appearance:none;cursor:pointer}
+.paper a.pp-btn{color:var(--pp-paper)}
+.pp-btn.pp-ghost,.paper a.pp-btn.pp-ghost{background:transparent;color:var(--pp-ink)}
+.pp-nav{display:flex;gap:10px;padding:10px 16px 14px;background:var(--pp-paper);border-top:1px solid var(--pp-hair)}
+.pp-nav a,.pp-nav button{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center;border:1px solid var(--pp-ink);color:var(--pp-ink);background:var(--pp-paper);text-decoration:none;font-family:var(--pp-sans);font-size:15px;border-radius:0;cursor:pointer}
+.pp-nav [aria-disabled=true],.pp-nav :disabled{opacity:.4;cursor:default}
+.pp-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.pp-chips::-webkit-scrollbar{display:none}
+.pp-chips button,.pp-chips a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 14px;border:1px solid var(--pp-ink);border-radius:0;background:transparent;color:var(--pp-ink);text-decoration:none;font-family:var(--pp-sans);font-size:14px;cursor:pointer}
+.pp-chips [aria-pressed=true]{background:var(--pp-ink);color:var(--pp-paper)}
+.pp-in,.pp-form textarea,.pp-form select,.pp-form input[type=text],.pp-form input[type=search]{width:100%;min-height:44px;border:1px solid var(--pp-ink);border-radius:0;-webkit-appearance:none;appearance:none;background:transparent;color:var(--pp-ink);font-family:var(--pp-serif);font-size:17px;padding:8px 10px}
+.pp-form textarea{min-height:110px;line-height:1.6;resize:none}
+.pp-form select{padding-right:36px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%235a5246' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center}
+.pp-form label{display:block;font-family:var(--pp-sans);font-size:15px;margin:14px 0 6px}
+.pp-form label.pp-chk{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:12px}
+.pp-chk input{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin:0;flex:none;border:1px solid var(--pp-ink);border-radius:0;background:transparent}
+.pp-chk input:checked{background:var(--pp-ink);box-shadow:inset 0 0 0 4px var(--pp-paper)}
+.pp-sm{font-family:var(--pp-sans);font-size:13px;color:var(--pp-ink2)}
+.pp-cnt{text-align:right;font-family:var(--pp-sans);font-size:12px;color:var(--pp-ink2)}
+
+/* রায় */
+.pp-stamp{display:inline-block;transform:rotate(-2deg);border:2px solid currentColor;outline:1px solid currentColor;outline-offset:2px;padding:2px 10px;font-family:var(--pp-serif);font-size:17px;letter-spacing:1px;margin:4px 0 8px}
+.pp-v-true{color:var(--pp-true)}.pp-v-false{color:var(--pp-false)}.pp-v-part{color:var(--pp-part)}
+.pp-fc{border-top:1px solid var(--pp-hair);padding:14px 0}
+.pp-fc q{display:block;font-size:20px;line-height:1.5;quotes:"“" "”"}
+.pp-fc p{font-size:17px;line-height:1.7;margin:4px 0}
+.pp-fc .pp-meta{font-family:var(--pp-sans);font-size:13px;color:var(--pp-ink2);line-height:1.7}
+.pp-fc .pp-meta a{display:inline-flex;min-height:44px;align-items:center;margin-right:10px}
+
+/* দৈনিকের ফ্যাক্ট-খোপ (js/fact-box.js আঁকে) */
+.pp-fbx{border:1px solid var(--pp-ink);padding:10px 12px;margin:12px 0}
+.pp-fbx h4{font-family:var(--pp-serif);font-weight:400;font-size:19px;margin:0 0 6px;border-bottom:1px solid var(--pp-hair);padding-bottom:4px}
+.pp-fbx .pp-fc{padding:8px 0 4px}
+.pp-fbx .pp-fc:first-of-type{border-top:0;padding-top:4px}
+.pp-fbx .pp-fc q{font-size:18px}
+.pp-fbx .pp-stamp{font-size:15px}
+.pp-fbx .pp-fc p{font-size:16px}
+.pp-fbx a.pp-go{display:flex;align-items:center;min-height:44px;font-family:var(--pp-sans);font-size:14px}
+.pp-fbx .pp-empty{font-size:17px;line-height:1.7;margin:4px 0}
+.pp-fbx .pp-empty a{display:inline-flex;min-height:44px;align-items:center}
+@media (prefers-reduced-motion:no-preference){.paper .pp-slide{transition:transform .2s ease}}
+@media print{.paper{background-image:none;background-color:#fff;color:#000}.pp-nav,.pp-strip button{display:none}}
