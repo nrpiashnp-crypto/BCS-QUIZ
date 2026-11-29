@@ -82,7 +82,6 @@ ov.innerHTML='<button type="button" class="lys-dim" tabindex="-1" aria-label="�
  '<label class="lys-s">'+ICO('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',18,'#5b5f66')+'<input type="search" aria-label="খুঁজুন" placeholder="পরীক্ষা, বিষয় বা টপিক খুঁজুন" autocomplete="off"></label>'+
  '<a class="lys-me" href="/account/">'+ICO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',24,'#13294b')+'<span><b>আমার পাতা</b><small>অগ্রগতি, ভুলের খাতা, লগইন</small></span>'+ICO('<path d="M9 6l6 6-6 6"/>',18,'#8a8f98')+'</a>'+
  '<a class="lys-cp" href="/custom/">'+ICO('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',22,'#fff')+'<span><b>নিজের মতো প্রস্তুতি</b><small>পরীক্ষা বা বিষয়, দিন আর সময় বেছে নিন</small></span></a>'+
- '<div class="lys-q">'+QK.map(function(x){return '<a href="'+x[1]+'"><i>'+ICO(x[2],22,'currentColor',1.9)+'</i>'+x[0]+'</a>'}).join('')+'</div>'+
  '<h3 class="lys-gh">সব সেবা</h3><div class="lys-gs">'+gs+'</div><p class="lys-none" hidden>মেনুতে এই নামে কিছু পাইনি।</p>'+
  '<div class="lys-f">'+FOOT.map(function(f){return '<a href="'+f[1]+'">'+f[0]+'</a>'}).join('')+'</div></nav>';
 B.appendChild(ov);
