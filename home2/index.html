@@ -18,6 +18,7 @@
      লেখা copy-final.md: H-00…H-08, H-11, H-18, H-21, H-22, H-24, H-27, H-32, H-36, H-37, H-50…H-55, Q-01…Q-04, R-00…R-03গ, R-05।
      চার পরীক্ষা: বিসিএস → ৩ প্রশ্ন → ফল; বাকি তিনটা সরাসরি বিগত বছরের প্রশ্নের সেই দলে।
      ৩ প্রশ্নের উত্তর এই ফোনে: localStorage['ly:home'] = {q1,q2,q3} (বিকল্পের সূচক, ০ থেকে); টপিকের পাতা q3 পড়ে।
+     ফিরে এলে (কাজ খ-২, নকশা FinalHomeBack; B-01…B-12, P-10…P-13): ওপরের #bk অংশ, js/home2.js-এর backHome()।
      "লিয়ানা বড় হচ্ছে" অংশ আসবে কাজ খ-৫ক-এ (js/lyanna-age.js)। -->
 <style>
 body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali',sans-serif}
@@ -91,6 +92,41 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-ak p.hm-note{margin-top:6px}
 .hm-ft{margin-top:18px;display:flex;flex-wrap:wrap;column-gap:20px}
 .hm-ft a{min-height:44px;min-width:44px;display:flex;align-items:center;font-size:14px;color:#3d4148}
+.hb-on .hm-c,.hb-on .hm-rt,.hb-on .hm-free,.hb-on .hm-down{display:none}
+.hb-hi{margin-top:6px;display:flex;gap:12px;align-items:flex-start}
+.hb-hi img{flex:none;width:46px;height:46px;border-radius:50%;box-sizing:border-box;border:2px solid #e0b45c;object-fit:cover;display:block}
+.hb-dt{font-size:13px;font-weight:600;color:#8a6116}
+.hb-hi p{margin:2px 0 0;font-size:15px;line-height:1.6}
+.hb-c{margin-top:12px;background:#13294b;border-radius:3px;padding:16px 14px 14px;color:#fff}
+.hb-lb{font-size:13px;font-weight:700;color:#e0b45c}
+.hm .hb-c h1{margin:4px 0 0;color:#fff;font-size:24px;line-height:1.35}
+.hb-sub{margin-top:2px;font-size:13.5px;color:#dfe5ee}
+.hb-ts{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid #33486b}
+.hb-ts li{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid #33486b;font-size:14.5px}
+.hb-ts i{flex:none;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid #e0b45c}
+.hb-ts small{display:block;font-size:12.5px;color:#c9d1de}
+.hb-bub{margin-top:12px;display:flex;gap:6px}
+.hb-bub i{width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:1.5px solid #8fa0bd}
+.hb-bub i.d{background:#e0b45c;border:0}
+.hb-miss{margin-top:12px;background:#f8f5ee;color:#1d1f21;border-radius:3px;padding:10px 12px}
+.hb-miss p{margin:0;font-size:14.5px;line-height:1.6}
+.hb-miss button{margin-top:8px;min-height:44px;padding:0 14px;border-radius:3px;font-size:14.5px;font-weight:700;cursor:pointer;background:#fff;color:#13294b;border:1px solid #13294b}
+.hb-miss button[aria-pressed=true]{background:#13294b;color:#fff}
+.hm a.hb-big{margin-top:12px;min-height:52px;border-radius:3px;background:#c8326a;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:16.5px;font-weight:700;text-align:center;padding:0 10px}
+.hb-pr{margin-top:10px}
+.hm a.hb-rv{min-height:50px;padding:0 14px;border:1px solid #13294b;border-radius:3px;background:#fffdf8;text-decoration:none;display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700}
+.hb-pr p{margin:10px 0 0;font-size:14px;line-height:1.6;color:#3d4148}
+.hb-pr p a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.hb-li{margin-top:12px;padding:10px 12px;border:1px dashed #8a6116;border-radius:3px;display:flex;align-items:center;gap:10px}
+.hb-li p{margin:0;flex:1;font-size:13.5px;line-height:1.55;color:#3d4148}
+.hm .hb-li a{flex:none;min-height:44px;padding:0 12px;border:1px solid #13294b;border-radius:3px;background:#fff;text-decoration:none;display:flex;align-items:center;font-size:14px;font-weight:700}
+.hb-lo{margin:12px 0 0;font-size:13.5px;color:#3d4148}
+.hb-ro{margin-top:2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hb-ro .hm-ln{text-decoration:none}
+.hb-ro span{font-size:14px;font-weight:600;color:#13294b;text-align:right}
+.hb-on #bk{min-height:calc(100vh - 40px)}
+.hb-on .hm-br{margin-top:24px}
+.hb-c a:focus-visible,.hb-c button:focus-visible,.hb-pr a:focus-visible,.hb-li a:focus-visible{outline:2px solid #e0b45c;outline-offset:2px}
 @media (min-width:900px){.hm-br{margin-top:40px}}
 </style>
 <link rel="stylesheet" href="/css/shell.css?v=1"><script src="/js/shell.js" defer></script>
@@ -99,6 +135,26 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 </head>
 <body class="hm" data-shell-sub="বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি">
 <main class="hm-w">
+<div id="bk" hidden>
+<section class="hb-hi" aria-label="লেখকের আজকের কথা"><picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="46" height="46" alt="লেখকের ছবি" decoding="async"></picture>
+<div><div class="hb-dt" id="bDt"></div><p id="bHi"></p></div></section>
+<section class="hb-c" aria-label="আজকের কাজ">
+<div class="hb-lb" id="bLb"></div>
+<h1 id="bT"></h1>
+<div class="hb-sub" id="bSub"></div>
+<ol class="hb-ts" id="bTs" hidden></ol>
+<div class="hb-bub" id="bBub" role="img" hidden></div>
+<div class="hb-miss" id="bMs" hidden><p id="bMsT"></p><button type="button" id="bCu" aria-pressed="false"></button></div>
+<a class="hb-big" id="bGo" href="/plan/bcsf/">আজকের কাজ শুরু করুন</a>
+</section>
+<div class="hb-pr" id="bPr" hidden>
+<a class="hb-rv" id="bRv" href="/account/mistakes/"><span id="bRvT"></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M9 6l6 6-6 6"/></svg></a>
+<p>রোজ কী পড়বেন, সেটা ঠিক করে দিতে পারি। <a href="/plan/bcsf/">রুটিন দেখুন</a></p>
+</div>
+<div class="hb-li" id="bLi" hidden><p>এই অগ্রগতি শুধু এই ফোনে আছে। অন্য ফোনেও রাখতে চাইলে লগইন করুন।</p><a href="/account/">লগইন</a></div>
+<p class="hb-lo" id="bLo" hidden></p>
+<div class="hb-ro"><button type="button" class="hm-ln" id="bGoal">লক্ষ্য বদলান</button><span>অন্য কিছু করতে চাইলে নিচে নামুন</span></div>
+</div>
 <section class="hm-c" aria-label="লেখকের পথ দেখানো">
 <div class="hm-au"><picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="56" height="56" alt="মোঃ নাইমুর রহমান" decoding="async"></picture><div><b>আমি মোঃ নাইমুর রহমান</b><small>৪১তম বিসিএস, লিয়ানা বইয়ের লেখক</small></div></div>
 
