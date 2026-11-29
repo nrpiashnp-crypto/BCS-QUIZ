@@ -616,5 +616,88 @@ class MasikTest(unittest.TestCase):
             self.assertNotIn(".mz{", day)                                             # মাসিকের CSS শুধু মাসিকের পাতায়
 
 
+class IssueTest(unittest.TestCase):
+    """দৈনিক লিয়ানার সংখ্যা (দ-১২): এক নজরে ছাঁচে, নিয়োগ-নোটিশ গোনা, ভাঙা লিংকে শুধু সেই ভাগ বাদ — AI নয়।"""
+
+    def _setup(self, root: Path):
+        nd = root / "news"
+        items = [{"id": f"2026-11-26-0{i}", "title": t, "section": s, "category": c, "score": sc}
+                 for i, (t, s, c, sc) in enumerate([("বাজেট ঘোষণা", "bd", "economy", 9), ("জাতিসংঘের সভা", "intl", "organization", 7),
+                                                     ("নতুন উপগ্রহ", "gk", "scitech", 8), ("সংসদে আইন", "bd", "law", 6)], 1)]
+        common.write_json(nd / "day" / "2026-11-26.json", {"date": "2026-11-26", "top": items[:3], "more": items[3:]})
+        cd = root / "circular" / "data"
+
+        def circ(cid, added, end, posts, notice="https://x.teletalk.com.bd/n.pdf", page=True):
+            common.write_json(cd / f"{cid}.json", {"id": cid, "org": "প্রতিষ্ঠান " + cid[-1], "posts": [{"name": "অফিস সহায়ক", "count": 2}, {"name": "চালক", "count": 1}],
+                                                   "total_posts": posts, "added": added, "apply_end": end, "notice": notice})
+            if page:
+                (root / "circular" / cid).mkdir(parents=True, exist_ok=True)
+                (root / "circular" / cid / "index.html").write_text("x", encoding="utf-8")
+        circ("2026-11-25-a", "2026-11-26", "2026-12-20T17:00", 40)
+        circ("2026-11-25-b", "2026-11-26", "2026-11-29T17:00", 12)            # নতুনও, শেষও ৩ দিনে
+        circ("2026-11-01-c", "2026-11-02", "2026-11-28T17:00", 5)
+        circ("2026-11-01-d", "2026-11-02", "2026-11-20T17:00", 5)             # মেয়াদ শেষ
+        circ("2026-11-25-e", "2026-11-26", "2026-12-20T17:00", 99, notice="")  # মূল নোটিশ নেই → বাদ
+        common.write_json(cd / "open.json", {"updated": "2026-11-26", "circulars": []})
+        common.write_json(cd / "notices" / "2026-11-26-n1.json", {"id": "2026-11-26-n1", "org": "জেলা প্রশাসকের কার্যালয়", "title": "লিখিত পরীক্ষার ফল",
+                                                                 "kind": "result", "date": "2026-11-26", "notice": "https://dc.gov.bd/r.pdf", "added": "2026-11-26"})
+        common.write_json(cd / "notices" / "2026-11-25-n2.json", {"id": "2026-11-25-n2", "org": "বাংলাদেশ সরকারি কর্ম কমিশন (পাবলিক সার্ভিস কমিশন)",
+                                                                 "title": "৪৯তম বিসিএসের প্রবেশপত্র", "kind": "admit", "date": "2026-11-25",
+                                                                 "notice": "https://bpsc.gov.bd/a.pdf", "added": "2026-11-26"})
+        common.write_json(cd / "notices" / "2026-10-01-n3.json", {"id": "2026-10-01-n3", "org": "পুরোনো", "title": "পুরোনো ফল", "kind": "result",
+                                                                 "date": "2026-10-01", "notice": "https://o.gov.bd/r.pdf", "added": "2026-10-02"})
+        return nd
+
+    def test_build(self):
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            d = issue.build("2026-11-27", nd, root, generated_at="t")
+            self.assertEqual((d["news_date"], d["template"], d["weekday"], d["method"]), ("2026-11-26", "daily", 5, "script"))
+            self.assertEqual([x["id"] for x in d["top"]], ["2026-11-26-01", "2026-11-26-03", "2026-11-26-02"])
+            self.assertEqual([x["id"] for x in d["jobs"]["new"]], ["2026-11-25-a", "2026-11-25-b"])
+            self.assertEqual([x["id"] for x in d["jobs"]["closing"]], ["2026-11-01-c", "2026-11-25-b"])
+            self.assertEqual(d["jobs"]["new_posts"], 52)
+            self.assertEqual(d["jobs"]["new"][0]["post"], "অফিস সহায়ক + আরও ১টা পদ")
+            self.assertEqual([n["id"] for n in d["notices"]], ["2026-11-25-n2", "2026-11-26-n1"])   # পিএসসি আগে, পুরোনোটা বাদ
+            self.assertEqual([g["kind"] for g in d["glance"]], ["jobs_new", "jobs_closing", "notice"])
+            self.assertEqual(d["glance"][0]["text"], "২টা নতুন বিজ্ঞপ্তি, মোট পদ ৫২")
+            by = {s["key"]: [n["id"] for n in s["news"]] for s in d["subjects"]}
+            self.assertEqual(by, {"bangladesh": ["2026-11-26-04"], "international": ["2026-11-26-02"], "science": ["2026-11-26-03"],
+                                  "economy": ["2026-11-26-01"], "bangla_english": []})
+            self.assertEqual(d["counts"], {"news": 4, "jobs_new": 2, "posts_new": 52, "closing": 2, "notices": 2})
+            self.assertEqual((d["skipped"], d["checks"]), ([], []))
+            self.assertNotIn("week", d)
+
+    def test_broken_link_and_weekend(self):
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            (root / "circular" / "2026-11-25-a" / "index.html").rename(root / "circular" / "2026-11-25-a" / "old.html")
+            d = issue.build("2026-11-27", nd, root, generated_at="t")
+            self.assertEqual([x["id"] for x in d["jobs"]["new"]], ["2026-11-25-b"])                 # পাতা নেই → সেই সারি বাদ
+            (nd / "day" / "2026-11-26.json").rename(nd / "day" / "2026-11-26.bak")
+            common.write_json(nd / "day" / "2026-11-27.json", {"date": "2026-11-27", "top": [{"id": "2026-11-27-01", "title": "শুক্রবারের খবর", "section": "bd", "score": 5}], "more": []})
+            w = issue.build("2026-11-28", nd, root, generated_at="t")                                 # শনিবার
+            self.assertEqual(w["template"], "weekend")
+            self.assertEqual([x["id"] for x in w["week"]["top"]], ["2026-11-27-01"])
+            self.assertIsNone(issue.build("2026-11-10", nd, root))                                   # কিছুই নেই → সংখ্যা নয়
+
+    def test_glance_news_only_and_ensure(self):
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = root / "news"
+            common.write_json(nd / "day" / "2026-11-26.json", {"date": "2026-11-26", "top": [{"id": "2026-11-26-01", "title": "একটাই খবর", "section": "bd", "score": 8}], "more": []})
+            d = issue.build("2026-11-27", nd, root, generated_at="t")
+            self.assertEqual(d["glance"], [{"kind": "news", "text": "গতকালের প্রধান খবর: একটাই খবর", "go": "খবর", "href": "/news/2026/11/26/#2026-11-26-01"}])
+            self.assertEqual({s["part"] for s in d["skipped"]}, {"jobs", "notices"})
+            self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), ["news/issue/2026-11-27.json", "news/issue/index.json"])
+            self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), [])                       # একই ডেটা → বদল নেই
+            self.assertEqual(json.loads((nd / "issue" / "index.json").read_text(encoding="utf-8")), {"latest": "2026-11-27", "issues": ["2026-11-27"]})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
