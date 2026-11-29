@@ -395,7 +395,7 @@ def _short(date: str) -> str:
 
 def issue_body(data: dict) -> str:
     """দৈনিক লিয়ানার সংখ্যা (দ-১৩; নকশা "প্রথম পাতা" + Fable-সংশোধন): শুধু সূচি, প্রতিটা সারি পুরো লিংক।
-    প্রশ্ন, গুজব-বাক্স, বিজ্ঞাপন এখানে নয়; বিষয়ের পাতা (দ-২৩) না হওয়া পর্যন্ত বিষয়ের সারি দিনের পাতায় যায়।"""
+    প্রশ্ন, গুজব-বাক্স, বিজ্ঞাপন এখানে নয়; সর্বশেষ সংখ্যার বিষয়-সারি যায় বিষয়ের পাতায় (দ-২৩), পুরোনোটার দিনের পাতায়।"""
     date, nd = data["date"], data["news_date"]
     jobs = data.get("jobs") or {}
     L, R = [], []
@@ -410,15 +410,19 @@ def issue_body(data: dict) -> str:
                  f'<p class="mt" style="margin:6px 0 0">চাপলে দিনের পাতায় পুরো সারাংশ আর মূল সূত্রের লিংক</p></section>\n')
     subs = [s for s in data.get("subjects", []) if s.get("news")]
     be = next((s for s in data.get("subjects", []) if s["key"] == "bangla_english"), None)
+    live = bool(ISSUES) and date == ISSUES[0]      # বিষয়ের পাতা (দ-২৩) শুধু সর্বশেষ সংখ্যার; পুরোনো সংখ্যায় দিনের পাতা
     if subs or be:
         rows = ""
         for s in subs:
             more = s.get("news_total", len(s["news"])) - 1
-            rows += (f'<a class="rw" href="{esc(s["news"][0]["href"])}"><span><b>{esc(s["name"])}</b><br><span class="mt">{esc(s["news"][0]["title"])}'
-                     + (f" · আরও {bn(more)}" if more > 0 else "") + '</span></span><span class="g">খবর →</span></a>')
+            go = live and s.get("questions")
+            rows += (f'<a class="rw" href="{esc(s["href"] if go else s["news"][0]["href"])}"><span><b>{esc(s["name"])}</b><br><span class="mt">{esc(s["news"][0]["title"])}'
+                     + (f" · আরও {bn(more)}" if more > 0 else "") + '</span></span><span class="g">'
+                     + ("খবর + ২ প্রশ্ন →" if go else "খবর →") + '</span></a>')
         if be:
-            rows += ('<a class="rw" href="/subject/bangla/"><span><b>বাংলা ও ইংরেজি</b><br><span class="mt">খবর নয়, প্রশ্নব্যাংক থেকে</span></span>'
-                     '<span class="g">প্রশ্ন দিন →</span></a>')
+            go = live and be.get("questions")
+            rows += (f'<a class="rw" href="{esc(be["href"]) if go else "/subject/bangla/"}"><span><b>বাংলা ও ইংরেজি</b><br><span class="mt">খবর নয়, প্রশ্নব্যাংক থেকে</span></span>'
+                     + ('<span class="g">আজকের ২ প্রশ্ন →</span></a>' if go else '<span class="g">প্রশ্ন দিন →</span></a>'))
         L.append(f'<section class="bx"><h2>বিষয় ধরে আজকের খবর</h2>{rows}</section>\n')
     if jobs.get("new") or jobs.get("closing"):
         seen, rows = set(), ""
@@ -476,6 +480,123 @@ def issue_landing(data: dict, idx: list[dict], months: list[str]) -> str:
     return "".join(h)
 
 
+BISHOY_CSS = """
+.bh{padding:4px 0 10px;margin:0 0 14px;border-bottom:1.5px solid #13294b}
+.bh h1{font-family:inherit;font-weight:700;font-size:28px;line-height:1.2;color:#13294b;margin:0}
+.bh p{margin:4px 0 0;font-size:14px;color:#5d5a55}
+.bs{display:flex;flex-direction:column;gap:14px}
+.bx{border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:12px 14px;box-shadow:4px 4px 0 #c8326a}
+.bx h2{margin:0 0 6px;font-size:18px;font-weight:700;color:#13294b}
+.bx .mt{font-size:13px;color:#5d5a55}
+.bx article h3{font-size:20px}
+.bx details.nw{border-top:1px solid #e6d3d9;margin:0}
+.bx details.nw>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:4px 0;list-style:none;font-weight:600;color:#13294b;font-size:15.5px;line-height:1.4}
+.bx details.nw>summary::-webkit-details-marker{display:none}
+.bx details.nw>summary span{flex:none;color:#c8326a;font-weight:400;font-size:14px}
+.bx details.nw[open]>summary span{transform:rotate(180deg)}
+.qq+.qq{border-top:1px dashed rgba(200,50,106,.4);margin-top:14px;padding-top:14px}
+.qq p.q{margin:0 0 8px;font-size:16px;line-height:1.5}
+.qq .tg{display:inline-block;font-size:12.5px;color:#13294b;border:1px solid #e6d3d9;border-radius:3px;padding:0 6px;margin-left:4px;overflow-wrap:anywhere}
+.qq .os{display:flex;flex-direction:column;gap:6px}
+.qq .opt{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:7px 10px;border:1px solid #e6d3d9;text-align:left;font:inherit;font-size:15px;color:#1d1f21}
+.qq .opt .ok{margin-left:auto;color:#1e7a46;font-weight:700}
+.qq .opt:disabled{color:#1d1f21;opacity:1}
+.qq .ex{margin:8px 0 0;background:#f4ede3;border-radius:3px;padding:8px 10px;font-size:14.5px;line-height:1.55}
+.qq .ex p{margin:0}
+.cta{background:#13294b;color:#fff;border-radius:3px;padding:14px}
+.cta b{display:block;font-size:16px}.cta small{display:block;color:#c9d2e3;font-size:13px;margin-top:2px}
+.cta div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#fff;color:#13294b!important;border-radius:3px;font-weight:600;font-size:14.5px;text-decoration:none}
+.mn{border-top:1px solid #e6d3d9;padding-top:10px}
+.mn h2{font-size:17px;font-weight:700;color:#13294b;margin:0 0 4px}
+.mn a.rw{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 0;border-top:1px dashed rgba(200,50,106,.3);font-size:15px;line-height:1.4;text-decoration:none}
+.mn a.rw:first-of-type{border-top:0}.mn a.rw small{flex:none;color:#5d5a55;font-size:13px;min-width:62px}
+.mn p{margin:8px 0 0;font-size:14.5px}
+"""
+# প্রথম ছোঁয়াতেই উত্তর লক: ঠিক উত্তর সবুজ + ✓ (শুধু রং নয়), ভুল হলে লাল, তারপর ব্যাখ্যা। শুধু এই পাতার; js/-এর সাধারণ অংশ নয়।
+BISHOY_JS = """<script>document.querySelectorAll('.qq').forEach(function(b){var os=b.querySelectorAll('.opt'),a=+b.dataset.a;
+os.forEach(function(o,i){o.addEventListener('click',function(){os.forEach(function(x){x.disabled=true});
+if(i!==a){o.classList.add('wrong');o.insertAdjacentHTML('beforeend','<span class="ok" style="color:#b3261e">✗ ভুল</span>')}
+os[a].classList.add('right');os[a].insertAdjacentHTML('beforeend','<span class="ok">✓ ঠিক</span>');
+var e=b.querySelector('.ex');if(e)e.hidden=false},{once:true})})});</script>
+"""
+KEYS = "কখগঘঙচ"
+
+
+def _question(root: Path, item: dict):
+    r = item.get("ref") or {}
+    try:
+        data = read_json(root / "subject" / "data" / "t" / str(r["t"]) / f"{r['s']}.json")
+        q = data[int(r["i"])]
+    except (KeyError, IndexError, TypeError, ValueError, OSError):
+        return None
+    o, a = q.get("o") or [], q.get("a")
+    if not q.get("q") or not isinstance(a, int) or not 0 <= a < len(o) or len(o) > len(KEYS):
+        return None
+    return q
+
+
+def _qhtml(n: int, q: dict, src: str) -> str:
+    opts = "".join(f'<button type="button" class="opt"><span class="k">{KEYS[i]}</span><span>{esc(x)}</span></button>'
+                   for i, x in enumerate(q["o"]))
+    ex = q.get("e") or ""        # প্রশ্নব্যাংকের যাচাই করা ব্যাখ্যা (সাইটের নিজের লেখা, HTML)
+    return (f'<div class="qq" data-a="{int(q["a"])}"><p class="q">{bn(n)}. {esc(q["q"])}'
+            + (f' <span class="tg">{esc(src)}</span>' if src else "") + f'</p><div class="os">{opts}</div>'
+            + (f'<div class="ex" hidden><b>ব্যাখ্যা:</b> {ex}</div>' if ex else "") + "</div>\n")
+
+
+def bishoy_path(key: str) -> str:
+    return f"/news/bishoy/{key}/"
+
+
+def bishoy_page(data: dict, sub: dict, days: dict, root: Path) -> str:
+    """বিষয়ের পাতা (দ-২৩; নকশার "বিষয়ের পাতা"): সর্বশেষ সংখ্যার এই বিষয়ের খবর (প্রথমটা খোলা, বাকিগুলো ভাঁজ),
+    এই বিষয়ের ২টা প্রশ্ন (প্রশ্নব্যাংক থেকে; খবরের নয়), পুরো কুইজের লিংক, আর এই মাসে এই বিষয়ের আগের খবর।"""
+    from subjects import BANK, subject_of
+    key, name, date, nd = sub["key"], sub["name"], data["date"], data["news_date"]
+    day = days.get(nd) or {}
+    full = {x["id"]: x for x in [*day.get("top", []), *day.get("more", [])]}
+    news = [full[n["id"]] for n in sub.get("news", []) if n["id"] in full]
+    sub_line = (f"{_short(nd)}-এর খবর · {bn(len(news))}টা" if news else "খবর নয়, প্রশ্নব্যাংক থেকে প্রতিদিন ২টা প্রশ্ন")
+    h = [head(f"{name}: আজকের খবর ও প্রশ্ন · দৈনিক লিয়ানা",
+              f"দৈনিক লিয়ানা, {_short(date)}: {name} বিষয়ের খবর আর আগের পরীক্ষার ২টা প্রশ্ন, ব্যাখ্যাসহ।",
+              bishoy_path(key), BISHOY_CSS),
+         crumb(("/news/", "দৈনিক লিয়ানা"), (None, name)),
+         f'<header class="bh"><h1>{esc(name)}</h1><p>{_short(date)}-এর সংখ্যা · {sub_line}</p></header>\n<div class="bs">\n']
+    if news:
+        first, rest = news[0], news[1:]
+        box = f'<section class="bx"><p class="mt" style="margin:0 0 4px">খবর ১ / {bn(len(news))}</p>{article(first)}'
+        for i, x in enumerate(rest, 2):
+            box += (f'<details class="nw"><summary>{bn(i)}. {esc(x["title"])}<span aria-hidden="true">▾</span></summary>'
+                    f'{article(x)}</details>')
+        more = sub.get("news_total", len(news)) - len(news)
+        box += (f'<p class="mt" style="margin:8px 0 0"><a href="{day_path(nd)}">{_short(nd)}-এর পূর্ণ পাতা'
+                + (f" (এই বিষয়ে আরও {bn(more)}টা)" if more > 0 else "") + " →</a></p></section>\n")
+        h.append(box)
+    qs = [(q, it.get("src", "")) for it in sub.get("questions", []) for q in [_question(root, it)] if q]
+    if qs:
+        h.append(f'<section class="bx"><h2>এই বিষয়ের {bn(len(qs))}টা প্রশ্ন</h2>'
+                 '<p class="mt" style="margin:0 0 10px">আগের পরীক্ষার প্রশ্ন, লিয়ানার যাচাই করা প্রশ্নব্যাংক থেকে। প্রথম ছোঁয়াতেই উত্তর।</p>\n'
+                 + "".join(_qhtml(i, q, s) for i, (q, s) in enumerate(qs, 1)) + "</section>\n")
+    banks = BANK[key]
+    links = "".join(f'<a href="/subject/{b}/">{esc(QUIZ_NAME.get(b, name))}: পরীক্ষা শুরু →</a>' for b in banks)
+    h.append(f'<section class="cta"><b>এই বিষয়ের পুরো কুইজ দিন</b><small>{esc(name)} · আগের বছরের প্রশ্ন, টপিক ধরে</small><div>{links}</div></section>\n')
+    ym = nd[:7]
+    past = []
+    for d in sorted((d for d in days if d[:7] == ym and d < nd), reverse=True):   # দিনে ২টা পর্যন্ত, নতুন দিন আগে
+        got = [x for x in sorted([*days[d].get("top", []), *days[d].get("more", [])], key=lambda x: -(x.get("score") or 0))
+               if key != "bangla_english" and subject_of(x) == key]
+        past.extend((d, x) for x in got[:2])
+    if past:
+        rows = "".join(f'<a class="rw" href="{day_path(d)}#{esc(x["id"])}"><small>{_short(d)}</small><span>{esc(x["title"])}</span></a>'
+                       for d, x in past[:5])
+        tail = (f'<a href="{masik_path(ym)}">মাসিক লিয়ানায় {esc(mlabel(ym))}-এর সব →</a>' if ym in MASIK
+                else f'<a href="{month_path(ym)}">{esc(mlabel(ym))}-এর সব সংবাদ →</a>')
+        h.append(f'<section class="mn"><h2>এই মাসে এই বিষয়ে</h2>{rows}<p>{tail}</p></section>\n')
+    h.append("</div>\n" + (BISHOY_JS if qs else "") + foot())
+    return "".join(h)
+
+
 def write(path: Path, text: str) -> bool:
     """বদলালে তবেই লেখে (কমিটে অকারণ বদল নয়)।"""
     if path.exists() and path.read_text(encoding="utf-8") == text:
@@ -524,6 +645,11 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
     ISSUES[:] = sorted(issues, reverse=True)
     for d, data in issues.items():
         put(f"sonkhya/{d}/index.html", issue_page(data))
+    if ISSUES:                                                # বিষয়ের পাতা শুধু সর্বশেষ সংখ্যার (দ-২৩)
+        cur_i = issues[ISSUES[0]]
+        for sub in cur_i.get("subjects", []):
+            if sub.get("news") or sub["key"] == "bangla_english" or sub.get("questions"):
+                put(f"bishoy/{sub['key']}/index.html", bishoy_page(cur_i, sub, days, root))
     latest = days.get(index.get("latest") or dates[0]) or days[next(iter(days))]
     cur = issues.get(ISSUES[0]) if ISSUES else None
     if cur and cur.get("news_date") == latest["date"]:      # সর্বশেষ দিনের সংখ্যা আছে → /news/ = দৈনিক লিয়ানা

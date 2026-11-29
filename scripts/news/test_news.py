@@ -764,6 +764,32 @@ class IssueTest(unittest.TestCase):
             self.assertNotIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))   # সংখ্যা নেই → আগের মতো
             self.assertNotIn(".bx{", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # নিজের CSS শুধু নিজের পাতায়
 
+    def test_bishoy_page(self):
+        """দ-২৩: সর্বশেষ সংখ্যার বিষয়ের পাতা — খবর, প্রশ্নব্যাংকের ২টা প্রশ্ন (বুদবুদ, ব্যাখ্যা লুকানো), পুরো কুইজের লিংক।"""
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-26", "n": 4}], "latest": "2026-11-26"})
+            common.write_json(root / "subject" / "idx" / "bangladesh.json", {"t": [{"id": "bd-budget", "name": "বাজেট", "b": 2, "x": 0}]})
+            common.write_json(root / "subject" / "data" / "t" / "bd-budget" / "b1.json",
+                              [{"q": f"প্রশ্ন {i}?", "o": ["এক", "দুই", "তিন", "চার"], "a": 1, "e": "<p>কারণ দুই।</p>", "s": "৪৪তম বিসিএস"} for i in range(3)])
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            changed = build_pages.build_all(nd, root)
+            self.assertIn("news/bishoy/bangladesh/index.html", changed)
+            page = (nd / "bishoy" / "bangladesh" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("বাংলাদেশ বিষয়াবলি", page)
+            self.assertIn("সংসদে আইন", page)                                    # এই বিষয়ের খবর
+            self.assertEqual(page.count('class="qq"'), 2)                       # ঠিক ২টা প্রশ্ন
+            self.assertIn('data-a="1"', page)
+            self.assertIn('<div class="ex" hidden>', page)                      # ব্যাখ্যা ছোঁয়ার পরে
+            self.assertIn("৪৪তম বিসিএস", page)                                  # উৎস-চিহ্ন
+            self.assertIn('href="/subject/bangladesh/"', page)
+            sk = (nd / "sonkhya" / "2026-11-27" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/news/bishoy/bangladesh/"', sk)                 # সংখ্যার সারি → বিষয়ের পাতা
+            self.assertIn("খবর + ২ প্রশ্ন →", sk)
+            self.assertNotIn(".qq", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)
