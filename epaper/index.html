@@ -42,7 +42,45 @@ body.paper{margin:0;min-height:100vh}
 .ep-days .ep-dl a{min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--pp-ink);text-decoration:none;font-family:var(--pp-sans);font-size:15px}
 .ep-days .ep-dl a[aria-current]{background:var(--pp-ink);color:var(--pp-paper)}
 .ep-msg{padding:24px 16px;font-size:17px;line-height:1.7;text-align:center}
-.lys-hdr{background:var(--pp-paper)!important}
+.lys-h{background:var(--pp-paper)!important}
+.ep-arr{display:none}
+/* ডেস্কটপ (গ-৭): ছাপা পাতার মতো, সর্বোচ্চ ১১০০px, ৪ কলাম; বাঁ-ডানে তীর আর ← → চাবি */
+@media (min-width:1024px){
+  .ep{padding:16px 40px 40px}
+  .pp-np h1{font-size:64px}
+  .pp-np .pp-ed{font-size:14px}
+  .ep .pp-strip{padding:0}
+  .ep .pp-bar{margin:0}
+  .ep-pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;gap:0 28px;align-content:start;padding:16px 8px 40px}
+  .ep-pg>*{grid-column:1/-1}
+  .ep-pg>h2.ep-pn{text-align:left}
+  .ep-pg>.pp-lead{grid-column:1/4;grid-row:2;border-right:1px solid var(--pp-hair);padding-right:28px;align-self:start}
+  .ep-pg>.pp-lead h2{font-size:40px}
+  .ep-pg>.pp-lead .pp-p{columns:2;column-gap:28px;column-rule:1px solid var(--pp-hair)}
+  .ep-pg>.pp-st{grid-column:auto}
+  .ep-pg>.pp-lead~.pp-st:nth-of-type(-n+3){grid-column:4}
+  .ep-pg>.pp-st:first-of-type{border-top:0;padding-top:0}
+  .ep-pg>.pp-fbx{grid-column:1/4}
+  .ep-pg>.ep-exi{grid-column:span 2}
+  .ep-pg:not(.on){visibility:hidden}
+  .ep-nav{display:none!important}
+  .ep-arr{display:flex;position:fixed;top:50%;width:48px;height:48px;align-items:center;justify-content:center;border:1px solid var(--pp-ink);background:var(--pp-paper);color:var(--pp-ink);font-size:22px;cursor:pointer;z-index:6;border-radius:0}
+  .ep-arr:disabled{opacity:.35;cursor:default}
+  .ep-arr.l{left:max(12px,calc(50% - 610px))}.ep-arr.r{right:max(12px,calc(50% - 610px))}
+}
+@media (min-width:1024px) and (max-width:1239px){.ep{padding-left:76px;padding-right:76px}}
+/* ছাপা / PDF (A4): প্রতিটা পাতা এক পাতায় */
+@page{size:A4;margin:14mm}
+@media print{
+  .lys-h,.lys-t,.lys-bc,.ep-nav,.ep-arr,#daysbtn,.ep-days,.ep-read,.pp-bar,nav[data-crumb],.ep-end a{display:none!important}
+  body.paper{background:#fff}
+  .ep-pages{display:block;overflow:visible}
+  .ep-pg{break-after:page;padding:0}
+  .ep-pg:last-child{break-after:auto}
+  .pp-lead h2,.pp-st h3{break-after:avoid}
+  .pp-st,.pp-fc,.ep-exi,table.pp-ex{break-inside:avoid}
+  a{text-decoration:none}
+}
 @media (prefers-reduced-motion:reduce){.ep-pages{scroll-behavior:auto}}
 @media (prefers-reduced-motion:no-preference){.ep-pages{scroll-behavior:smooth}}
 </style>
@@ -58,6 +96,7 @@ body.paper{margin:0;min-height:100vh}
   <section class="ep-days" id="days" hidden></section>
   <div class="ep-pages" id="pages" tabindex="0" aria-label="পাতাগুলো"></div>
   <article class="ep-read" id="read" hidden></article>
+  <button type="button" class="ep-arr l" id="aprev" aria-label="আগের পাতা">←</button><button type="button" class="ep-arr r" id="anext" aria-label="পরের পাতা">→</button>
   <nav class="pp-nav ep-nav" id="nav" hidden><button type="button" id="prev">আগের পাতা</button><button type="button" id="next">পরের পাতা</button></nav>
 </main>
 <script>
@@ -116,8 +155,8 @@ body.paper{margin:0;min-height:100vh}
     if (fact) pages.push({name: 'ফ্যাক্ট চেক', id: 'fact', html: '<div data-fact-box></div>'});
     var ex = all.filter(function (x) { return x.exam_point || (x.facts && x.facts.length); });
     if (ex.length) pages.push({name: 'পরীক্ষার পাতা', html: ex.map(function (x) {
-      return '<h3 class="ep-exh">' + esc(x.title) + '</h3>' + (x.exam_point ? '<p class="ep-pt">' + esc(x.exam_point) + '</p>' : '') +
-        ((x.facts || []).length ? '<table class="pp-ex">' + x.facts.map(function (f) { return '<tr><td>' + esc(f.label) + '</td><td>' + esc(f.value) + '</td></tr>'; }).join('') + '</table>' : '');
+      return '<div class="ep-exi"><h3 class="ep-exh">' + esc(x.title) + '</h3>' + (x.exam_point ? '<p class="ep-pt">' + esc(x.exam_point) + '</p>' : '') +
+        ((x.facts || []).length ? '<table class="pp-ex">' + x.facts.map(function (f) { return '<tr><td>' + esc(f.label) + '</td><td>' + esc(f.value) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>';
     }).join('')});
     var i = P.days.indexOf(P.d), prev = i >= 0 ? P.days[i + 1] : null;
     var dd = P.d.split('-');
@@ -136,10 +175,11 @@ body.paper{margin:0;min-height:100vh}
 
   function show(k, scroll) {
     var n = P.pages.length; k = Math.max(0, Math.min(n - 1, k)); P.cur = k;
+    [].forEach.call(document.querySelectorAll('.ep-pg'), function (e, i) { e.classList.toggle('on', i === k); });
     $('where').textContent = 'পাতা ' + bn(k + 1) + ' / ' + bn(n) + ' · ' + P.pages[k].name;
     $('bar').firstChild.style.width = (100 * (k + 1) / n) + '%';
-    $('prev').disabled = k === 0; $('next').disabled = k === n - 1;
-    if (scroll) { var el = $('pages'); el.scrollTo({left: k * el.clientWidth}); }
+    $('prev').disabled = $('aprev').disabled = k === 0; $('next').disabled = $('anext').disabled = k === n - 1;
+    if (scroll) { var el = $('pages'), c = el.children; if (c[k]) el.scrollTo({left: c[k].offsetLeft - c[0].offsetLeft}); }
     var h = '#p' + (k + 1); if (location.hash !== h && !/^#a-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + (k ? h : ''));
   }
   function onScroll() {
@@ -158,13 +198,13 @@ body.paper{margin:0;min-height:100vh}
       (x.exam_point || (x.facts || []).length ? '<div class="pp-box"><h4>যা পরীক্ষায় লাগে</h4>' + (x.exam_point ? '<p class="pp-p" style="font-size:17px">' + esc(x.exam_point) + '</p>' : '') +
         ((x.facts || []).length ? '<table class="pp-ex">' + x.facts.map(function (f) { return '<tr><td>' + esc(f.label) + '</td><td>' + esc(f.value) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>' : '') +
       (src ? '<p class="pp-kick" style="margin-top:12px">তথ্যসূত্র</p><div class="ep-src">' + src + '</div>' : '');
-    $('read').hidden = false; $('pages').hidden = $('nav').hidden = $('strip').hidden = $('bar').hidden = true; $('days').hidden = true;
+    $('read').hidden = false; $('pages').hidden = $('nav').hidden = $('strip').hidden = $('bar').hidden = $('aprev').hidden = $('anext').hidden = true; $('days').hidden = true;
     window.scrollTo(0, 0); $('back').focus({preventScroll: true});
   }
   function route() {
     var h = location.hash;
     if (/^#a-/.test(h)) { read(decodeURIComponent(h.slice(3))); return; }
-    $('read').hidden = true; $('pages').hidden = $('nav').hidden = $('strip').hidden = $('bar').hidden = false;
+    $('read').hidden = true; $('pages').hidden = $('nav').hidden = $('strip').hidden = $('bar').hidden = $('aprev').hidden = $('anext').hidden = false;
     var k = /^#p\d+$/.test(h) ? +h.slice(2) - 1 : P.cur;
     requestAnimationFrame(function () { show(k, true); });
   }
@@ -204,6 +244,8 @@ body.paper{margin:0;min-height:100vh}
   $('pages').addEventListener('scroll', function () { clearTimeout(P.t); P.t = setTimeout(onScroll, 60); }, {passive: true});
   $('prev').addEventListener('click', function () { go(P.cur - 1); });
   $('next').addEventListener('click', function () { go(P.cur + 1); });
+  $('aprev').addEventListener('click', function () { go(P.cur - 1); });
+  $('anext').addEventListener('click', function () { go(P.cur + 1); });
   $('daysbtn').addEventListener('click', days);
   window.addEventListener('hashchange', route);
   document.addEventListener('keydown', function (e) {

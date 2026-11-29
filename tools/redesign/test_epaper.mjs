@@ -100,13 +100,31 @@ await shot(p, 'nojs'); ok('JS বন্ধে নামফলক + "অনলা
 // ৬. রাতের মোড
 ({c, p, errs} = await open('/epaper/?d=2026-11-28', {dark: true})); check(await info(p), errs, 'রাত'); await shot(p, '28-dark'); ok('রাতের মোড'); await c.close();
 
-if (process.env.DESK) {
+{
   for (const w of [1280, 1440]) {
     ({c, p, errs} = await open('/epaper/?d=2026-11-21', {vp: {width: w, height: 900}}));
     s = await info(p); assert.deepEqual(errs, []); assert.equal(s.sw, w, 'ডেস্কটপ গড়ায় ' + w);
-    await shot(p, 'desk-' + w); ok('ডেস্কটপ ' + w);
+    const g = await p.evaluate(() => { const pg = document.getElementById('p1'), l = pg.querySelector('.pp-lead'), st = pg.querySelector('.pp-st');
+      return {pw: pg.getBoundingClientRect().width, lw: l.getBoundingClientRect().width, sx: st.getBoundingClientRect().left - pg.getBoundingClientRect().left, h1: parseFloat(getComputedStyle(document.querySelector('.pp-np h1')).fontSize),
+        arr: getComputedStyle(document.getElementById('anext')).display, nav: getComputedStyle(document.getElementById('nav')).display}; });
+    assert.ok(g.pw <= 1100, 'সর্বোচ্চ ১১০০'); assert.ok(g.lw > g.pw * 0.6, 'প্রধান খবর ৩ কলাম'); assert.ok(g.sx > g.pw * 0.7, 'পাশের খবর ৪র্থ কলামে');
+    assert.equal(g.h1, 64); assert.equal(g.arr, 'flex'); assert.equal(g.nav, 'none');
+    await p.click('#anext'); await p.waitForTimeout(600); assert.match((await info(p)).where, /পাতা ২ \/ ৬/);
+    await p.keyboard.press('ArrowRight'); await p.waitForTimeout(600); assert.match((await info(p)).where, /পাতা ৩ \/ ৬/);
+    await p.click('#aprev'); await p.click('#aprev'); await p.waitForTimeout(700);
+    await shot(p, 'desk-' + w); ok('ডেস্কটপ ' + w + ': ৪ কলাম, নামফলক ৬৪px, তীর আর ← → চাবি');
     await c.close();
   }
 }
+// ছাপা (A4): প্রতিটা ভাগ নতুন পাতায়
+({c, p, errs} = await open('/epaper/?d=2026-11-21'));
+await p.emulateMedia({media: 'print'});
+const pdf = await p.pdf({format: 'A4', printBackground: true});
+const pdfPages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+assert.ok(pdfPages >= 6 && pdfPages <= 12, 'PDF পাতা ' + pdfPages);
+if (OUT) { const fs = await import('node:fs'); fs.writeFileSync(join(OUT, 'ep-21.pdf'), pdf); }
+const pr = await p.evaluate(() => ({nav: getComputedStyle(document.getElementById('nav')).display, brk: getComputedStyle(document.getElementById('p2')).breakAfter}));
+assert.equal(pr.nav, 'none'); assert.equal(pr.brk, 'page');
+ok('ছাপা A4: ৬ ভাগ, প্রতিটা নতুন পাতায় (মোট PDF পাতা ' + pdfPages + '), বোতাম লুকানো'); await c.close();
 await b.close();
 console.log('সব', n, 'পরীক্ষা পাশ');
