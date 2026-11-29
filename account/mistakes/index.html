@@ -37,7 +37,6 @@
 .mk .mk-op i{flex:none;width:20px;height:20px;border-radius:50%;box-sizing:border-box;border:1.5px solid #c8326a}
 .mk .mk-op [aria-pressed=true] i{background:#c8326a;border:2px solid #c8326a;box-shadow:inset 0 0 0 3px #fff}
 .mk .mk-go{margin-top:8px;width:100%;min-height:48px;border:0;border-radius:3px;background:#13294b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;cursor:pointer}
-.mk a.mk-go{text-decoration:none;color:#fff!important}
 .mk .mk-go:disabled{background:#8a8f98;cursor:default}
 .mk .mk-h2{margin:20px 0 6px;font-size:17px;color:#13294b}
 .mk .mk-ls{list-style:none;margin:0;padding:0;border-top:1px solid #d9d2c3}
@@ -66,7 +65,7 @@
 <!-- ভুলের খাতা (কাজ খ-৫, নকশা FinalMistakes)। শুধু এই ফোনের তথ্য: 'subj:w' (js/topic.js, js/rev.js), শিখে ফেলা 'subj:wl'।
      লেখা copy-final.md: M-10…M-20, T-09, S-15। ঠিকানা: '' খাতা, #rev আজকের রিভিশন (একবারে ১০টি পর্যন্ত, LR.review, ১-৩-৭ দিন),
      #fin রিভিশনের শেষ, #all বা #all-<বিষয়> সব ভুল। PDF: বিষয় আর ধরন বেছে #prt ভরে window.print() (css/print-mistakes.css);
-     কোনো সার্ভার বা D1 নয়। PDF শুধু লগইন থাকলে (PIASH ২৯/১১); নিচে নাম আর তারিখ। -->
+     কোনো সার্ভার বা D1 নয়। নিচে নাম (লগইন থাকলে) আর তারিখ। -->
 <script src="/js/app.js" defer></script>
 <script src="/js/account.js" defer></script>
 <script src="/js/topic.js" defer></script>
@@ -84,11 +83,6 @@
 <div id="has" hidden>
 <a class="mk-rv" id="rvA" href="#rev"><span>আজকের রিভিশন: <span id="rvN"></span>টি প্রশ্ন</span></a>
 <div class="mk-two"><a href="#all">সব ভুল একবারে দেখুন</a><button type="button" id="pdfB" aria-expanded="false" aria-controls="pdf"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF নামান</button></div>
-<section class="mk-pdf" id="pdfL" aria-label="PDF নামাতে লগইন" hidden>
-<h2>নিজের ভুলের PDF</h2>
-<p class="mk-sm">ভুলের PDF নামাতে লগইন করুন। PDF-এর নিচে আপনার নাম আর তারিখ থাকবে।</p>
-<a class="mk-go" href="/account/">লগইন করুন</a>
-</section>
 <section class="mk-pdf" id="pdf" aria-label="PDF বানানো" hidden>
 <h2>নিজের ভুলের PDF</h2>
 <p class="mk-sm">কোনগুলো রাখবেন বেছে নিন।</p>
@@ -195,16 +189,14 @@ function pdfDraw(G){
   var n=pdfList().length;$('pdfN').textContent=bn(n);$('pdfGo').disabled=!n;
 }
 function pdfList(){var on=Object.keys(PS).filter(function(k){return PS[k]});return all().filter(function(q){return !on.length||PS[subOf(q)]})}
-/* PIASH ২৯/১১: PDF শুধু লগইন করা প্রার্থীর জন্য; লগইন না থাকলে লগইনের পথ */
-function me(){var u=window.LBA&&LBA.user&&LBA.user();return u&&u.name?u:null}
-$('pdfB').onclick=function(){var p=me()?$('pdf'):$('pdfL'),o=p.hidden;$('pdf').hidden=$('pdfL').hidden=true;p.hidden=!o;this.setAttribute('aria-expanded',String(o))};
+$('pdfB').onclick=function(){var p=$('pdf'),o=p.hidden;p.hidden=!o;this.setAttribute('aria-expanded',String(o))};
 $('pdfS').onclick=function(e){var b=e.target.closest('button');if(!b)return;var s=b.dataset.s;
   if(!s)PS={};else{PS[s]=!PS[s];var G=groups(all());if(G.every(function(g){return PS[g.s]}))PS={}}
   pdfDraw()};
 $('pdfO').onclick=function(e){var b=e.target.closest('button');if(!b)return;PO=+b.dataset.o;pdfDraw()};
 function today(){var d=new Date(),M=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];return bn(d.getDate())+' '+M[d.getMonth()]+' '+bn(d.getFullYear())}
 function pdfBuild(){
-  var L=pdfList(),G=groups(L),u=me(),k=0;
+  var L=pdfList(),G=groups(L),u=window.LBA&&LBA.user&&LBA.user(),k=0;
   var h='<h1>আমার ভুলের খাতা</h1><p class="pm">'+bn(L.length)+'টি প্রশ্ন'+(PO?' · শুধু প্রশ্ন':' · প্রশ্ন, ঠিক উত্তর আর ব্যাখ্যা')+'</p>';
   G.forEach(function(g){
     h+='<h2>'+esc(SN[g.s].name)+'</h2><ol start="'+(k+1)+'">';
@@ -218,8 +210,8 @@ function pdfBuild(){
   h+='<div class="pf"><span>'+(u&&u.name?esc(u.name)+' · ':'')+today()+'</span><span>লিয়ানা বুকস · lyannabooks.com</span></div>';
   $('prt').innerHTML=h;
 }
-$('pdfGo').onclick=function(){if(!me())return;pdfBuild();try{window.print()}catch(e){}};
-window.addEventListener('beforeprint',function(){if(me()&&!$('prt').innerHTML)pdfBuild()});
+$('pdfGo').onclick=function(){pdfBuild();try{window.print()}catch(e){}};
+window.addEventListener('beforeprint',function(){if(!$('prt').innerHTML)pdfBuild()});
 
 /* ---- সব ভুল ---- */
 function openAll(s){
