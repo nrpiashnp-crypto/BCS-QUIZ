@@ -42,7 +42,7 @@ var h=d.createElement('header');h.className='lys-h';
 h.innerHTML='<button type="button" class="lys-mb" aria-haspopup="dialog" aria-expanded="false" aria-controls="lys-ov" aria-label="সকল সেবার মেনু খুলুন">'+ICO('<path d="M4 7h16M4 12h16M4 17h10"/>',18,'#e0b45c',2.2)+'সকল সেবা</button><a class="lys-nm" href="/" aria-label="লিয়ানা বুকস, হোমে যান">লিয়ানা বুকস</a>';
 B.insertBefore(h,B.firstChild);
 var bc=null;
-function crumb(){if(!door)return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();
+function crumb(){if(!door||d.querySelector('nav[data-crumb]'))return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();
  /* দরজার নিজের পাতায় পথের চিহ্ন নয় (মাথার নিচে একই নাম দুবার না দেখাতে) */
  if(!t||t===door[1]||P===door[2]){if(bc)bc.hidden=true;return}
  if(!bc){bc=d.createElement('nav');bc.className='lys-bc';bc.setAttribute('aria-label','আপনি কোথায়');h.insertAdjacentElement('afterend',bc)}
