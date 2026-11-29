@@ -34,6 +34,7 @@ select{width:100%;height:48px;border:1.4px solid var(--pink);border-radius:3px;b
 .dy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .dy label{display:flex;align-items:center;justify-content:center;min-height:52px;border:1.4px solid var(--rule);border-radius:3px;background:var(--card);cursor:pointer}
 .dy input{position:absolute;opacity:0;pointer-events:none}
+.dy label{flex-direction:column;line-height:1.3}.dy .dn{font-size:12.5px;font-weight:400;opacity:.8}
 .dy label:has(input:checked){border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink);color:var(--navy);font-weight:700}
 .dy label:has(input:focus-visible){outline:2px solid var(--navy);outline-offset:2px}
 .pv{background:var(--card);border-left:3px solid var(--pink);padding:10px 12px;margin:16px 0 0}
@@ -103,9 +104,11 @@ var MON=['জানুয়ারি','ফেব্রুয়ারি','ম�
 function bdate(s){var p=s.split('-');return bn(+p[2])+' '+MON[p[1]-1]+' '+bn(p[0])}
 var BAND={strong:'এগিয়ে আছেন',mid:'মাঝামাঝি',weak:'আরও সময় দিন'};
 var HOLD=3; // জামানত দেওয়ার দিন (পিয়াসের প্রস্তাব; বোর্ডে)
+var DEP_OPEN=false; // জামানতের পাতা (/course/jamanat/, কাজ গ-২) চালু না হওয়া পর্যন্ত: বোতাম নয়, ৩ দিনে ছেড়ে দেওয়াও নয়
 var KEY='lc_course';
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
-function save(k,v){if(k===KEY&&v){v.ts=Date.now();push()}try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+/* ts বাড়ে শুধু আসল বদলে (কোর্স বানানো, উত্তর) — শুধু পাতা খুললে নয়, নইলে দ্বিতীয় ফোন খুলতেই পুরোনো অবস্থা "নতুন" হয়ে প্রথম ফোনের কাজ ঢেকে দিত */
+function save(k,v,touch){if(k===KEY&&v&&touch){v.ts=Date.now();push()}try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 /* লগইন থাকলে ('lb:u') কোর্স D1-এও (ক-৬, /api/me/course, functions/api/me/course.js): দুই দিকের নতুনটা (ts) থাকে। লগইন না থাকলে কিছুই নয়। */
 var PT=0;
 function logged(){return !!load('lb:u')}
@@ -124,7 +127,7 @@ var P=null,qp=new URLSearchParams(location.search);
 function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
 
 /* রাখা কোর্সের অবস্থা: কত দিন পেরোল */
-function held(c){if(!c||!c.rs||c.on)return null;var el=(Date.now()-c.rs)/864e5;return el>=HOLD?-1:el}
+function held(c){if(!c||!c.rs||c.on||!DEP_OPEN)return null;var el=(Date.now()-c.rs)/864e5;return el>=HOLD?-1:el}
 
 /* ১. বানানো: পরীক্ষা, বিষয়, কত দিনে */
 function build(o){
@@ -135,7 +138,7 @@ function build(o){
   if(ck&&ck.subj)ck.subj.forEach(function(x){band[x[0]]=x[2]});
   var old=load(KEY),h=held(old),top='';
   if(h===-1)top='<p class="warn">আগের রাখা কোর্সের '+bn(HOLD)+' দিন পেরিয়ে গেছে, তাই সেটা ছেড়ে দেওয়া হয়েছে। চাইলে নিচে আবার বানান।</p>';
-  var first=ck||o.skip?'':'<div class="first"><p><b>আগে ছোট একটা প্রস্তুতি যাচাই দিন।</b> তাতে বোঝা যায় কোন বিষয়ে আপনি দুর্বল, আর কোর্সটা আপনার মাপে সাজানো যায়।</p>'+
+  var first=ck||o.skip?'':'<div class="first"><p><b>আগে ছোট একটা প্রস্তুতি যাচাই দিন।</b> তাতে বোঝা যায় কোন বিষয়ে আপনি পিছিয়ে, কোনটা বাদ দেওয়া ঠিক হবে না।</p>'+
     '<a class="go" href="/plan/check/?g='+g+'">প্রস্তুতি যাচাই দিন</a><a href="#" class="alt" id="skip">যাচাই ছাড়াই কোর্স দেখুন</a></div>';
   V.innerHTML=top+'<h1>নিজের কোর্স বানান</h1>'+first+
   '<label class="f" for="g">১. কোন পরীক্ষা?</label><select id="g">'+gs.map(function(k){return '<option value="'+k+'"'+(k===g?' selected':'')+'>'+esc(P.groups[k].name)+'</option>'}).join('')+'</select>'+
@@ -144,8 +147,8 @@ function build(o){
   '<details id="sjd"'+(o.subj&&o.subj.length<G.subj.length?' open':'')+'><summary id="sjs"></summary><div class="sj" role="group" aria-labelledby="sjl">'+
   G.subj.map(function(s){var b=band[s[0]],on=!o.subj||o.subj.indexOf(s[0])>=0;
     return '<label><input type="checkbox" value="'+s[0]+'"'+(on?' checked':'')+'><span>'+esc(s[1])+'</span>'+(b?'<small class="'+b+'">'+BAND[b]+'</small>':'')+'</label>'}).join('')+'</div></details>'+
-  '<label class="f" id="dyl">৩. কত দিনে শেষ করবেন?</label><div class="dy" role="radiogroup" aria-labelledby="dyl">'+
-  LC.DAYS.map(function(d){return '<label><input type="radio" name="d" value="'+d+'"'+(d===(o.days||90)?' checked':'')+'>'+bn(d)+' দিন</label>'}).join('')+'</div>'+
+  '<label class="f" id="dyl">৩. কত দিনের কোর্স?</label><div class="dy" role="radiogroup" aria-labelledby="dyl">'+
+  LC.DAYS.map(function(d){return '<label><input type="radio" name="d" value="'+d+'"'+(d===(o.days||90)?' checked':'')+'>'+bn(d)+' দিন<small class="dn" data-d="'+d+'"></small></label>'}).join('')+'</div>'+
   '<div class="pv" id="pv" aria-live="polite"></div>'+
   '<button class="go" id="go">আমার কোর্স দেখুন</button>';
   var sk=document.getElementById('skip');if(sk)sk.onclick=function(e){e.preventDefault();build({g:g,skip:1})};
@@ -156,11 +159,12 @@ function build(o){
     document.getElementById('sjs').textContent=p.subj.length===G.subj.length?'সব বিষয় ধরা আছে ('+bn(p.subj.length)+'টি)। বদলাতে চাপুন':bn(p.subj.length)+'টি বিষয় বাছা হয়েছে। বদলাতে চাপুন';
     if(!p.subj.length){pv.innerHTML='<p>অন্তত একটা বিষয় বেছে নিন।</p>';go.disabled=true;return}
     var r=LC.preview(P,p);go.disabled=false;
-    pv.innerHTML='<p>রোজ <b>~'+bn(r.per)+'টি নতুন প্রশ্ন</b>, শেষ হবে <b>'+bdate(r.end)+'</b>।</p>'+
-    '<p class="s">'+(r.dropped>0?num(r.all)+'টি প্রশ্নের মধ্যে সবচেয়ে জরুরি '+num(r.tot)+'টি। কম আসা টপিকের বাকিগুলো বাদ।':'বাছা বিষয়ের সব '+num(r.tot)+'টি প্রশ্ন ধরে।')+'</p>'}
+    V.querySelectorAll('.dn').forEach(function(x){var q={};for(var k in p)q[k]=p[k];q.days=+x.getAttribute('data-d');x.textContent=num(LC.preview(P,q).tot)+'টি'});
+    pv.innerHTML='<p>রোজ <b>'+bn(r.per)+'টি নতুন প্রশ্ন</b>, শেষ হবে <b>'+bdate(r.end)+'</b>।</p>'+
+    '<p class="s">'+(r.dropped>0?'বিগত প্রশ্নে সবচেয়ে বেশি আসা টপিকের '+num(r.tot)+'টি প্রশ্ন।':'বাছা বিষয়ের সব '+num(r.tot)+'টি প্রশ্ন।')+'</p>'}
   V.querySelectorAll('.sj input,.dy input').forEach(function(x){x.onchange=show});show();
   document.getElementById('go').onclick=function(){var p=opt();if(!p.subj.length)return;
-    var st=LC.make(P,p);save(KEY,{st:st,rs:Date.now(),on:0});mine();scrollTo(0,0)};
+    var st=LC.make(P,p);save(KEY,{st:st,rs:Date.now(),on:0},1);mine();scrollTo(0,0)};
 }
 
 /* ২. নিজের কোর্স আর রুটিন, সেখানেই জামানত */
@@ -173,21 +177,22 @@ function mine(){
   function day(d){var t={};d[1].forEach(function(x){var T=P.topics[x[0]];(t[T[1]]=t[T[1]]||[]).push(esc(T[0]))});
     var n=d[1].reduce(function(a,x){return a+x[1]},0);
     return '<div class="day"><b>দিন '+bn(d[0])+'</b>: '+bn(n)+'টি নতুন<small>'+Object.keys(t).map(function(s){return esc(nm[s]||s)+': '+t[s].join(', ')}).join('<br>')+'</small></div>'}
-  var remind=h>=1?'<p class="warn">কোর্সটা আর <b>'+bdate(last)+'</b> পর্যন্ত রাখা আছে। এর মধ্যে জামানত না দিলে ছেড়ে দেওয়া হবে।</p>':'';
+  var remind=DEP_OPEN&&h>=1?'<p class="warn">কোর্সটা আর <b>'+bdate(last)+'</b> পর্যন্ত রাখা আছে। এর মধ্যে জামানত না দিলে ছেড়ে দেওয়া হবে।</p>':'';
   V.innerHTML=remind+'<h1>আপনার কোর্স: '+esc(G.name)+', '+bn(st.days)+' দিন</h1>'+
-  '<ul class="sum"><li>রোজ নতুন প্রশ্ন<span>~'+bn(st.per)+'টি</span></li>'+
+  '<ul class="sum"><li>রোজ নতুন প্রশ্ন<span>'+bn(st.per)+'টি</span></li>'+
   '<li>মোট প্রশ্ন<span>'+num(st.tot)+'টি</span></li>'+
   '<li>শেষ হবে (আজ চালু হলে)<span>'+bdate(LC.endDate(st,LC.today()))+'</span></li></ul>'+
-  (st.all>st.tot?'<p class="note">'+num(st.all)+'টির মধ্যে সবচেয়ে জরুরিগুলো রাখা হয়েছে; কম আসা টপিকের বাকি '+num(st.all-st.tot)+'টি বাদ।</p>':'')+
+  (st.all>st.tot?'<p class="note">বিগত প্রশ্নে সবচেয়ে বেশি আসা টপিক থেকে বাছা।</p>':'')+
   '<h2>কোন বিষয়ে কতগুলো</h2><ul class="sum">'+st.subj.map(function(s){return '<li>'+esc(nm[s]||s)+'<span>'+num(by[s]||0)+'টি</span></li>'}).join('')+'</ul>'+
   '<h2>প্রথম সপ্তাহের রুটিন</h2>'+R.slice(0,2).map(day).join('')+
   (R.length>2?'<details><summary>বাকি '+bn(R.length-2)+' দিন দেখুন</summary>'+R.slice(2).map(day).join('')+'</details>':'')+
-  '<p class="note">দিন ২ থেকে আগের ভুলগুলোও ফিরে আসে, রোজ সর্বোচ্চ '+bn(LC.MAX_OLD)+'টি। কাজ ১০টি প্রশ্নের ছোট ছোট খণ্ডে।</p>'+
+  '<p class="note">দিন ২ থেকে আগের প্রশ্নও ফিরে আসে (ভুলগুলো আগে), রোজ সর্বোচ্চ '+bn(LC.MAX_OLD)+'টি। কাজ ছোট ছোট খণ্ডে, প্রতিটায় ১০টির মতো প্রশ্ন।</p>'+
   '<div class="dep"><h2>কোর্স চালু হয় জামানত দিলে</h2>'+
   '<p>জামানত <b>২০০ টাকা</b>। শর্ত মেনে কোর্স শেষ করলে <b>১৮০ টাকা ফেরত</b> পাবেন।</p>'+
-  '<p>কোর্সটা আপনার জন্য <b>'+bdate(last)+'</b> পর্যন্ত রাখা থাকবে। জামানত মিলিয়ে যেদিন চালু হবে, সেদিন দিন ১।</p>'+
-  '<a class="go" href="/course/jamanat/?c='+encodeURIComponent(st.id)+'">এখন জামানত দিন</a>'+
-  '<p class="note">টপিক ধরে অনুশীলন, বিগত প্রশ্ন আর খোঁজা আগের মতোই খোলা।</p></div>'+
+  (DEP_OPEN?'<p>কোর্সটা আপনার জন্য <b>'+bdate(last)+'</b> পর্যন্ত রাখা থাকবে। টাকা পৌঁছালে যেদিন চালু হবে, সেদিন দিন ১।</p>'+
+  '<a class="go" href="/course/jamanat/?c='+encodeURIComponent(st.id)+'">এখন জামানত দিন</a>':
+  '<p>জামানত নেওয়া কয়েক দিনের মধ্যে চালু হবে। ততদিন কোর্সটা এই ফোনে রাখা থাকবে।</p>')+
+  '<p class="note">জামানত না দিলেও টপিক ধরে অনুশীলন, বিগত প্রশ্ন আর খোঁজা ফ্রি।</p></div>'+
   '<a href="#" class="alt" id="re">অন্যভাবে বানান</a>';
   document.getElementById('re').onclick=function(e){e.preventDefault();build({g:st.g,subj:st.subj,days:st.days,skip:1});scrollTo(0,0)};
 }
@@ -224,7 +229,7 @@ function todayHome(){
   var G=P.groups[st.g],h='<h1>আজকের কাজ, দিন '+bn(dayNo(T.c,st))+'</h1>';
   if(cur<0){
     var g=st.lg[T.date]||[0,0];
-    h+='<p><b>আজকের কাজ শেষ।</b> '+bn(g[0])+'টির মধ্যে '+bn(g[1])+'টি ঠিক।</p><p class="note">ভুলগুলো কাল থেকে আবার আসবে। কাল নতুন '+bn(st.per)+'টি।</p>'+
+    h+='<p><b>আজকের কাজ শেষ।</b> '+bn(g[0])+'টির মধ্যে '+bn(g[1])+'টি ঠিক।</p><p class="note">ভুলগুলো পরে আবার আসবে। কাল নতুন '+bn(st.per)+'টি।</p>'+
       '<a class="go" href="/subject/">টপিক ধরে আরও অনুশীলন</a>';
   }else{
     h+='<p>আজ <b>'+bn(nN+nO)+'টি প্রশ্ন</b>: নতুন '+bn(nN)+'টি'+(nO?', আগের '+bn(nO)+'টি':'')+'। '+bn(C.length)+'টি খণ্ডে, প্রতিটায় প্রায় ৫ মিনিট।</p>'+
@@ -248,12 +253,12 @@ function prog(){
   V.innerHTML='<h1>আপনার অগ্রগতি</h1><p class="note">'+esc(G.name)+' কোর্স, দিন '+bn(dayNo(c,st))+'</p>'+
     '<p class="pg-big">দেখা শেষ '+bn(r.pct)+'%<small>'+num(r.seen)+' / '+num(r.tot)+'টি প্রশ্ন</small></p>'+bar(r.seen,r.tot)+
     '<p>পাকা হয়েছে <b>'+num(r.mastered)+'টি</b> <span class="note">(২১ দিন পরে আবার এসেও ঠিক)</span></p>'+
-    (r.due?'<p class="note">আজ ফিরে দেখার পালায় '+num(r.due)+'টি আগের প্রশ্ন।</p>':'')+
+    (r.due?'<p class="note">আজ ফিরে দেখা: '+num(Math.min(r.due,LC.MAX_OLD))+'টি আগের প্রশ্ন।</p>':'')+
     '<h2>গত ৭ দিন</h2><ol class="pg-wk">'+r.week.map(function(w){var d=new Date(LC.dnum(w[0])*864e5);
       return '<li'+(w[1]?' class="on"':'')+'><b aria-label="'+bdate(w[0])+': '+(w[1]?bn(w[1])+'টি উত্তর':'কাজ হয়নি')+'">'+(w[1]?bn(w[1]):'')+'</b><small>'+WD[d.getUTCDay()]+'</small></li>'}).join('')+'</ol>'+
     '<p class="note">'+(act>=7?'টানা ৭ দিন কাজ করেছেন।':'৭ দিনের '+bn(act)+' দিন কাজ হয়েছে।')+' দিন বাদ গেলে কিছু মোছে না, শুধু শেষের তারিখ পিছায়। এখনকার হিসাবে শেষ হবে <b>'+bdate(r.end)+'</b>।</p>'+
     '<h2>বিষয় ধরে</h2><ul class="pg-sj">'+r.subj.map(function(s){var a=s[3]+s[4];
-      return '<li><div class="r"><span>'+esc(nm[s[0]]||s[0])+'</span><small>'+num(s[1])+' / '+num(s[2])+(a?' · ঠিক '+bn(Math.round(s[3]*100/a))+'%':'')+'</small></div>'+bar(s[1],s[2])+'</li>'}).join('')+'</ul>'+
+      return '<li><div class="r"><span>'+esc(nm[s[0]]||s[0])+'</span><small>'+num(s[1])+' / '+num(s[2])+(a?', ঠিক '+bn(Math.round(s[3]*100/a))+'%':'')+'</small></div>'+bar(s[1],s[2])+'</li>'}).join('')+'</ul>'+
     '<a class="go" href="#">আজকের কাজে ফিরুন</a>';
   scrollTo(0,0);
 }
@@ -278,15 +283,15 @@ function run(ci){
   }
   function pick(q,j){
     var x=pl.it[ks[pos]];if(x[3])return;
-    var good=j===q.a;LC.answer(T.st,x[0],good,T.date);save(KEY,T.c);
+    var good=j===q.a;LC.answer(T.st,x[0],good,T.date);save(KEY,T.c,1);
     [].forEach.call(document.getElementById('rnO').children,function(b,k){b.disabled=true;
       if(k===q.a){b.classList.add('right');b.lastChild.textContent='ঠিক উত্তর'}else if(k===j){b.classList.add('mine');b.lastChild.textContent='আপনার উত্তর'}else b.classList.add('dim');
       if(k===j)b.setAttribute('aria-pressed','true')});
     document.querySelector('.rn-bub').innerHTML=bubs(-1);
-    var v=document.getElementById('rnV');v.textContent=good?'ঠিক হয়েছে।':'ভুল হয়েছে। কাল আবার আসবে।';v.className='rn-v '+(good?'ok':'no');
+    var v=document.getElementById('rnV');v.textContent=good?'ঠিক হয়েছে।':'ভুল হয়েছে। আবার আসবে।';v.className='rn-v '+(good?'ok':'no');
     document.getElementById('rnE').innerHTML=q.e||'';document.getElementById('rnA').hidden=false;
     var g=document.getElementById('rnG');g.hidden=!good;
-    g.onclick=function(){LC.answer(T.st,x[0],true,T.date,true);save(KEY,T.c);g.hidden=true;v.textContent='ঠিক, তবে আন্দাজে। কাল আবার আসবে।';document.querySelector('.rn-bub').innerHTML=bubs(-1)};
+    g.onclick=function(){LC.answer(T.st,x[0],true,T.date,true);save(KEY,T.c,1);g.hidden=true;v.textContent='ঠিক, তবে আন্দাজে। আবার আসবে।';document.querySelector('.rn-bub').innerHTML=bubs(-1)};
     var n=document.getElementById('rnN'),last=pos+1>=ks.length;n.textContent=last?'খণ্ডের ফল দেখুন':'পরের প্রশ্ন';
     n.onclick=function(){pos++;draw()};
   }
@@ -294,7 +299,7 @@ function run(ci){
     var ok=0;ks.forEach(function(k){if(pl.it[k][3]===1)ok++});
     var nx=chunkAt(pl);
     V.innerHTML='<h1>খণ্ড '+bn(ci+1)+' শেষ</h1><div class="rn-bub" aria-hidden="true">'+bubs(-1)+'</div>'+
-      '<p>'+bn(ks.length)+'টির মধ্যে <b>'+bn(ok)+'টি ঠিক</b>।'+(ok<ks.length?' ভুলগুলো কাল থেকে আবার আসবে।':'')+'</p>'+
+      '<p>'+bn(ks.length)+'টির মধ্যে <b>'+bn(ok)+'টি ঠিক</b>।'+(ok<ks.length?' ভুলগুলো পরে আবার আসবে।':'')+'</p>'+
       (nx>=0?'<button class="go" id="nx">পরের খণ্ড শুরু করুন</button><a href="#" class="alt" id="hm">আজকের মতো এখানে থামি</a>':'<button class="go" id="hm">আজকের কাজ দেখুন</button>');
     var a=document.getElementById('nx');if(a)a.onclick=function(){run(nx)};
     document.getElementById('hm').onclick=function(e){e.preventDefault();todayHome()};scrollTo(0,0);
@@ -304,8 +309,10 @@ function run(ci){
 
 function start(){var c=load(KEY);
   if(c&&c.on&&!qp.get('new'))(location.hash==='#prog'?prog:today)();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()}
-getJSON('/courses/pool.json').then(function(j){P=j;start();
-  pull().then(function(ch){if(ch&&!qp.get('new')&&!document.querySelector('.rn-op'))start()})},
+/* লগইন থাকলে আগে সার্ভারের কোর্স (২.৫ সেকেন্ড পর্যন্ত অপেক্ষা), তারপর আঁকা; দেরিতে এলে প্রশ্নের মাঝে না থাকলে আবার আঁকা */
+getJSON('/courses/pool.json').then(function(j){P=j;var drawn=0,pr=pull();
+  Promise.race([pr,new Promise(function(ok){setTimeout(ok,logged()?2500:0)})]).then(function(){drawn=1;start()});
+  pr.then(function(ch){if(ch&&drawn&&!qp.get('new')&&!document.querySelector('.rn-op'))start()})},
   function(){V.innerHTML='<h1>নিজের কোর্স বানান</h1><p>কোর্সের তালিকা আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p>'});
 })();
 </script>

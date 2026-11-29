@@ -45,9 +45,9 @@ for (const g of ['bcs', 'bank', 'jobs', 'petrobangla']) {
   // ফল
   const items = s1.concat(hard), A = ansAll(items, x => x.r[6]);
   const R = LD.result(doc, items, A, qs);
-  ok(R.n === 60 && R.sure === 'good' && R.subj.every(b => b.score === 100 && b.band === 'strong'), `${g}: সব ঠিক = এগিয়ে`);
+  ok(R.n === 60 && R.sure === 'good' && R.subj.every(b => b.score === 100 && b.band === (b.n < 5 ? '' : 'strong')), `${g}: সব ঠিক = এগিয়ে`);
   const Z = LD.result(doc, items, ansAll(items, () => -1), qs);
-  ok(Z.subj.every(b => b.score === 0 && b.band === 'weak' && b.skip === b.n && b.weakTopics.length > 0), `${g}: সব "জানি না" = দুর্বল, দুর্বল টপিক আছে`);
+  ok(Z.subj.every(b => b.score === 0 && b.band === (b.n < 5 ? '' : 'weak') && b.skip === b.n && b.weakTopics.length > 0), `${g}: সব "জানি না" = দুর্বল, দুর্বল টপিক আছে`);
 }
 ok(LD.sure(15) === 'rough' && LD.sure(30) === 'rough' && LD.sure(60) === 'good' && LD.sure(150) === 'high', 'কতটা নিশ্চিত');
 ok(LD.level([1, 't', 1, '', 'q', [], 0], { 1: [19, 19] }) === '' && LD.level([1, 't', 1, '', 'q', [], 0], { 1: [20, 14] }) === 'e', 'n<২০ অজানা, ৭০% সহজ');

@@ -82,7 +82,7 @@ var BN='০১২৩৪৫৬৭৮৯';function bn(n){return String(n).replace(
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var GROUPS=[['bcs','বিসিএস প্রিলি'],['bank','ব্যাংক'],['primary','প্রাথমিক শিক্ষক'],['noncadre','নন-ক্যাডার (৯-১৩ গ্রেড)'],['jobs','১৪-২০ গ্রেড ও অন্য চাকরি'],['ntrca','এনটিআরসিএ'],['petrobangla','পেট্রোবাংলা'],['subreg','সাব-রেজিস্ট্রার']];
 var SIZES=[15,30,60,120,150,200];
-var LV={e:'সহজ প্রশ্ন',m:'মাঝারি প্রশ্ন',h:'কঠিন প্রশ্ন','':'স্তর এখনো মাপা হয়নি'};
+var LV={e:'সহজ প্রশ্ন',m:'মাঝারি প্রশ্ন',h:'কঠিন প্রশ্ন','':''};
 var BAND={strong:'এগিয়ে আছেন',mid:'মাঝামাঝি',weak:'আরও সময় দিন'};
 var SURE={rough:'মোটামুটি আন্দাজ',good:'ভালো আন্দাজ',high:'নির্ভরযোগ্য'};
 var KEY='ld_check';
@@ -102,15 +102,17 @@ function start(){
   var resume=old&&old.ans&&!old.done?'<p class="note">আগের পরীক্ষা মাঝপথে আছে ('+bn(Object.keys(old.ans).length)+'/'+bn(old.N)+')। <a href="#" id="res">সেখান থেকে শুরু করুন</a></p>':'';
   var last=old&&old.done?'<p class="note"><a href="#" id="last">আগের ফল দেখুন</a></p>':'';
   V.innerHTML='<h1>আপনার প্রস্তুতি এখন কোথায়, আগে একবার দেখে নিন</h1>'+
-  '<ul class="why"><li>এই ছোট পরীক্ষায় দেখা হয়, কোন বিষয়ে আপনি <b>এগিয়ে আছেন</b> আর কোথায় <b>আরও সময় দিতে হবে</b>।</li>'+
-  '<li>ফল দেখে আপনার জন্য <b>নিজের রুটিন আর কোর্স</b> সাজানো হয়: যেখানে দুর্বল, সেখানে বেশি প্রশ্ন।</li>'+
-  '<li>এটা পাশ-ফেলের পরীক্ষা নয়। <b>ভুলে নম্বর কাটা নেই।</b> না জানলে "জানি না" চাপুন, আন্দাজে দাগাবেন না। তাতে ফল ঠিক আসে।</li>'+
-  '<li>মাঝপথে থামতে পারেন; পরে এখান থেকেই আবার শুরু।</li>'+
-  '<li>শেষে প্রতিটা প্রশ্নের উত্তর আর ব্যাখ্যা পাবেন।</li></ul>'+resume+last+
+  '<p class="lead">ছোট একটা পরীক্ষায় দেখুন কোন বিষয়ে <b>এগিয়ে আছেন</b>, কোথায় <b>আরও সময় দিতে হবে</b>। <b>ভুলে নম্বর কাটা নেই</b>; না জানলে "জানি না" চাপুন।</p>'+resume+last+
   '<label class="f" for="g">কোন পরীক্ষার প্রস্তুতি?</label><select id="g">'+GROUPS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===g?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'+
   '<label class="f" id="szl">কতগুলো প্রশ্ন? যত বেশি, ফল তত নিখুঁত</label><div class="sz" role="radiogroup" aria-labelledby="szl">'+
   SIZES.map(function(n,i){return '<label><input type="radio" name="n" value="'+n+'"'+(i===0?' checked':'')+'><span>'+bn(n)+'টি</span><small>~'+bn(Math.round(n/2))+' মিনিট</small></label>'}).join('')+'</div>'+
-  '<button class="go" id="go">এখনই শুরু করুন</button>';
+  '<button class="go" id="go">এখনই শুরু করুন</button>'+
+  '<details class="rules"><summary>নিয়ম দেখুন</summary><ul class="why">'+
+  '<li>এটা পাশ-ফেলের পরীক্ষা নয়। আন্দাজে দাগাবেন না, তাতে ফল ঠিক আসে।</li>'+
+  '<li>একবার দাগালে উত্তর বদলানো যায় না।</li>'+
+  '<li>ফল দেখে বুঝবেন কোন বিষয় কোর্সে রাখতেই হবে।</li>'+
+  '<li>মাঝপথে থামতে পারেন; পরে এখান থেকেই আবার শুরু।</li>'+
+  '<li>শেষে প্রতিটা প্রশ্নের উত্তর আর ব্যাখ্যা পাবেন।</li></ul></details>';
   document.getElementById('go').onclick=function(){var b=this;b.disabled=true;b.textContent='প্রশ্ন আনা হচ্ছে…';
     var g=document.getElementById('g').value,N=+document.querySelector('input[name=n]:checked').value;
     Promise.all([getJSON('/courses/diag/'+g+'.json'),stat()]).then(function(a){doc=a[0];qs=a[1];
@@ -133,7 +135,7 @@ function test(){
   while(i<list.length&&st.ans[list[i].r[0]]!==undefined)i++;
   if(i>=list.length){
     if(!st.two){ // প্রথম ধাপ শেষ: ফল ধরে দ্বিতীয় ধাপ
-      var first=list;st.two=LD.stage2(doc,st.N,null,first,st.ans).map(function(x){return x.r[0]});save(KEY,st);return test()}
+      var first=list;st.two=LD.stage2(doc,st.N,qs,first,st.ans).map(function(x){return x.r[0]});save(KEY,st);return test()}
     st.done=1;save(KEY,st);return done()}
   var it=list[i],r=it.r,sn=(doc.subj.filter(function(x){return x[0]===it.s})[0]||[])[1]||'';
   V.innerHTML='<div class="top"><span>প্রশ্ন '+bn(i+1)+'/'+bn(st.N)+'</span><span>'+esc(sn)+'</span></div>'+
@@ -149,11 +151,14 @@ function test(){
 function done(){
   var list=items(),R=LD.result(doc,list,st.ans,qs);
   save('ld_check_'+st.g,{v:st.v,N:R.n,ts:st.ts,subj:R.subj.map(function(b){return [b.s,b.score,b.band,b.weakTopics.slice(0,5)]})});
-  V.innerHTML='<h1>আপনার ফল</h1><p class="sure">'+bn(R.n)+'টি প্রশ্নে এটা <b>'+SURE[R.sure]+'</b>।'+
-  (R.sure!=='high'?' আরও বেশি প্রশ্নে দিলে ফল আরও নিখুঁত হবে।':'')+'</p>'+
+  var okAll=R.subj.reduce(function(a,b){return a+b.ok},0),few=R.subj.some(function(b){return !b.band});
+  V.innerHTML='<h1>আপনার ফল</h1><p>'+bn(R.n)+'টির মধ্যে <b>'+bn(okAll)+'টি ঠিক</b>।</p>'+
+  (few&&R.subj.every(function(b){return !b.band})?'<p class="sure">'+bn(R.n)+'টি প্রশ্নে বিষয় ধরে বলা যায় না, শুধু <b>মোটামুটি আন্দাজ</b>। বিষয় ধরে ফল চাইলে ৬০টি বা বেশি দিন।</p>':
+  '<p class="sure">'+bn(R.n)+'টি প্রশ্নে এটা <b>'+SURE[R.sure]+'</b>।'+(R.sure!=='high'?' আরও বেশি প্রশ্নে দিলে ফল আরও নিখুঁত হবে।':'')+
+  (few?' যে বিষয়ে ৫টার কম প্রশ্ন ছিল, সেখানে শুধু ঠিক-ভুল দেখানো হলো।':'')+'</p>')+
   '<ul class="res">'+R.subj.map(function(b){var w=b.weakTopics.slice(0,3).map(function(t){return esc(doc.tn[t]||t)});
-    return '<li class="'+b.band+'"><div class="h">'+esc(b.name)+' <span>'+BAND[b.band]+'</span></div><small>ঠিক '+bn(b.ok)+'/'+bn(b.n)+
-    (b.skip?', জানি না '+bn(b.skip):'')+'।'+(w.length&&b.band!=='strong'?' আগে পড়ুন: '+w.join(', '):'')+'</small></li>'}).join('')+'</ul>'+
+    return '<li class="'+(b.band||'na')+'"><div class="h">'+esc(b.name)+' <span>'+(b.band?BAND[b.band]:'ঠিক '+bn(b.ok)+'/'+bn(b.n))+'</span></div><small>'+(b.band?'ঠিক '+bn(b.ok)+'/'+bn(b.n)+(b.skip?', জানি না '+bn(b.skip):'')+'।':(b.skip?'জানি না '+bn(b.skip)+'।':''))+
+    (w.length&&b.band!=='strong'?' '+(b.band?'আগে পড়ুন: ':'যেগুলো ভুল হলো: ')+w.join(', '):'')+'</small></li>'}).join('')+'</ul>'+
   '<a class="go" style="text-align:center;line-height:52px;text-decoration:none" href="/course/?g='+encodeURIComponent(st.g)+'">এবার আপনার কোর্স দেখুন</a>'+
   '<details id="d"><summary>উত্তর আর ব্যাখ্যা দেখুন</summary><div id="ex"><p class="note">ব্যাখ্যা আনা হচ্ছে…</p></div></details>'+
   '<a href="#" class="again" id="ag">আবার দিন</a>';
@@ -161,7 +166,7 @@ function done(){
   var d=document.getElementById('d');d.addEventListener('toggle',function(){if(!d.open||d.dataset.ok)return;d.dataset.ok=1;
     getJSON('/courses/diag/'+st.g+'.e.json').then(function(E){
       document.getElementById('ex').innerHTML=list.map(function(it,i){var r=it.r,a=st.ans[r[0]],L=LV[LD.level(r,qs)];
-        return '<div class="ex"><p class="t">এই প্রশ্নটা যাচাই করে: '+esc(doc.tn[r[1]]||r[1])+' ('+L+')</p><p>'+bn(i+1)+'. '+r[4]+'</p>'+
+        return '<div class="ex"><p class="t">এই প্রশ্নটা যাচাই করে: '+esc(doc.tn[r[1]]||r[1])+(L?' ('+L+')':'')+'</p><p>'+bn(i+1)+'. '+r[4]+'</p>'+
         '<p class="a">'+(a===r[6]?'<span class="k">আপনার উত্তর ঠিক: '+r[5][r[6]]+'</span>':
           (a===-1?'আপনি "জানি না" দিয়েছেন। ':'<span class="y">আপনার উত্তর: '+(r[5][a]===undefined?'—':r[5][a])+'</span><br>')+'<span class="k">ঠিক উত্তর: '+r[5][r[6]]+'</span>')+'</p>'+
         '<div class="e">'+(E.e[r[0]]||'')+'</div></div>'}).join('')},

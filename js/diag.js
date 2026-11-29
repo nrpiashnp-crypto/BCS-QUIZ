@@ -82,7 +82,7 @@
   }
 
   /* ফল: বিষয় ধরে ঠিক/মোট, স্তর-ভারে নম্বর (সহজ ১, মাঝারি/অজানা ২, কঠিন ৩), অবস্থা আর কতটা নিশ্চিত। */
-  var W = { e: 1, m: 2, '': 2, h: 3 };
+  var W = { e: 1, m: 2, '': 2, h: 3 }, MIN_BAND = 5;
   function result(doc, items, ans, qs) {
     var by = {}, i, it, b, a, w, s, out = [], N = items.length;
     for (i = 0; i < items.length; i++) {
@@ -97,7 +97,8 @@
       if (!b) continue;
       b.name = doc.subj[i][1];
       b.score = b.max ? Math.round(100 * b.pts / b.max) : 0;
-      b.band = b.score >= 70 ? 'strong' : (b.score >= 40 ? 'mid' : 'weak');
+      // ৫টার কম প্রশ্নে বিষয়ের লেবেল নয় (Fable, ৩০/১১): ১-২টা প্রশ্নে "এগিয়ে/আরও সময়" বলা সৎ নয়
+      b.band = b.n < MIN_BAND ? '' : (b.score >= 70 ? 'strong' : (b.score >= 40 ? 'mid' : 'weak'));
       b.weakTopics = Object.keys(b.topics).sort(function (x, y) { return b.topics[y] - b.topics[x] || (x < y ? -1 : 1); });
       delete b.topics;
       out.push(b);
