@@ -56,6 +56,12 @@ var h=d.createElement('header');h.className='lys-h';
 h.innerHTML='<button type="button" class="lys-mb" aria-haspopup="dialog" aria-expanded="false" aria-controls="lys-ov" aria-label="সকল সেবার মেনু খুলুন">'+ICO('<path d="M4 7h16M4 12h16M4 17h10"/>',18,'#e0b45c',2.2)+'সকল সেবা</button><a class="lys-nm" href="/" aria-label="লিয়ানা বুকস, হোমে যান">লিয়ানা বুকস</a>';
 /* হোমে নামের নিচে এক লাইন (H-00): <body data-shell-sub="…"> */
 var sub=B.getAttribute('data-shell-sub');if(sub){h.classList.add('lys-hs');h.lastChild.innerHTML='<span>লিয়ানা বুকস</span><small>'+esc(sub)+'</small>'}
+/* বড় পর্দায় (৯০০+) মাথায় সরাসরি পথ; ফোনে লুকানো (css) */
+var DN=[['বিষয়ভিত্তিক','/subject/'],['বিগত প্রশ্ন','/exams/'],['রুটিন','/plan/bcsf/'],['নিজের মতো প্রস্তুতি','/custom/'],['সাম্প্রতিক সংবাদ','/news/'],['নিয়োগ বিজ্ঞপ্তি','/circular/']];
+var dn=d.createElement('nav');dn.className='lys-dn';dn.setAttribute('aria-label','প্রধান পথ');
+dn.innerHTML=DN.map(function(x){return '<a href="'+x[1]+'"'+(P.indexOf(x[1])===0?' aria-current="page"':'')+'>'+x[0]+'</a>'}).join('')+
+ '<a class="lys-dme" href="/account/">'+ICO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',18,'currentColor')+'আমার পাতা</a>';
+h.appendChild(dn);
 B.insertBefore(h,B.firstChild);
 var bc=null;
 function crumb(){if(!door||d.querySelector('nav[data-crumb],nav.crumb'))return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();

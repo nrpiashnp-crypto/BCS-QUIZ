@@ -158,6 +158,30 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-cp .hm-t b{font-size:16px}.hm-cp .hm-t small{color:#3d4148}
 .hm-cpa{flex:none;color:#c8326a;font-size:18px;font-weight:700}
 .hm-cp:focus-visible{outline:2px solid #13294b;outline-offset:2px}
+@media (min-width:900px){
+.hm-w{max-width:1160px;padding:0 20px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;align-items:start;
+ grid-template-areas:"fr fr" "sv c" "cp c" "ak rt" "ak ly" "ft ft"}
+.hm-fr{grid-area:fr;margin-top:24px;padding:26px 28px;gap:20px}
+.hm-fr i{font-size:20px;padding:8px 16px}
+.hm-fr b{font-size:28px;font-family:'Tiro Bangla',serif;font-weight:400}
+.hm-fr small{font-size:15px;margin-top:4px}
+.hm-sv{grid-area:sv;margin-top:24px!important;padding:16px 8px;gap:10px 0}
+.hm-sv a{min-height:96px;gap:8px}
+.hm-sv span{width:56px;height:56px}
+.hm-sv span svg{width:28px;height:28px}
+.hm-sv b{font-size:14px}
+.hm-sv a:hover span{background:#c8326a;color:#fff}
+.hm-cp{grid-area:cp;margin-top:14px;min-height:78px;padding:12px 18px}
+.hm-cp:hover{background:#f8dbe6}
+#bk,.hm-c{grid-area:c;margin-top:24px!important}
+.hm-c{padding:22px 24px}
+.hm-rt{grid-area:rt;margin-top:20px}
+.hm-free{display:none}
+.hm-ak{grid-area:ak;margin-top:18px}
+.hm-ly{grid-area:ly;margin-top:16px}
+.hm-ft{grid-area:ft;margin-top:28px;padding-top:12px;border-top:1px solid #d9d2c3}
+.hm-ls>a:hover,.hm-ls>button:hover{background:#f8f2e6}
+}
 .hm-sv{margin-top:6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 0;background:#fffdf8;border:1px solid #d9d2c3;border-radius:3px;padding:8px 2px}
 .hm-sv a{min-height:76px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;text-decoration:none!important;color:#13294b;text-align:center;border-radius:3px}
 .hm-sv span{width:42px;height:42px;border-radius:50%;background:#fbe9f0;color:#c8326a;display:flex;align-items:center;justify-content:center}
@@ -166,7 +190,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-sv a:active span{background:#c8326a;color:#fff}
 .hm-cp+#bk .hb-hi,.hm-sv+#bk .hb-hi,.hm-sv~.hm-c{margin-top:12px}
 </style>
-<link rel="stylesheet" href="/css/shell.css?v=2"><script src="/js/shell.js?v=2" defer></script>
+<link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
 <link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
 <script src="/js/home2.js" defer></script>
 <script src="/js/lyanna-age.js?v=2" defer></script>

@@ -2,12 +2,12 @@
    পাতা (HTML) আর প্রশ্নের JSON: আগে নেটওয়ার্ক, না পেলে ক্যাশ, তাই অনলাইনে সবসময় নতুন প্রশ্ন আসে।
    ফন্ট, ছবি: ক্যাশ থেকে সাথে সাথে, পেছনে নতুন কপি এনে রাখে। js/css: আগে নেটওয়ার্ক, না পেলে ক্যাশ (নতুন পাতার সাথে পুরোনো স্ক্রিপ্ট যেন না মেলে)। অন্য ডোমেইনের কিছু (যেমন analytics) ছোঁয়া হয় না।
    কিছু বদলালে VERSION বাড়ান, পুরোনো ক্যাশ মুছে যাবে। */
-const VERSION='v19'; // ২০২৬-১১-২৯: মেনু নতুন করে (shell v2)
+const VERSION='v20'; // ২০২৬-১১-২৯: বড় পর্দার মাথা (shell v3)
 const CORE = 'core-' + VERSION, PAGES = 'pages-' + VERSION, DATA = 'data-' + VERSION, SAMPLE = 'sample-' + VERSION;
 const PRECACHE = ['/', '/exams/', '/science/', '/fonts/fonts.css',
   '/fonts/lite.css', '/fonts/LyannaWordmark.woff2', // বড় ফন্ট আগাম নয়: হালকা রূপের ফোনে লাগেই না, পুরো রূপে প্রথম ব্যবহারে ক্যাশ হয়
   '/img/logo/li-mark.svg', '/img/logo/final-icon.svg', '/css/omr.css', '/js/omr.js', '/js/wrong.js',
-  '/css/shell.css?v=2', '/js/shell.js?v=2']; // খ-১০: নতুন খোলস প্রায় সব পাতায় (ফন্ট আবার নয়)
+  '/css/shell.css?v=3', '/js/shell.js?v=3']; // খ-১০: নতুন খোলস প্রায় সব পাতায় (ফন্ট আবার নয়)
 const LIMIT = {[PAGES]: 40, [DATA]: 80, [SAMPLE]: 120};
 
 const OFFLINE = `<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
