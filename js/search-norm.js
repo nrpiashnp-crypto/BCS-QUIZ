@@ -152,7 +152,7 @@
   }
   function score(it, qn, ql) {
     if (it.n === qn) return 100;
-    if (ql && it.l === ql) return 92;
+    if (ql.length >= 3 && it.l === ql) return 92;   // খুব ছোট লাতিন চাবি (যেমন ঝঝঝ → j) মেলানো নয়
     if (qn.length >= 2 && it.n.indexOf(qn) === 0) return 85;
     if (qn.length >= 2 && (' ' + it.n).indexOf(' ' + qn) >= 0) return 75;
     if (ql.length >= 3 && it.l.indexOf(ql) >= 0) return 60;
@@ -175,7 +175,9 @@
       var r = top[k];
       if (r.k === 't') { var t = P.idx.t[r.i]; r.s += (t[5] ? 2 : 0) + Math.log(1 + (t[4] || 0)) / 4; }
       return r;
-    }).sort(function (a, b) { return b.s - a.s || (a.k + a.i < b.k + b.i ? -1 : 1); }).slice(0, n || 10);
+    }).sort(function (a, b) { return b.s - a.s || (a.k + a.i < b.k + b.i ? -1 : 1); })
+      .filter(function (r, i, all) { return r.s >= all[0].s * 0.55; })   // সেরার তুলনায় অনেক দুর্বল মিল বাদ
+      .slice(0, n || 10);
   }
 
   var LQ = { prep: prep, find: find, norm: norm, lat: lat, skel: skel, toBn: toBn, dist: dist, isLatin: function (s) { return !BN.test(s) && /[a-z]/i.test(s); } };
