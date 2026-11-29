@@ -61,7 +61,15 @@ summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weig
 .dep p{margin:0 0 6px}
 .warn{background:#fff6e0;border-left:3px solid #b7791f;padding:8px 12px;margin:0 0 12px}
 .alt{display:inline-flex;align-items:center;min-height:48px;margin:6px 0 0}
+/* আজকের কাজ (ক-৪): প্রশ্নের চেহারা /topic/-এর রাউন্ড থেকে (css/topic.css, rn-*) */
+.td-ch{margin:12px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
+.td-ch li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--rule)}
+.td-ch li.now{font-weight:700;color:var(--navy)}
+.td-ch small{color:var(--muted);font-size:14px;white-space:nowrap}
+.rn-tag{display:inline-block;font-size:13px;color:var(--muted);margin:0 0 4px}
+.td-gs{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0 0;border:0;background:none;color:var(--navy);font:15px var(--body);text-decoration:underline;cursor:pointer}
 </style>
+<link rel="stylesheet" href="/css/topic.css">
 <link rel="stylesheet" href="/css/omr.css">
 </head>
 <body>
@@ -157,8 +165,95 @@ function mine(){
   document.getElementById('re').onclick=function(e){e.preventDefault();build({g:st.g,subj:st.subj,days:st.days,skip:1});scrollTo(0,0)};
 }
 
+/* ৩. আজকের কাজ (কাজ ক-৪): চালু কোর্সে (c.on)। প্রশ্ন আসে টপিকের ফাইল থেকে (subject/idx/<বিষয়>.json-এর sets,
+   শুধু b/x), LC.topicList এক করে। প্রতি উত্তরের পরে lc_course-এ রাখা, তাই মাঝপথে বন্ধ করলেও জায়গা থাকে। */
+var K=['ক','খ','গ','ঘ','ঙ','চ'],IDX={},LIST={},T=null;
+function script(u){return new Promise(function(ok,no){if(window.LQ)return ok();var x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
+function idx(sub){return IDX[sub]||(IDX[sub]=getJSON('/subject/idx/'+sub+'.json').then(function(j){var m={};(j.t||[]).forEach(function(t){m[t.id]=t});return m}))}
+function topicQs(tid){
+  if(LIST[tid])return Promise.resolve(LIST[tid]);
+  var T0=P.topics[tid];if(!T0)return Promise.resolve([]);
+  return idx(T0[1]).then(function(m){var t=m[tid],sets=(t&&t.sets||[]).map(function(x){return x[0]}).filter(function(n){return /^[bx]\d+$/.test(n)});
+    return Promise.all(sets.map(function(n){return getJSON('/subject/data/t/'+tid+'/'+n+'.json').then(function(L){return [n,L]})}))})
+  .then(function(files){return LIST[tid]=LC.topicList(files,LQ.norm)});
+}
+function dayNo(c,st){var s=c.od||st.start;return LC.dnum(LC.today())-LC.dnum(s)+1}
+function today(){
+  var c=load(KEY);if(!c||!c.st||!c.on)return mine();
+  var st=c.st,date=LC.today();
+  V.innerHTML='<h1>আজকের কাজ</h1><p class="note">প্রশ্ন আনা হচ্ছে…</p>';
+  script('/js/search-norm.js').then(function(){return Promise.all(LC.need(st,date).map(topicQs))}).then(function(){
+    var pl=LC.plan(st,date,function(t){return LIST[t]||[]}),Q={};
+    Object.keys(LIST).forEach(function(t){LIST[t].forEach(function(q){Q[q.id]=q})});
+    pl.it.forEach(function(x){if(!Q[x[0]]&&!x[3])x[3]=3}); // ফাইলে আর নেই (নতুন সংস্করণ): বাদ
+    save(KEY,c);T={c:c,st:st,pl:pl,Q:Q,date:date};todayHome();
+  },function(){V.innerHTML='<h1>আজকের কাজ</h1><p>প্রশ্ন আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p><button class="go" id="rt">আবার চেষ্টা করুন</button>';document.getElementById('rt').onclick=today});
+}
+function chunks(pl){var out=[],a=0;pl.ch.forEach(function(b){out.push([a,b]);a=b});return out}
+function chunkAt(pl){var C=chunks(pl);for(var i=0;i<C.length;i++)for(var k=C[i][0];k<C[i][1];k++)if(!pl.it[k][3])return i;return -1}
+function todayHome(){
+  var st=T.st,pl=T.pl,C=chunks(pl),cur=chunkAt(pl),nN=0,nO=0,done=0;
+  pl.it.forEach(function(x){if(x[3]===3)return;if(x[2])nN++;else nO++;if(x[3])done++});
+  var G=P.groups[st.g],h='<h1>আজকের কাজ, দিন '+bn(dayNo(T.c,st))+'</h1>';
+  if(cur<0){
+    var g=st.lg[T.date]||[0,0];
+    h+='<p><b>আজকের কাজ শেষ।</b> '+bn(g[0])+'টির মধ্যে '+bn(g[1])+'টি ঠিক।</p><p class="note">ভুলগুলো কাল থেকে আবার আসবে। কাল নতুন '+bn(st.per)+'টি।</p>'+
+      '<a class="go" href="/subject/">টপিক ধরে আরও অনুশীলন</a>';
+  }else{
+    h+='<p>আজ <b>'+bn(nN+nO)+'টি প্রশ্ন</b>: নতুন '+bn(nN)+'টি'+(nO?', আগের '+bn(nO)+'টি':'')+'। '+bn(C.length)+'টি খণ্ডে, প্রতিটায় প্রায় ৫ মিনিট।</p>'+
+      '<ol class="td-ch">'+C.map(function(r,i){var n=0,a=0;for(var k=r[0];k<r[1];k++){if(pl.it[k][3]===3)continue;n++;if(pl.it[k][3])a++}
+        return '<li'+(i===cur?' class="now"':'')+'>খণ্ড '+bn(i+1)+'<small>'+(a>=n?'হয়ে গেছে':a?bn(a)+'/'+bn(n)+' হয়েছে':bn(n)+'টি প্রশ্ন')+'</small></li>'}).join('')+'</ol>'+
+      '<button class="go" id="st">'+(done?'চালিয়ে যান: খণ্ড '+bn(cur+1):'খণ্ড ১ শুরু করুন')+'</button>'+
+      '<p class="note">OMR-এর মতো: একবার দাগালে উত্তর আর বদলানো যায় না। মাঝপথে থামলে পরে এখান থেকেই শুরু।</p>';
+  }
+  h+='<p class="note">'+esc(G.name)+' কোর্স শেষ হবে <b>'+bdate(LC.endDate(st,T.date))+'</b></p>';
+  V.innerHTML=h;var b=document.getElementById('st');if(b)b.onclick=function(){run(cur)};scrollTo(0,0);
+}
+function run(ci){
+  var pl=T.pl,r=chunks(pl)[ci],ks=[];for(var k=r[0];k<r[1];k++)if(pl.it[k][3]!==3)ks.push(k);
+  var pos=0;while(pos<ks.length&&pl.it[ks[pos]][3])pos++;
+  function bubs(cur){return ks.map(function(k,i){var m=pl.it[k][3];return '<i class="'+(m===1?'ok':m===2?'no':i===cur?'cur':'')+'">'+bn(i+1)+'</i>'}).join('')}
+  function draw(){
+    if(pos>=ks.length)return end();
+    var x=pl.it[ks[pos]],q=T.Q[x[0]];
+    V.innerHTML='<header class="rn-h"><button type="button" id="rnStop">এখন থামব</button><span>খণ্ড '+bn(ci+1)+'</span><b>প্রশ্ন '+bn(pos+1)+' / '+bn(ks.length)+'</b></header>'+
+      '<div class="rn-bub" role="img" aria-label="'+bn(ks.length)+'টি প্রশ্নের '+bn(pos+1)+' নম্বরে আছেন">'+bubs(pos)+'</div>'+
+      '<div class="rn-b">'+(x[2]?'':'<span class="rn-tag">আগের প্রশ্ন, আবার দেখা</span>')+'<h2 class="rn-qt" id="rnQ" tabindex="-1">'+q.q+'</h2>'+
+      '<div class="rn-o" role="group" aria-label="উত্তর" id="rnO">'+(q.o||[]).map(function(t,j){return '<button type="button" class="rn-op" aria-pressed="false"><span class="rn-k" aria-hidden="true">'+K[j]+'</span><span class="rn-t">'+t+'</span><span class="rn-m"></span></button>'}).join('')+'</div>'+
+      '<div id="rnA" hidden><p class="rn-v" id="rnV" role="status"></p><div class="rn-e" id="rnE"></div><button type="button" class="rn-pri rn-navy" id="rnN"></button><button type="button" class="td-gs" id="rnG" hidden>আন্দাজে ঠিক হয়েছিল</button></div></div>';
+    document.getElementById('rnStop').onclick=function(){todayHome()};
+    [].forEach.call(document.getElementById('rnO').children,function(b,j){b.onclick=function(){pick(q,j)}});
+    try{document.getElementById('rnQ').focus({preventScroll:true})}catch(e){}
+    scrollTo(0,0);
+  }
+  function pick(q,j){
+    var x=pl.it[ks[pos]];if(x[3])return;
+    var good=j===q.a;LC.answer(T.st,x[0],good,T.date);save(KEY,T.c);
+    [].forEach.call(document.getElementById('rnO').children,function(b,k){b.disabled=true;
+      if(k===q.a){b.classList.add('right');b.lastChild.textContent='ঠিক উত্তর'}else if(k===j){b.classList.add('mine');b.lastChild.textContent='আপনার উত্তর'}else b.classList.add('dim');
+      if(k===j)b.setAttribute('aria-pressed','true')});
+    document.querySelector('.rn-bub').innerHTML=bubs(-1);
+    var v=document.getElementById('rnV');v.textContent=good?'ঠিক হয়েছে।':'ভুল হয়েছে। কাল আবার আসবে।';v.className='rn-v '+(good?'ok':'no');
+    document.getElementById('rnE').innerHTML=q.e||'';document.getElementById('rnA').hidden=false;
+    var g=document.getElementById('rnG');g.hidden=!good;
+    g.onclick=function(){LC.answer(T.st,x[0],true,T.date,true);save(KEY,T.c);g.hidden=true;v.textContent='ঠিক, তবে আন্দাজে। কাল আবার আসবে।';document.querySelector('.rn-bub').innerHTML=bubs(-1)};
+    var n=document.getElementById('rnN'),last=pos+1>=ks.length;n.textContent=last?'খণ্ডের ফল দেখুন':'পরের প্রশ্ন';
+    n.onclick=function(){pos++;draw()};
+  }
+  function end(){
+    var ok=0;ks.forEach(function(k){if(pl.it[k][3]===1)ok++});
+    var nx=chunkAt(pl);
+    V.innerHTML='<h1>খণ্ড '+bn(ci+1)+' শেষ</h1><div class="rn-bub" aria-hidden="true">'+bubs(-1)+'</div>'+
+      '<p>'+bn(ks.length)+'টির মধ্যে <b>'+bn(ok)+'টি ঠিক</b>।'+(ok<ks.length?' ভুলগুলো কাল থেকে আবার আসবে।':'')+'</p>'+
+      (nx>=0?'<button class="go" id="nx">পরের খণ্ড শুরু করুন</button><a href="#" class="alt" id="hm">আজকের মতো এখানে থামি</a>':'<button class="go" id="hm">আজকের কাজ দেখুন</button>');
+    var a=document.getElementById('nx');if(a)a.onclick=function(){run(nx)};
+    document.getElementById('hm').onclick=function(e){e.preventDefault();todayHome()};scrollTo(0,0);
+  }
+  draw();
+}
+
 getJSON('/courses/pool.json').then(function(j){P=j;var c=load(KEY);
-  if(qp.get('new')||qp.get('g')||!c||held(c)===-1||c.on)build();else mine()},
+  if(c&&c.on&&!qp.get('new'))today();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()},
   function(){V.innerHTML='<h1>নিজের কোর্স বানান</h1><p>কোর্সের তালিকা আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p>'});
 })();
 </script>
