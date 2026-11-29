@@ -3,7 +3,7 @@
 
     python3 scripts/news/issue.py 2026-11-28          # সেই তারিখের সংখ্যা দেখায় (--write দিলে ফাইলে লেখে)
 
-এখনো খালি থাকে: বিষয়ের প্রশ্ন (দ-২২), প্রস্তুতি (দ-৩১), লিয়ানায় আজ (দ-৩২), যাচাই (দ-৫২)।
+বিষয়ের প্রশ্ন questions.py থেকে (দ-২২)। এখনো খালি থাকে: প্রস্তুতি (দ-৩১), লিয়ানায় আজ (দ-৩২), যাচাই (দ-৫২)।
 পাতা বানাবে build_pages.py (দ-১৩); Mac-এর বট `ensure()` ডাকবে (দ-১৪)।
 """
 from __future__ import annotations
@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import NEWS_DIR, read_json  # noqa: E402
 from subjects import SUBJECTS, subject_of  # noqa: E402
+import questions as qbank  # noqa: E402
 
 _BN = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 GLANCE_MAX = 4
@@ -130,15 +131,20 @@ def section_notices(ns: list[dict], date: str, news_date: str) -> list[dict]:
              "date": n.get("date"), "notice": n["notice"]} for n in keep]
 
 
-def section_subjects(items: list[dict], date: str) -> list[dict]:
+def section_subjects(items: list[dict], date: str, issue_date: str | None = None, root: Path | None = None,
+                     used: dict | None = None) -> list[dict]:
     out = []
     for key, name, _bank in SUBJECTS:
         got = [] if key == "bangla_english" else sorted((x for x in items if subject_of(x) == key), key=_rank)
+        qs = []
+        if root is not None:
+            text = " ".join(f"{x.get('title', '')} {x.get('exam_point', '')}" for x in got)
+            qs = [q for q in qbank.pick(root, key, issue_date or date, text, used or {}) if qbank.check(root, q)]
         out.append({"key": key, "name": name,
                     "news": [{"id": x["id"], "title": x["title"], "href": day_href(date, x["id"])}
                              for x in got[:SUBJECT_NEWS_MAX]],
                     "news_total": len(got),
-                    "questions": [],              # দ-২২
+                    "questions": qs,
                     "href": f"/news/bishoy/{key}/"})
     return out
 
@@ -232,7 +238,7 @@ def build(date: str, news_dir: Path | None = None, root: Path | None = None, gen
         "top": section_top(items, news_date),
         "jobs": section_jobs(circulars(rt), date, news_date, rt),
         "notices": section_notices(notice_files(rt), date, news_date),
-        "subjects": section_subjects(items, news_date),
+        "subjects": section_subjects(items, news_date, date, rt, _read(nd / "issue" / "used.json") or {}),
         "prep": [],
         "lyanna_today": [],
     }
@@ -255,7 +261,8 @@ def build(date: str, news_dir: Path | None = None, root: Path | None = None, gen
            "glance": section_glance(parts["jobs"], parts["notices"], parts["prep"], parts["top"]),
            **parts, "checks": [],
            "counts": {"news": len(items), "jobs_new": len(parts["jobs"]["new"]), "posts_new": parts["jobs"]["new_posts"],
-                      "closing": len(parts["jobs"]["closing"]), "notices": len(parts["notices"])},
+                      "closing": len(parts["jobs"]["closing"]), "notices": len(parts["notices"]),
+                      "questions": sum(len(x["questions"]) for x in parts["subjects"])},
            "skipped": skipped}
     if template == "weekend":
         out["week"] = {"top": week_top(nd, news_date), "quiz": []}     # কুইজ দ-২২
@@ -277,11 +284,17 @@ def ensure(today: dt.date, news_dir: Path | None = None, root: Path | None = Non
             return []
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    used_path = nd / "issue" / "used.json"                 # ৯০ দিনে একই প্রশ্ন নয়: প্রশ্ন → প্রথম যে সংখ্যায় এল
+    used = _read(used_path) or {}
+    for sub in data["subjects"]:
+        for q in sub["questions"]:
+            used.setdefault(qbank.ref_key(q["ref"]), date)
+    used_path.write_text(json.dumps(dict(sorted(used.items())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     idx_path = nd / "issue" / "index.json"
     idx = _read(idx_path) or {"issues": []}
     dates = sorted({*idx.get("issues", []), date}, reverse=True)
     idx_path.write_text(json.dumps({"latest": dates[0], "issues": dates}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return [f"news/issue/{date}.json", "news/issue/index.json"]
+    return [f"news/issue/{date}.json", "news/issue/index.json", "news/issue/used.json"]
 
 
 def summary(d: dict) -> str:

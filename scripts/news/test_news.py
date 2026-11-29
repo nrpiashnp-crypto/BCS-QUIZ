@@ -681,7 +681,7 @@ class IssueTest(unittest.TestCase):
             by = {s["key"]: [n["id"] for n in s["news"]] for s in d["subjects"]}
             self.assertEqual(by, {"bangladesh": ["2026-11-26-04"], "international": ["2026-11-26-02"], "science": ["2026-11-26-03"],
                                   "economy": ["2026-11-26-01"], "bangla_english": []})
-            self.assertEqual(d["counts"], {"news": 4, "jobs_new": 2, "posts_new": 52, "closing": 2, "notices": 2})
+            self.assertEqual(d["counts"], {"news": 4, "jobs_new": 2, "posts_new": 52, "closing": 2, "notices": 2, "questions": 0})
             self.assertEqual((d["skipped"], d["checks"]), ([], []))
             self.assertNotIn("week", d)
 
@@ -709,9 +709,36 @@ class IssueTest(unittest.TestCase):
             d = issue.build("2026-11-27", nd, root, generated_at="t")
             self.assertEqual(d["glance"], [{"kind": "news", "text": "গতকালের প্রধান খবর: একটাই খবর", "go": "খবর", "href": "/news/2026/11/26/#2026-11-26-01"}])
             self.assertEqual({s["part"] for s in d["skipped"]}, {"jobs", "notices"})
-            self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), ["news/issue/2026-11-27.json", "news/issue/index.json"])
+            self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), ["news/issue/2026-11-27.json", "news/issue/index.json", "news/issue/used.json"])
             self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), [])                       # একই ডেটা → বদল নেই
             self.assertEqual(json.loads((nd / "issue" / "index.json").read_text(encoding="utf-8")), {"latest": "2026-11-27", "issues": ["2026-11-27"]})
+
+    def test_questions(self):
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            q = lambda n, s="৪১তম বিসিএস", e="ব্যাখ্যা", a=0: {"q": f"প্রশ্ন {n}", "o": ["ক", "খ", "গ", "ঘ"], "a": a, "e": e, "s": s, "t": "b"}
+            for bank, tps in {"economics": [("econ-budget", "বাজেট ও কর"), ("econ-bank", "ব্যাংক ব্যবস্থা")], "bangladesh": [("bda-law", "সংসদ ও আইন")],
+                              "international": [("intl-un", "জাতিসংঘ")], "science": [("sci-space", "উপগ্রহ ও মহাকাশ")],
+                              "bangla": [("bn-x", "ব্যাকরণ")], "english": [("en-x", "Grammar")]}.items():
+                common.write_json(root / "subject" / "idx" / f"{bank}.json", {"id": bank, "t": [{"id": t, "name": nm, "b": 3, "x": 0} for t, nm in tps]})
+                for t, _ in tps:
+                    common.write_json(root / "subject" / "data" / "t" / t / "b1.json", [q(1), q(2), q(3, s=""), q(4, e=""), q(5, a=9), q(6)])
+                    common.write_json(root / "subject" / "data" / "t" / t / "l1.json", [q(7)])           # l = লিয়ানার নিজের, পরীক্ষার নয় → বাদ
+            d = issue.build("2026-11-27", nd, root, generated_at="t")
+            by = {x["key"]: x["questions"] for x in d["subjects"]}
+            self.assertTrue(all(len(v) == 2 for v in by.values()))
+            self.assertTrue(all(x["ref"]["s"] == "b1" and x["ref"]["i"] in (0, 1, 5) and x["src"] == "৪১তম বিসিএস" for v in by.values() for x in v))
+            self.assertEqual({x["ref"]["t"] for x in by["economy"]}, {"econ-budget"})                     # "বাজেট" খবরে মিলেছে
+            self.assertEqual(d["counts"]["questions"], 10)
+            self.assertEqual(issue.build("2026-11-27", nd, root, generated_at="t")["subjects"], d["subjects"])   # একই দিন → একই প্রশ্ন
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            used = json.loads((nd / "issue" / "used.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(used), 10)
+            nxt = issue.build("2026-11-28", nd, root, generated_at="t")                              # ৯০ দিনে একই প্রশ্ন নয়
+            again = {issue.qbank.ref_key(x["ref"]) for s in nxt["subjects"] for x in s["questions"]}
+            self.assertFalse(again & {k for k, v in used.items() if v == "2026-11-27"} - {k for k in used if k.startswith(("bn-", "en-"))})
 
     def test_issue_page(self):
         import issue
