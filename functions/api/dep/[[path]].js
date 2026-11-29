@@ -18,6 +18,13 @@
    start/ans/sw/done-এ {day} দিলে সেই দিনের পরীক্ষা — শুধু আজ যদি সেটার নতুন তারিখ হয়
    POST /api/dep/done {c,sure}    → জমা। এক-তৃতীয়াংশ সময়ের আগে sure ছাড়া 409 {warn:'early'}; sure দিলে জমা, কিন্তু গোনা নয়
    GET  /api/dep/review?c=&day=   → জমা বা সময় শেষের পরে ফল, উত্তর আর ব্যাখ্যা
+   জামানত নেওয়া (কাজ গ-২ক):
+   GET  /api/dep/pay              → টিক-লাইন (TICKS, সংস্করণ TV), টাকা, কোন বিকাশে পাঠাবেন (to: অ্যাডমিন D1-এ বসান; রিপোতে নয়; না থাকলে null)
+   POST /api/dep/join {c,g,subj,days,ticks,tv} → সব টিক দিলে কোর্স রাখা (dep_c st wait) আর টিক dep_tick-এ; ৩ দিন রাখা
+   POST /api/dep/paid {c,txn,from} → লেনদেন নম্বর আর যে বিকাশ থেকে পাঠালেন (from শুধু D1-এ; ফেরত সেখানেই) → dep_pay st sent
+   অ্যাডমিন (ADMIN_EMAILS): GET /api/dep/adm?st=sent|ok|bad|all → তালিকা; POST /api/dep/admok {uid,cid,od?} → মিলল, কোর্স চালু
+     (od না দিলে ঢাকায় সন্ধ্যা ৬টার আগে আজ, পরে কাল); POST /api/dep/admno {uid,cid,why} → মেলেনি; POST /api/dep/admcfg {to} → টাকা নেওয়ার বিকাশ
+     নতুন টেবিল: dep_tick(uid, cid, tv, ticks, ts) · dep_pay(uid, cid, txn, frm, amt, st, why, ts, at, by) · dep_cfg(k, v)
    লগইন না থাকলে 401; অন্য সাইটের POST 403। */
 import LC from '../../../js/course.js';
 import LQ from '../../../js/search-norm.js';
@@ -31,14 +38,33 @@ export const goal = (days, att, pass) => {
   const na = Math.ceil(CFG.att * days), np = Math.ceil(CFG.passDays * days);
   return {att: [att, na], pass: [pass, np], ok: att >= na && pass >= np ? 1 : 0, back: CFG.back};
 };
+/* টিক-পাতার লাইন (পিয়াসের ৩০/১১-এর শর্ত থেকে খসড়া; বদলালে TV বাড়ান — পুরোনো টিক পুরোনো সংস্করণেই থাকে) */
+export const TV = '2026-11-30';
+export const TICKS = [
+  ['aim', 'জামানত ২০০ টাকা। এর উদ্দেশ্য শুধু আমাকে রোজ পড়ায় রাখা, আয় নয়।'],
+  ['att', 'কোর্সের দিনের পরীক্ষার অন্তত ৮০% আমাকে দিতে হবে।'],
+  ['pass', 'মোট দিনের অর্ধেক পরীক্ষায় অন্তত ৫০% নম্বর পেতে হবে। প্রতিটি ভুলে ০.৫ নম্বর কাটা যায়।'],
+  ['back', 'দুই শর্ত পূরণ হলে কোর্স শেষে ১৯০ টাকা ফেরত পাব, যে বিকাশ নম্বর থেকে পাঠিয়েছি সেখানেই। ১০ টাকা টাকা পাঠানোর খরচ।'],
+  ['miss', 'কোনো দিনের পরীক্ষা বাদ পড়লে নতুন তারিখে দেওয়া যায়, পুরো কোর্সে ১০টা পর্যন্ত।'],
+  ['fast', 'সময়ের এক-তৃতীয়াংশ পার হওয়ার আগে জমা দেওয়া পরীক্ষা দেওয়া হিসেবে গোনা হয় না।'],
+  ['lose', 'শর্ত পূরণ না হলে জামানত ফেরত হয় না।']
+];
+export const HOLD = 3 * 864e5;
 export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS dep_c(uid INTEGER NOT NULL, cid TEXT NOT NULL, g TEXT NOT NULL, opt TEXT NOT NULL, v TEXT, al TEXT, od TEXT, st TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid))',
   'CREATE TABLE IF NOT EXISTS dep_sit(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, ts INTEGER NOT NULL, dl INTEGER NOT NULL, qs TEXT NOT NULL, done INTEGER, cnt INTEGER, ok INTEGER, no INTEGER, sk INTEGER, sc REAL, sw INTEGER NOT NULL DEFAULT 0, qd TEXT, PRIMARY KEY(uid, cid, day))',
   'CREATE TABLE IF NOT EXISTS dep_rs(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, at TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid, day))',
   'CREATE UNIQUE INDEX IF NOT EXISTS dep_rs_at ON dep_rs(uid, cid, at)',
+  'CREATE TABLE IF NOT EXISTS dep_tick(uid INTEGER NOT NULL, cid TEXT NOT NULL, tv TEXT NOT NULL, ticks TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid))',
+  'CREATE TABLE IF NOT EXISTS dep_pay(uid INTEGER NOT NULL, cid TEXT NOT NULL, txn TEXT NOT NULL, frm TEXT NOT NULL, amt INTEGER NOT NULL, st TEXT NOT NULL, why TEXT, ts INTEGER NOT NULL, at INTEGER, by TEXT, PRIMARY KEY(uid, cid))',
+  'CREATE UNIQUE INDEX IF NOT EXISTS dep_pay_txn ON dep_pay(txn)',
+  'CREATE TABLE IF NOT EXISTS dep_cfg(k TEXT PRIMARY KEY, v TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS dep_ans(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, qid TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, ts INTEGER NOT NULL, late INTEGER, PRIMARY KEY(uid, cid, day, qid))'
 ];
-const CID = /^[a-z0-9-]{1,60}$/, QID = /^[A-Za-z0-9_.:-]{1,80}$/;
+const CID = /^[a-z0-9-]{1,60}$/, QID = /^[A-Za-z0-9_.:-]{1,80}$/, TXN = /^[A-Z0-9]{8,12}$/, BK = /^01[3-9]\d{8}$/;
+const isAdmin = (u, env) => !!u && !!u.email &&
+  String((env && env.ADMIN_EMAILS) || '').toLowerCase().split(/[\s,]+/).filter(Boolean).includes(String(u.email).toLowerCase());
+const bn = s => String(s).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)); // বাংলা অঙ্কে লিখলেও চলে
 const json = (o, status = 200) => new Response(JSON.stringify(o), {
   status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}
 });
@@ -50,7 +76,7 @@ async function setup(db) { if (!ready) { await db.batch(SCHEMA.map(x => db.prepa
 async function who(req, db) {
   const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([A-Za-z0-9_-]+)'));
   if (!m) return null;
-  return db.prepare('SELECT u.id FROM sessions s JOIN users u ON u.id = s.uid WHERE s.token = ? AND s.exp > ?')
+  return db.prepare('SELECT u.id, u.email FROM sessions s JOIN users u ON u.id = s.uid WHERE s.token = ? AND s.exp > ?')
     .bind(await sha(m[1]), Date.now()).first();
 }
 
@@ -132,10 +158,101 @@ async function close(db, load, c, sit, now, at) {
 }
 const summary = (s, n) => s && s.done ? {ok: s.ok, no: s.no, sk: s.sk, sc: s.sc, n, cnt: s.cnt, pass: s.cnt && s.sc >= CFG.pass * n ? 1 : 0} : null;
 
-export async function handle(req, db, load, now = Date.now()) {
+/* জামানত নেওয়া আর অ্যাডমিনে মেলানো (গ-২ক); কোর্সের সারি এখানেই জন্মায় */
+async function pay(path, url, body, db, load, u, env, now) {
+  if (path === 'pay') {
+    const r = await db.prepare("SELECT v FROM dep_cfg WHERE k = 'to'").first();
+    return json({tv: TV, ticks: TICKS, dep: CFG.dep, back: CFG.back, hold: HOLD, to: r ? r.v : null});
+  }
+  if (path === 'join') {
+    const cid = String(body.c || ''), g = String(body.g || ''), days = body.days;
+    if (!CID.test(cid) || !Number.isInteger(days)) return json({error: 'bad'}, 400);
+    const pool = await cached(load, '/courses/pool.json');
+    if (!pool.groups || !pool.groups[g] || ![30, 60, 90].includes(days)) return json({error: 'bad'}, 400);
+    const subj = body.subj == null ? null : body.subj;
+    if (subj !== null && !(Array.isArray(subj) && subj.length && subj.length <= 20 && subj.every(x => typeof x === 'string' && x.length <= 40))) return json({error: 'bad'}, 400);
+    const t = Array.isArray(body.ticks) ? body.ticks : [];
+    if (body.tv !== TV || TICKS.some(([k]) => !t.includes(k))) return json({error: 'ticks'}, 400);
+    const live = await db.prepare("SELECT cid FROM dep_c WHERE uid = ? AND st = 'on'").bind(u.id).first();
+    if (live && live.cid !== cid) return json({error: 'has', c: live.cid}, 409);
+    const old = await db.prepare('SELECT st FROM dep_c WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
+    const paid = await db.prepare("SELECT st FROM dep_pay WHERE uid = ? AND cid = ? AND st <> 'bad'").bind(u.id, cid).first();
+    if (old && (old.st !== 'wait' || paid)) return json({error: 'set'}, 409); // টাকা পাঠানোর পরে কোর্স আর বদলায় না
+    const opt = JSON.stringify({subj, days});
+    await db.batch([
+      db.prepare('INSERT INTO dep_c(uid, cid, g, opt, st, ts) VALUES(?,?,?,?,?,?) ON CONFLICT(uid, cid) DO UPDATE SET g = excluded.g, opt = excluded.opt, ts = excluded.ts')
+        .bind(u.id, cid, g, opt, 'wait', now),
+      db.prepare('INSERT INTO dep_tick(uid, cid, tv, ticks, ts) VALUES(?,?,?,?,?) ON CONFLICT(uid, cid) DO UPDATE SET tv = excluded.tv, ticks = excluded.ticks, ts = excluded.ts')
+        .bind(u.id, cid, TV, JSON.stringify(TICKS.map(([k]) => k)), now)]);
+    return json({ok: true, until: now + HOLD});
+  }
+  if (path === 'paid') {
+    const cid = String(body.c || ''), txn = bn(body.txn || '').trim().toUpperCase(), frm = bn(body.from || '').replace(/[\s-]/g, '').replace(/^\+?88/, '');
+    if (!CID.test(cid)) return json({error: 'bad'}, 400);
+    if (!TXN.test(txn)) return json({error: 'txn'}, 400);
+    if (!BK.test(frm)) return json({error: 'from'}, 400);
+    const to = await db.prepare("SELECT v FROM dep_cfg WHERE k = 'to'").first();
+    if (!to) return json({error: 'nopay'}, 503);
+    const c = await db.prepare('SELECT st, ts FROM dep_c WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
+    if (!c || c.st !== 'wait') return json({error: 'nocourse'}, 404);
+    const p = await db.prepare('SELECT st FROM dep_pay WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
+    if (p && p.st !== 'bad') return json({error: 'sent'}, 409);
+    if (!p && now - c.ts > HOLD) return json({error: 'expired'}, 410);
+    const dup = await db.prepare('SELECT uid, cid FROM dep_pay WHERE txn = ?').bind(txn).first();
+    if (dup && !(dup.uid === u.id && dup.cid === cid)) return json({error: 'dup'}, 409);
+    await db.prepare("INSERT INTO dep_pay(uid, cid, txn, frm, amt, st, ts) VALUES(?,?,?,?,?,'sent',?) ON CONFLICT(uid, cid) DO UPDATE SET txn = excluded.txn, frm = excluded.frm, st = 'sent', why = NULL, ts = excluded.ts, at = NULL, by = NULL")
+      .bind(u.id, cid, txn, frm, CFG.dep, now).run();
+    return json({ok: true});
+  }
+  /* অ্যাডমিন */
+  if (!isAdmin(u, env)) return json({error: 'admin'}, 403);
+  if (path === 'adm') {
+    const st = url.searchParams.get('st') || 'sent';
+    if (!['sent', 'ok', 'bad', 'all', 'wait'].includes(st)) return json({error: 'bad'}, 400);
+    const sql = 'SELECT c.uid, c.cid, c.g, c.opt, c.st AS cst, c.od, c.ts AS cts, p.txn, p.frm, p.amt, p.st, p.why, p.ts, p.at, p.by, us.name, us.email ' +
+      'FROM dep_c c LEFT JOIN dep_pay p ON p.uid = c.uid AND p.cid = c.cid LEFT JOIN users us ON us.id = c.uid ' +
+      (st === 'all' ? '' : st === 'wait' ? "WHERE p.st IS NULL AND c.st = 'wait' " : 'WHERE p.st = ? ') + 'ORDER BY COALESCE(p.ts, c.ts) DESC LIMIT 300';
+    const q = db.prepare(sql), {results} = await (st === 'all' || st === 'wait' ? q : q.bind(st)).all();
+    const to = await db.prepare("SELECT v FROM dep_cfg WHERE k = 'to'").first();
+    return json({to: to ? to.v : null, rows: results});
+  }
+  if (path === 'admcfg') {
+    const to = bn(body.to || '').replace(/[\s-]/g, '');
+    if (!BK.test(to)) return json({error: 'bad'}, 400);
+    await db.prepare("INSERT INTO dep_cfg(k, v) VALUES('to', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(to).run();
+    return json({ok: true, to});
+  }
+  const uid = body.uid, cid = String(body.c || body.cid || '');
+  if (!Number.isInteger(uid) || !CID.test(cid)) return json({error: 'bad'}, 400);
+  const p = await db.prepare('SELECT st FROM dep_pay WHERE uid = ? AND cid = ?').bind(uid, cid).first();
+  const c = await db.prepare('SELECT st FROM dep_c WHERE uid = ? AND cid = ?').bind(uid, cid).first();
+  if (!p || !c) return json({error: 'nopay'}, 404);
+  if (path === 'admno') {
+    if (c.st !== 'wait') return json({error: 'on'}, 409);
+    await db.prepare("UPDATE dep_pay SET st = 'bad', why = ?, at = ?, by = ? WHERE uid = ? AND cid = ?")
+      .bind(String(body.why || '').slice(0, 200), now, u.email, uid, cid).run();
+    return json({ok: true});
+  }
+  if (path === 'admok') {
+    if (c.st !== 'wait') return json({error: 'on'}, 409);
+    const t = LC.today(now), h = new Date(now + 6 * H).getUTCHours();
+    let od = body.od == null ? (h < 18 ? t : LC.dstr(LC.dnum(t) + 1)) : String(body.od);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(od) || LC.dstr(LC.dnum(od)) !== od || LC.dnum(od) < LC.dnum(t) || LC.dnum(od) > LC.dnum(t) + 7) return json({error: 'date'}, 400);
+    const on = await db.prepare("SELECT cid FROM dep_c WHERE uid = ? AND st = 'on'").bind(uid).first();
+    if (on) return json({error: 'has', c: on.cid}, 409);
+    await db.batch([
+      db.prepare("UPDATE dep_pay SET st = 'ok', why = NULL, at = ?, by = ? WHERE uid = ? AND cid = ?").bind(now, u.email, uid, cid),
+      db.prepare("UPDATE dep_c SET st = 'on', od = ? WHERE uid = ? AND cid = ? AND st = 'wait'").bind(od, uid, cid)]);
+    return json({ok: true, od});
+  }
+  return json({error: 'not found'}, 404);
+}
+const PAYP = ['pay', 'join', 'paid', 'adm', 'admok', 'admno', 'admcfg'];
+
+export async function handle(req, db, load, now = Date.now(), env = {}) {
   const url = new URL(req.url), m = req.method, path = url.pathname.replace(/^\/api\/dep\/?/, '').replace(/\/+$/, '');
-  if (!['me', 'start', 'ans', 'sw', 'done', 'review', 'rs'].includes(path)) return json({error: 'not found'}, 404);
-  const post = ['start', 'ans', 'sw', 'done', 'rs'].includes(path);
+  if (!['me', 'start', 'ans', 'sw', 'done', 'review', 'rs', ...PAYP].includes(path)) return json({error: 'not found'}, 404);
+  const post = ['start', 'ans', 'sw', 'done', 'rs', 'join', 'paid', 'admok', 'admno', 'admcfg'].includes(path);
   if (m !== (post ? 'POST' : 'GET')) return json({error: 'method'}, 405);
   if (post) { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({error: 'origin'}, 403); }
   if (!db) return json({error: 'setup'}, 503);
@@ -143,6 +260,7 @@ export async function handle(req, db, load, now = Date.now()) {
   if (!u) return json({error: 'login'}, 401);
   await setup(db);
   const body = post ? await req.json().catch(() => ({})) : {};
+  if (PAYP.includes(path)) return pay(path, url, body || {}, db, load, u, env, now);
   const cid = String(url.searchParams.get('c') || body.c || '');
   if (!CID.test(cid)) return json({error: 'bad'}, 400);
   const c = await course(db, load, u.id, cid);
@@ -249,6 +367,6 @@ st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
 
 export async function onRequest({request, env}) {
   const load = async p => { const r = await env.ASSETS.fetch(new URL(p, request.url)); if (!r.ok) throw new Error('asset ' + p); return r.json(); };
-  try { return await handle(request, env.DB, load); }
+  try { return await handle(request, env.DB, load, Date.now(), env); }
   catch (e) { return json({error: 'server'}, 500); }
 }
