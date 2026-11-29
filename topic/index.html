@@ -62,6 +62,7 @@
 <section class="rn" id="run" hidden>
 <header class="rn-h"><button type="button" id="rnStop">এখন থামব</button><span id="rnNm"></span><b id="rnNo"></b></header>
 <div class="rn-bub" id="rnBub" role="img" aria-label=""></div>
+<p class="rn-old" id="rnOld" hidden></p>
 <div class="rn-b" id="rnBody">
 <span class="rn-src" id="rnSrc" hidden></span>
 <h2 class="rn-qt" id="rnQ" tabindex="-1"></h2>
@@ -164,7 +165,7 @@ function around(T,I,C){
 }
 
 /* ---- ১০টির রাউন্ড (ক-৬) ---- */
-var K=['ক','খ','গ','ঘ','ঙ','চ'],CT=null,CI=null,R=null,WR_K='tp:wr',LI_K='tp:li';
+var K=['ক','খ','গ','ঘ','ঙ','চ'],CT=null,CI=null,R=null,OLD=0,WR_K='tp:wr',LI_K='tp:li';
 function sget(k){try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){return null}}
 function sput(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function curSrc(T){var c=store(SRC_K)||'all';if((c==='b'&&!T.b)||(c==='x'&&!T.x))c='all';return c}
@@ -218,10 +219,12 @@ function openRound(){
   var r=LT.round(CT,curSrc(CT));
   if(!r){go('');return}
   view('run');$('rnNm').textContent=CT.name;$('rnBody').hidden=true;
+  $('rnOld').hidden=!OLD;if(OLD)$('rnOld').textContent='এই পুরোনো সেটটা এখন “'+CT.name+'” টপিকের অংশ। সেখান থেকেই প্রশ্ন খুলছে।';
   R={mode:'r',qs:[],k:r.res.length,res:r.res.slice(),size:r.size};var me=R;
   LT.load(CT,LT.roundSegs(CT,r),get).then(function(qs){if(R!==me)return;R.qs=qs;draw()},function(){if(R===me)fail()});
 }
 function openWrong(){
+  OLD=0;$('rnOld').hidden=true;
   var B=LT.store.get('subj:w',{}),S=sget(WR_K);
   if(!S||S.t!==CT.id||S.res.length>=S.ids.length){
     var L=LT.wrongs(CT.id);
@@ -256,7 +259,7 @@ function openFin(){
 function route(){
   if(!CT)return;var h=location.hash;if(!(h==='#fin'&&R&&R.done))R=null;
   if(h==='#round')openRound();else if(h==='#wrong')openWrong();else if(h==='#fin')openFin();
-  else{R=null;view('pg');render(CT,CI)}
+  else{R=null;OLD=0;view('pg');render(CT,CI)}
 }
 $('rnStop').onclick=function(){go('')};$('fnB').onclick=function(){go('')};
 
@@ -267,6 +270,12 @@ function start(){
     var T=I.t.filter(function(t){return t.id===TID})[0];
     if(!T){miss(false);return}
     CT=T;CI=I;
+    /* খ-৯: পুরোনো সেটের লিংক (/subject/q/?t=<বিষয়>-all&s=<সেট>) এখানে আসে ?from=<সেট>#round হয়ে; সেই সেটের প্রথম প্রশ্ন থেকে, ওপরে T-22 */
+    var FR=new URLSearchParams(location.search).get('from');
+    if(FR&&/^[a-z0-9-]{1,20}$/.test(FR)){
+      var fs=curSrc(T);if(!LT.seek(T,fs,FR)&&fs!=='all'){fs='all';store(SRC_K,'all');LT.seek(T,'all',FR)}
+      if((LT.state().t[T.id]||{c:{}}).c[fs]){OLD=1;try{history.replaceState(null,'',location.pathname+'?t='+encodeURIComponent(T.id)+'#round')}catch(e){}}
+    }
     render(T,I);around(T,I,null);
     window.addEventListener('hashchange',route);
     if(location.hash)route();

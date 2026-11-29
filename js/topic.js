@@ -151,6 +151,16 @@
     return t.r;
   }
   /* চলতি রাউন্ডের জায়গাগুলো (রাউন্ডের শুরু থেকে size পর্যন্ত) */
+  /* পুরোনো '-all' সেটের লিংক (খ-৯): টপিকের ওই সেটের প্রথম প্রশ্নে কার্সর বসানো, চলতি রাউন্ড বাদ।
+     সেট এই উৎসের ক্রমে না থাকলে null (পাতা তখন উৎস 'all' দিয়ে ডাকে)। অগ্রগতি (ds, ok, no) মোছে না। */
+  function seek(topic, src, set) {
+    src = src || 'all';
+    if (!order(topic, src).some(function (s) { return s[0] === set; })) return null;
+    var P = state(), t = tstate(P, topic.id);
+    t.c[src] = [set, 0]; delete t.r;
+    store.put(V2, P);
+    return t.c[src];
+  }
   function roundSegs(topic, r, P) {
     P = P || state();
     var t = tstate(P, topic.id), save = t.c[r.src];
@@ -200,7 +210,7 @@
   }
 
   var LT = { ROUND: ROUND, KEY: V2, subjectOf: subjectOf, order: order, state: state, migrate: migrate, migrateAll: migrateAll,
-    resolveAll: resolveAll, progress: progress, plan: plan, load: load, round: round, roundSegs: roundSegs, answer: answer,
+    resolveAll: resolveAll, progress: progress, plan: plan, load: load, round: round, seek: seek, roundSegs: roundSegs, answer: answer,
     markWrong: markWrong, wrongs: wrongs, today: today, store: store, _mem: mem };
   if (typeof module === 'object' && module.exports) module.exports = LT; else root.LT = LT;
   /* লগইন থাকলে ফোন আর সার্ভার মেলাতে js/sync.js একবার আনা (খ-৫খ); লগইন না থাকলে কিছুই নয় */
