@@ -48,27 +48,87 @@ def month_jobs(ym: str, root: Path) -> dict:
     return {"count": n, "posts": posts}
 
 
-def build(ym: str, news_dir: Path | None = None, root: Path | None = None, published: str | None = None) -> dict | None:
+LIMIT = {"masik": None, "troimasik": 25, "batsorik": 30}   # বিষয়প্রতি খবর (চমক-মান ধরে); মাসিকে সব
+
+
+def period_months(kind: str, key: str) -> list[str]:
+    """masik 2026-11 → [2026-11]; troimasik 2026-q3 → [07,08,09]; batsorik 2026 → ১২ মাস।"""
+    if kind == "masik":
+        return [key]
+    if kind == "troimasik":
+        y, q = key.split("-q")
+        return [f"{y}-{m:02d}" for m in range(3 * int(q) - 2, 3 * int(q) + 1)]
+    return [f"{key}-{m:02d}" for m in range(1, 13)]
+
+
+def build_period(kind: str, key: str, news_dir: Path | None = None, root: Path | None = None,
+                 published: str | None = None) -> dict | None:
     nd = news_dir or NEWS_DIR
     rt = root or nd.parent
-    items = month_items(ym, nd)
+    months = period_months(kind, key)
+    items = [x for ym in months for x in month_items(ym, nd)]
     if not items:
         return None
+    lim = LIMIT[kind]
     rank = lambda x: (-int(x.get("score") or 0), x["date"], x.get("id", ""))
     subjects = []
-    for key, name, bank in SUBJECTS:
-        got = sorted((x for x in items if subject_of(x) == key), key=rank) if key != "bangla_english" else []
-        subjects.append({"key": key, "name": name, "bank": [f"/subject/{b}/" for b in bank],
+    for skey, name, bank in SUBJECTS:
+        got = sorted((x for x in items if subject_of(x) == skey), key=rank) if skey != "bangla_english" else []
+        subjects.append({"key": skey, "name": name, "bank": [f"/subject/{b}/" for b in bank], "total": len(got),
                          "news": [{"id": x["id"], "date": x["date"], "title": x["title"],
                                    "href": _day_href(x["date"], x["id"]), "exam_point": x.get("exam_point", "")}
-                                  for x in got]})
+                                  for x in got[:lim]]})
     special = [{"id": x["id"], "date": x["date"], "title": x["title"], "href": _day_href(x["date"], x["id"]),
                 "exam_point": x.get("exam_point", "")}
-               for x in sorted((x for x in items if x.get("category") in SPECIAL_CATS), key=rank)][:8]
+               for x in sorted((x for x in items if x.get("category") in SPECIAL_CATS), key=rank)][:8 if kind == "masik" else 12]
     days = sorted({x["date"] for x in items})
-    return {"v": 1, "month": ym, "published": published, "days": len(days), "first": days[0], "last": days[-1],
-            "news_total": len(items), "subjects": subjects, "special": special,
-            "jobs": month_jobs(ym, rt), "quiz": [], "pdf": None}
+    jobs = [month_jobs(ym, rt) for ym in months]
+    out = {"v": 1, "month": key, "published": published, "days": len(days), "first": days[0], "last": days[-1],
+           "news_total": len(items), "subjects": subjects, "special": special,
+           "jobs": {"count": sum(j["count"] for j in jobs), "posts": sum(j["posts"] for j in jobs)}, "quiz": [], "pdf": None}
+    if kind != "masik":
+        out = {"kind": kind, **out}
+    else:
+        for s in out["subjects"]:
+            s.pop("total")
+    return out
+
+
+def build(ym: str, news_dir: Path | None = None, root: Path | None = None, published: str | None = None) -> dict | None:
+    return build_period("masik", ym, news_dir, root, published)
+
+
+def _write(nd: Path, kind: str, key: str, today: dt.date, root: Path | None) -> list[str]:
+    path = nd / kind / f"{key}.json"
+    old = read_json(path) if path.exists() else None
+    data = build_period(kind, key, nd, root, published=(old or {}).get("published") or today.isoformat())
+    if not data:
+        return []
+    data["pdf"] = (old or {}).get("pdf")            # PDF-এর ঘর masik_pdf.py বসায়; এখানে রেখে দেওয়া
+    text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return []
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return [f"news/{kind}/{key}.json"]
+
+
+def ensure_all(today: dt.date, news_dir: Path | None = None, root: Path | None = None) -> list[str]:
+    """দ-৪২: শেষ হওয়া সব মাস, ত্রৈমাসিক (তিন মাসই শেষ) আর বছরের সংখ্যা। ফল: বদলানো ফাইল।"""
+    nd = news_dir or NEWS_DIR
+    cur = today.strftime("%Y-%m")
+    have = sorted({f.stem[:7] for f in (nd / "day").glob("????-??-??.json")})
+    done = [m for m in have if m < cur]
+    out = []
+    for m in done:
+        out += _write(nd, "masik", m, today, root)
+    for q in sorted({f"{m[:4]}-q{(int(m[5:]) - 1) // 3 + 1}" for m in done}):
+        if max(period_months("troimasik", q)) < cur:
+            out += _write(nd, "troimasik", q, today, root)
+    for y in sorted({m[:4] for m in done}):
+        if f"{y}-12" < cur:
+            out += _write(nd, "batsorik", y, today, root)
+    return out
 
 
 def prev_month(today: dt.date) -> str:
@@ -78,20 +138,7 @@ def prev_month(today: dt.date) -> str:
 
 def ensure(today: dt.date, news_dir: Path | None = None, root: Path | None = None) -> list[str]:
     """আগের মাসের ফাইল বানায় বা হালনাগাদ করে। ফল: বদলানো ফাইল (রিপো-মূল থেকে)।"""
-    nd = news_dir or NEWS_DIR
-    ym = prev_month(today)
-    path = nd / "masik" / f"{ym}.json"
-    old = read_json(path) if path.exists() else None
-    data = build(ym, nd, root, published=(old or {}).get("published") or today.isoformat())
-    if not data:
-        return []
-    data["pdf"] = (old or {}).get("pdf")            # PDF-এর ঘর masik_pdf.py বসায়; এখানে রেখে দেওয়া
-    text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
-    if path.exists() and path.read_text(encoding="utf-8") == text:
-        return []
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return [f"news/masik/{ym}.json"]
+    return _write(news_dir or NEWS_DIR, "masik", prev_month(today), today, root)
 
 
 if __name__ == "__main__":

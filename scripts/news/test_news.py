@@ -635,6 +635,22 @@ class MasikTest(unittest.TestCase):
             build_pages.build_all(nd, root)
             page = (nd / "masik" / "2026-11" / "index.html").read_text(encoding="utf-8")
             self.assertIn('href="/news/masik/2026-11.pdf" download', page)
+            # দ-৪২: সব শেষ হওয়া মাস, শেষ হওয়া ত্রৈমাসিক/বছর; চলতি মাস-ত্রৈমাসিক নয়; তাকের পাতা
+            ch = masik.ensure_all(dt.date(2027, 1, 2), nd, root)
+            self.assertEqual(ch, ["news/masik/2026-10.json", "news/troimasik/2026-q4.json", "news/batsorik/2026.json"])
+            self.assertEqual(masik.ensure_all(dt.date(2027, 1, 3), nd, root), [])
+            self.assertEqual(json.loads((nd / "masik" / "2026-11.json").read_text(encoding="utf-8"))["pdf"]["path"], "/news/masik/2026-11.pdf")
+            self.assertEqual(masik.ensure_all(dt.date(2026, 12, 2), nd, root), [])     # ডিসেম্বরে q4 অসম্পূর্ণ
+            q = json.loads((nd / "troimasik" / "2026-q4.json").read_text(encoding="utf-8"))
+            self.assertEqual((q["kind"], q["news_total"], q["subjects"][0]["total"]), ("troimasik", 4, 1))
+            self.assertEqual(masik.period_months("troimasik", "2026-q3"), ["2026-07", "2026-08", "2026-09"])
+            changed = build_pages.build_all(nd, root)
+            self.assertIn("news/troimasik/2026-q4/index.html", changed)
+            self.assertIn("news/batsorik/2026/index.html", changed)
+            tak = (nd / "tak" / "index.html").read_text(encoding="utf-8")
+            for u in ("/news/troimasik/2026-q4/", "/news/batsorik/2026/", "/news/masik/2026-10/"):
+                self.assertIn(u, tak)
+            self.assertIn("অক্টোবর-ডিসেম্বর ২০২৬", (nd / "troimasik" / "2026-q4" / "index.html").read_text(encoding="utf-8"))
 
 
 class SubjectTagTest(unittest.TestCase):

@@ -330,8 +330,8 @@ def publish(ds: str, ship: bool = True) -> str:
         build.rebuild_all()                           # পুরোনো দিন বদলালেও সূচি আর মাস ঠিক থাকে
         try:                                          # মাসিক লিয়ানা: আগের মাসের সংখ্যা (দ-৪১); ভাঙলে দিনের খবর আটকায় না
             import masik  # noqa: E402
-            for f in masik.ensure(dt.datetime.now(DHAKA).date()):
-                log(f"মাসিক লিয়ানা: {f}")
+            for f in masik.ensure_all(dt.datetime.now(DHAKA).date()):   # সব শেষ হওয়া মাস + ত্রৈমাসিক + বাৎসরিক (দ-৪২)
+                log(f"মাসিক/ত্রৈমাসিক/বাৎসরিক লিয়ানা: {f}")
             import masik_pdf  # noqa: E402  (দ-৪১খ: Chrome দিয়ে PDF; JSON না বদলালে আবার নয়)
             for f in masik_pdf.ensure(masik.prev_month(dt.datetime.now(DHAKA).date())):
                 log(f"মাসিক লিয়ানার PDF: {f}")

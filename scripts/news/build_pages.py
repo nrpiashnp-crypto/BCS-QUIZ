@@ -295,27 +295,44 @@ def month_page(month: dict, months: list[str]) -> str:
     return "".join(h)
 
 
-def masik_path(ym: str) -> str:
-    return f"/news/masik/{ym}/"
+def masik_path(ym: str, kind: str = "masik") -> str:
+    return f"/news/{kind}/{ym}/"
+
+
+KIND_NAME = {"masik": "মাসিক লিয়ানা", "troimasik": "ত্রৈমাসিক লিয়ানা", "batsorik": "বাৎসরিক লিয়ানা"}
+PERIODS: dict[str, list[str]] = {"troimasik": [], "batsorik": []}   # build_all ভরে (দ-৪২; নতুন আগে)
+
+
+def plabel(key: str, kind: str = "masik") -> str:
+    if kind == "troimasik":
+        y, q = key.split("-q")
+        a = 3 * int(q) - 3
+        return f"{MONTHS[a]}-{MONTHS[a + 2]} {bn(int(y))}"
+    if kind == "batsorik":
+        return f"{bn(int(key))} সাল"
+    return mlabel(key)
 
 
 QUIZ_NAME = {"bangladesh": "বাংলাদেশ বিষয়াবলি", "samprotik": "সাম্প্রতিক", "international": "আন্তর্জাতিক",
              "science": "বিজ্ঞান", "ict": "আইসিটি", "economics": "অর্থনীতি", "bangla": "বাংলা", "english": "ইংরেজি"}
 
 
-def masik_page(data: dict, months: list[str]) -> str:
+def masik_page(data: dict, months: list[str], kind: str = "masik") -> str:
     """মাসিক লিয়ানা (দ-৪১): মাথায় নেভি বাক্স, গোনা, তারপর বিষয় ধরে ভাঁজ করা তালিকা (স্ক্রল করে চলা লেখা নয়)।
     প্রতিটা সংবাদের পূর্ণ লেখা দিনের পাতায়; এখানে শিরোনাম + "পরীক্ষার জন্য গুরুত্বপূর্ণ" এক লাইন।"""
     ym = data["month"]
-    name = mlabel(ym)
+    name = plabel(ym, kind)
+    kn = KIND_NAME[kind]
     subs = [s for s in data.get("subjects", []) if s.get("news") or s["key"] == "bangla_english"]
-    h = [head(f"মাসিক লিয়ানা: {name} · দৈনিক লিয়ানা",
-              f"{name}-এর সব গুরুত্বপূর্ণ সংবাদ বিষয় ধরে, চাকরির পরীক্ষার জন্য: {bn(data.get('news_total', 0))}টি সংবাদ।",
-              masik_path(ym), MASIK_CSS),
-         crumb(("/news/", "দৈনিক লিয়ানা"), ("/news/masik/", "মাসিক লিয়ানা"), (None, name)),
-         f'<div class="mz"><small>মাসিক লিয়ানা</small><b>{esc(name)}</b>'
-         f'<p>মাসের সব গুরুত্বপূর্ণ সংবাদ, বিষয় ধরে। {bn(dt.date.fromisoformat(data["first"]).day)}-'
-         f'{bn(dt.date.fromisoformat(data["last"]).day)} {MONTHS[int(ym[5:]) - 1]}, {bn(data.get("days", 0))} দিনের খবর।</p></div>\n']
+    sub = (f'মাসের সব গুরুত্বপূর্ণ সংবাদ, বিষয় ধরে। {bn(dt.date.fromisoformat(data["first"]).day)}-'
+           f'{bn(dt.date.fromisoformat(data["last"]).day)} {MONTHS[int(ym[5:]) - 1]}, {bn(data.get("days", 0))} দিনের খবর।'
+           if kind == "masik" else
+           f'{bn(data.get("days", 0))} দিনের খবর থেকে বিষয় ধরে সবচেয়ে গুরুত্বপূর্ণগুলো।')
+    h = [head(f"{kn}: {name} · দৈনিক লিয়ানা",
+              f"{name}-এর গুরুত্বপূর্ণ সংবাদ বিষয় ধরে, চাকরির পরীক্ষার জন্য: {bn(data.get('news_total', 0))}টি সংবাদ থেকে।",
+              masik_path(ym, kind), MASIK_CSS),
+         crumb(("/news/", "দৈনিক লিয়ানা"), ("/news/masik/", kn) if kind == "masik" else ("/news/tak/", "সংখ্যার তাক"), (None, name)),
+         f'<div class="mz"><small>{kn}</small><b>{esc(name)}</b><p>{sub}</p></div>\n']
     jobs = data.get("jobs") or {}
     h.append('<div class="mk">'
              f'<div><b>{bn(data.get("news_total", 0))}</b>গুরুত্বপূর্ণ সংবাদ</div>'
@@ -333,12 +350,14 @@ def masik_page(data: dict, months: list[str]) -> str:
         rows = "".join(f'<li><small>{esc(dlabel(x["date"]))}</small><a href="{esc(x["href"])}">{esc(x["title"])}</a>'
                        + (f'<p>{esc(x["exam_point"])}</p>' if x.get("exam_point") else "") + "</li>\n" for x in s["news"])
         quiz = "".join(f'<a href="{esc(b)}">{esc(QUIZ_NAME.get(b.strip("/").split("/")[-1], "কুইজ"))}: প্রশ্ন দিন →</a>' for b in s.get("bank", []))
-        h.append(f'<details id="{esc(s["key"])}"><summary><b>{esc(s["name"])}</b><span>{bn(len(s["news"]))}টি সংবাদ</span></summary>\n'
+        cnt = (f'{bn(len(s["news"]))}টি সংবাদ' if len(s["news"]) >= s.get("total", 0)
+               else f'সেরা {bn(len(s["news"]))}টি ({bn(s["total"])}টির মধ্যে)')
+        h.append(f'<details id="{esc(s["key"])}"><summary><b>{esc(s["name"])}</b><span>{cnt}</span></summary>\n'
                  f'<ol>\n{rows}</ol>\n<div class="qz">{quiz}</div></details>\n')
     if data.get("special"):
         rows = "".join(f'<li><small>{esc(dlabel(x["date"]))}</small><a href="{esc(x["href"])}">{esc(x["title"])}</a>'
                        + (f'<p>{esc(x["exam_point"])}</p>' if x.get("exam_point") else "") + "</li>\n" for x in data["special"])
-        h.append(f'<details id="special"><summary><b>মাসের বিশেষ তথ্য: সূচক ও পুরস্কার</b><span>{bn(len(data["special"]))}টি</span></summary>\n<ol>\n{rows}</ol></details>\n')
+        h.append(f'<details id="special"><summary><b>{"মাসের " if kind == "masik" else ""}বিশেষ তথ্য: সূচক ও পুরস্কার</b><span>{bn(len(data["special"]))}টি</span></summary>\n<ol>\n{rows}</ol></details>\n')
     be = next((s for s in data.get("subjects", []) if s["key"] == "bangla_english"), None)
     if be:
         quiz = "".join(f'<a href="{esc(b)}">{esc(QUIZ_NAME.get(b.strip("/").split("/")[-1], "কুইজ"))}: প্রশ্ন দিন →</a>' for b in be.get("bank", []))
@@ -346,9 +365,30 @@ def masik_page(data: dict, months: list[str]) -> str:
     h.append("</div>\n")
     older = [m for m in months if m < ym][:1]
     newer = [m for m in reversed(months) if m > ym][:1]
-    h.append('<div class="pn">' + (f'<a href="{masik_path(older[0])}">← {esc(mlabel(older[0]))}</a>' if older else "<span></span>")
-             + (f'<a class="r" href="{masik_path(newer[0])}">{esc(mlabel(newer[0]))} →</a>' if newer else "") + "</div>\n")
-    h.append(f'<p class="mo"><a href="{month_path(ym)}">{esc(name)}-এর দিন ধরে সব সংবাদ →</a></p>\n')
+    h.append('<div class="pn">' + (f'<a href="{masik_path(older[0], kind)}">← {esc(plabel(older[0], kind))}</a>' if older else "<span></span>")
+             + (f'<a class="r" href="{masik_path(newer[0], kind)}">{esc(plabel(newer[0], kind))} →</a>' if newer else "") + "</div>\n")
+    if kind == "masik":
+        h.append(f'<p class="mo"><a href="{month_path(ym)}">{esc(name)}-এর দিন ধরে সব সংবাদ →</a></p>\n')
+    else:
+        h.append('<p class="mo"><a href="/news/tak/">সংখ্যার তাকে সব সংখ্যা →</a></p>\n')
+    h.append(foot())
+    return "".join(h)
+
+
+def tak_page(masik: dict) -> str:
+    """সংখ্যার তাক (দ-৪২): দৈনিক (শেষ ৭টা), মাসিক, ত্রৈমাসিক, বাৎসরিক — শুধু যা আছে, "আসছে" বাক্স নয়।"""
+    h = [head("সংখ্যার তাক · দৈনিক লিয়ানা", "দৈনিক, মাসিক, ত্রৈমাসিক আর বাৎসরিক লিয়ানার সব সংখ্যা, চাকরির পরীক্ষার জন্য।", "/news/tak/"),
+         crumb(("/news/", "দৈনিক লিয়ানা"), (None, "সংখ্যার তাক")),
+         "<h1>সংখ্যার তাক</h1>\n<p class=\"sub\">দৈনিক লিয়ানার সব সংখ্যা এক জায়গায়</p>\n"]
+    shelves = [("দৈনিক লিয়ানা", [(issue_path(d), f"{_short(d)} সকালের সংখ্যা", "") for d in ISSUES[:7]]),
+               ("বাৎসরিক লিয়ানা", [(masik_path(k, "batsorik"), plabel(k, "batsorik"), "বছরের সেরা সংবাদ") for k in PERIODS["batsorik"]]),
+               ("ত্রৈমাসিক লিয়ানা", [(masik_path(k, "troimasik"), plabel(k, "troimasik"), "তিন মাসের সেরা সংবাদ") for k in PERIODS["troimasik"]]),
+               ("মাসিক লিয়ানা", [(masik_path(m), mlabel(m), f'{bn(masik[m].get("news_total", 0))}টি সংবাদ') for m in MASIK])]
+    for title, rows in shelves:
+        if rows:
+            h.append(f'<h2 class="sh">{title}</h2>\n<ul class="days">\n')
+            h.extend(f'<li><a href="{u}"><b>{esc(t)}</b></a><span>{esc(x)}</span></li>\n' for u, t, x in rows)
+            h.append("</ul>\n")
     h.append(foot())
     return "".join(h)
 
@@ -469,7 +509,8 @@ def issue_body(data: dict) -> str:
     older = [d for d in ISSUES if d < date][:1]
     shelf = ([f'<a href="{issue_path(older[0])}">আগের সংখ্যা ({_short(older[0])})</a>'] if older else []) \
         + [f'<a href="{day_path(nd)}">{_short(nd)}-এর পূর্ণ পাতা</a>'] \
-        + (['<a href="/news/masik/">মাসিক লিয়ানা</a>'] if MASIK else [])
+        + (['<a href="/news/masik/">মাসিক লিয়ানা</a>'] if MASIK else []) \
+        + (['<a href="/news/tak/">সংখ্যার তাক</a>'] if MASIK or ISSUES else [])
     R.append(f'<section class="tk"><h2>সংখ্যার তাক</h2><div>{"".join(shelf)}</div></section>\n')
     return (f'<header class="dz"><h1>দৈনিক লিয়ানা</h1><small>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ</small>'
             f'<p><b>{_short(nd)}-এর খবর</b> · {_short(date)} সকালের সংখ্যা</p></header>\n'
@@ -665,6 +706,11 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         put(f"masik/{m}/index.html", masik_page(data, sorted(masik, reverse=True)))
     if masik:
         put("masik/index.html", masik_index(masik))
+    for kind in PERIODS:                                       # ত্রৈমাসিক আর বাৎসরিক (দ-৪২), একই ছাঁচ
+        got = {p.stem: read_json(p) for p in sorted((nd / kind).glob("*.json"))}
+        PERIODS[kind][:] = sorted(got, reverse=True)
+        for k, data in got.items():
+            put(f"{kind}/{k}/index.html", masik_page(data, PERIODS[kind], kind))
     import ics                                                 # আবেদনের শেষ তারিখের ক্যালেন্ডার (দ-৩২ক)
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=6))).date().isoformat()
     rows = ics.deadlines(root, today) if (root / "circular" / "data").is_dir() else []
@@ -680,6 +726,8 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         for sub in cur_i.get("subjects", []):
             if sub.get("news") or sub["key"] == "bangla_english" or sub.get("questions"):
                 put(f"bishoy/{sub['key']}/index.html", bishoy_page(cur_i, sub, days, root))
+    if MASIK or ISSUES:
+        put("tak/index.html", tak_page(masik))
     latest = days.get(index.get("latest") or dates[0]) or days[next(iter(days))]
     cur = issues.get(ISSUES[0]) if ISSUES else None
     if cur and cur.get("news_date") == latest["date"]:      # সর্বশেষ দিনের সংখ্যা আছে → /news/ = দৈনিক লিয়ানা
