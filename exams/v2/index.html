@@ -2,67 +2,13 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<meta name="theme-color" content="#13294b">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>বিগত বছরের প্রশ্ন · লিয়ানা বুকস</title>
-<meta name="description" content="পুরো পরীক্ষা ধরে পড়ুন, অথবা সময় ধরে পরীক্ষা দিন। বিসিএস, ব্যাংক, প্রাথমিক শিক্ষক আর অন্য সরকারি চাকরির বিগত প্রশ্ন।">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>লিয়ানা বুকস</title>
 <meta name="robots" content="noindex">
-<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
-<meta property="og:image" content="https://lyannabooks.com/img/og.png">
-<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
-<script>/* ফন্ট: কম দামি ফোন/ধীর নেটে হালকা রূপ (tools/font_mode.py) */!function(){var n=navigator,c=n.connection||{},l=c.saveData||/2g/.test(c.effectiveType)||c.downlink<1||n.deviceMemory<=2;try{var q=location.search.match(/[?&]font=(lite|full|auto)/);if(q)localStorage.lyFont=q[1]=='auto'?'':q[1];if(localStorage.lyFont)l=localStorage.lyFont=='lite'}catch(e){}if(l)document.documentElement.classList.add('ly-lite');document.write(l?'<link rel="stylesheet" href="/fonts/lite.css">':'<link rel="preload" href="/fonts/AnekBangla-bengali.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">')}()</script><noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
-<link rel="stylesheet" href="/css/topic.css">
-<link rel="manifest" href="/manifest.webmanifest">
-<!-- বিগত বছরের প্রশ্নের নতুন পাতা (কাজ খ-৩, নকশা FinalPast)। ঠিকানা /exams/v2/ (দল: ?g=bcs|bank|primary|other)। পুরোনো /exams/ অপরিবর্তিত; খ-১১-এ মূল ঠিকানায় যাবে।
-     লেখা copy-final.md: X-01…X-10, R-06। তালিকা শুধু পড়া: bcs/data/catalog.json, jobs/data/catalog.json (দলের সংখ্যা সেখান থেকে গোনা)।
-     দল: বিসিএস = bcs catalog; ব্যাংক = jobs cat gb+pb; প্রাথমিক শিক্ষক = teacher/dpe; অন্য সরকারি চাকরি = gov, psc, bar, teacher/ntrca।
-     "উত্তরসহ পড়ুন" → /bcs/<নং>/ বা /jobs/<id>/ (seo_build.py-র পাতা; jobs-এ ১০টির কম প্রশ্ন হলে পাতা নেই, তখন /jobs/#/x/<id>); "পরীক্ষা দিন" → /bcs/#/x/<id> বা /jobs/#/x/<id>।
-     "শেষ" = ওই পরীক্ষার পাতার নিজের ইতিহাস (localStorage 'bcs-<id>' / 'job-<id>') খালি নয়। আংশিক = jobs-এ full নয়। -->
-<script src="/js/past.js" defer></script>
-<link rel="stylesheet" href="/css/shell.css?v=1"><script src="/js/shell.js" defer></script>
-<link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
-<style>
-.px-g{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#13294b;border:1px solid #13294b;border-radius:3px;overflow:hidden}
-.px-g button{min-height:58px;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.35;background:#fffdf8;color:#13294b;padding:4px 6px}
-.px-g button[aria-pressed="true"]{background:#13294b;color:#fff}
-.px-g b{font-size:15px}.px-g small{font-size:13px;min-height:18px}
-.px-g button:focus-visible{outline:3px solid #c8326a;outline-offset:-3px}
-.px-nt{margin:12px 0 0;padding:10px 12px;border-left:4px solid #e0b45c;background:#fffdf8;font-size:14.5px;line-height:1.65;color:#1d1f21}
-.px-nt a{font-weight:700;display:inline-flex;align-items:center;min-height:44px}
-.px-ls{list-style:none;margin:14px 0 0;padding:0;border-top:2px solid #13294b}
-.px-ls li{border-bottom:1px solid #d9d2c3;padding:10px 0 8px}
-.px-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.px-hd b{font-size:16px;color:#13294b;line-height:1.45}
-.px-dn{flex:none;font-size:13px;font-weight:700;color:#8a6116}
-.px-mt{font-size:13.5px;color:#5b5f66;line-height:1.55}
-.px-bt{margin-top:6px;display:flex;gap:8px}
-.px-bt a{flex:1;min-height:44px;border:1px solid #13294b;border-radius:3px;background:#fffdf8;text-decoration:none;display:flex;align-items:center;justify-content:center;font-size:14.5px;font-weight:700;color:#13294b}
-.px-bt a+a{background:#13294b;color:#fff}
-.px-bt a+a:hover{color:#fff;background:#1d3a66}
-.px-more{margin-top:12px;width:100%;min-height:48px;border:1px solid #13294b;border-radius:3px;background:#fffdf8;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#13294b;cursor:pointer}
-.px-none{margin:14px 0 0;font-size:14.5px;color:#5b5f66;line-height:1.6}
-</style>
+<link rel="canonical" href="https://lyannabooks.com/exams/">
+<!-- খ-১১ (২৯/১১/২০২৬): এই পাতা এখন মূল ঠিকানায় (/exams/)। পুরোনো লিংক যেন না ভাঙে, তাই এখানে শুধু পাঠানো। -->
+<script>location.replace('/exams/'+location.search+location.hash)</script>
+<meta http-equiv="refresh" content="0;url=/exams/">
 </head>
-<body class="tp px">
-<nav data-crumb hidden></nav>
-<main class="tp-w">
-<h1 style="margin-top:14px">বিগত বছরের প্রশ্ন</h1>
-<p class="tp-sub">পুরো পরীক্ষা ধরে পড়ুন, অথবা সময় ধরে পরীক্ষা দিন। অনেকে একে জব সলিউশন বা প্রশ্নব্যাংক বলেন।</p>
-<div class="px-g" id="grp" role="group" aria-label="কোন পরীক্ষা">
-<button type="button" data-g="bcs" aria-pressed="true"><b>বিসিএস</b><small></small></button>
-<button type="button" data-g="bank" aria-pressed="false"><b>ব্যাংক</b><small></small></button>
-<button type="button" data-g="primary" aria-pressed="false"><b>প্রাথমিক শিক্ষক</b><small></small></button>
-<button type="button" data-g="other" aria-pressed="false"><b>অন্য সরকারি চাকরি</b><small></small></button>
-</div>
-<form class="sj-q" id="fm" role="search" onsubmit="return false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5b5f66" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q" type="search" aria-label="পরীক্ষা খুঁজুন" placeholder="পরীক্ষা খুঁজুন, যেমন ‘৪৫তম’" autocomplete="off"></form>
-<p class="px-nt" id="nt">বিসিএসের রুটিন আছে। রোজ কী পড়বেন, সেটা ঠিক করে নিতে চাইলে <a href="/plan/bcsf/">রুটিন দেখুন</a></p>
-<section aria-label="পরীক্ষার তালিকা">
-<ul class="px-ls" id="ls"></ul>
-<p class="px-none" id="none" role="status" hidden>এই নামে কোনো পরীক্ষা পাইনি। বানানটা একবার দেখে নিন, অথবা অন্য দল বেছে নিন।</p>
-<button type="button" class="px-more" id="more" hidden></button>
-</section>
-<noscript><p class="px-none">তালিকা দেখতে জাভাস্ক্রিপ্ট লাগে। <a href="/bcs/">বিসিএস</a> · <a href="/jobs/">চাকরির প্রশ্নব্যাংক</a></p></noscript>
-</main>
-</body>
+<body><p><a href="/exams/">লিয়ানা বুকস</a></p></body>
 </html>

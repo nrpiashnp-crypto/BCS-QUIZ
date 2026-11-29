@@ -1,4 +1,4 @@
-/* বিগত বছরের প্রশ্ন (/exams/v2/, কাজ খ-৩, নকশা FinalPast)।
+/* বিগত বছরের প্রশ্ন (/exams/, খ-১১-এর আগে /exams/v2/; কাজ খ-৩, নকশা FinalPast)।
    তালিকা শুধু পড়া: /bcs/data/catalog.json আর /jobs/data/catalog.json। দলের সংখ্যা সেখান থেকে গোনা, হাতে লেখা নয়।
    দল (?g=): bcs; bank = gb+pb; primary = teacher/dpe; other = gov, psc, bar, teacher/ntrca। */
 (function(){

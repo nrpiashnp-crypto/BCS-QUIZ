@@ -14,11 +14,11 @@ var P=location.pathname;
 var G=[
  ['রুটিন','প্রতিদিনের পড়া ঠিক করে দেওয়া',[['বিসিএস প্রিলি (৫০, ১০০ বা ১৫০ দিন)','/plan/bcsf/'],['পেট্রোবাংলা','/petrobangla/',1],['সাব-রেজিস্ট্রার','/running/sub-registrar/',1],['প্রস্তুতি যাচাই: আমি কোথায় আছি?','/plan/']]],
  ['বিষয়ভিত্তিক প্রস্তুতি','বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন',[['সব বিষয় (১৩টি)','/subject/'],['ভুলের খাতা','/account/mistakes/'],['চাকরির বিজ্ঞান','/job-science/'],['আইটি প্রস্তুতি','/it/']]],
- ['বিগত বছরের প্রশ্ন ও পরীক্ষা','পুরো প্রশ্নপত্র, জব সলিউশন',[['বিসিএস (১০ম–৫০তম)','/bcs/'],['ব্যাংক','/jobs/#bank'],['প্রাথমিক শিক্ষক','/jobs/#teacher'],['অন্য সরকারি চাকরি','/jobs/#gov'],['আজকের প্রশ্ন','/today/'],['দলের পরীক্ষা','/group/'],['মুখোমুখি','/challenge/'],['চাকরির গেম','/game/']]],
+ ['বিগত বছরের প্রশ্ন ও পরীক্ষা','পুরো প্রশ্নপত্র, জব সলিউশন',[['বিসিএস (১০ম–৫০তম)','/bcs/'],['ব্যাংক','/exams/?g=bank'],['প্রাথমিক শিক্ষক','/exams/?g=primary'],['অন্য সরকারি চাকরি','/exams/?g=other'],['আজকের প্রশ্ন','/today/'],['দলের পরীক্ষা','/group/'],['মুখোমুখি','/challenge/'],['চাকরির গেম','/game/']]],
  ['খবর ও নিয়োগ','দিনের খবর আর চলমান নিয়োগ',[['আজকের গুরুত্বপূর্ণ সংবাদ','/news/'],['নিয়োগ বিজ্ঞপ্তি','/circular/'],['আমার চাকরি','/myjobs/']]],
- ['লিয়ানা বই ও লেখক','বই, ফ্রি অধ্যায়, লেখককে প্রশ্ন',[['লিয়ানা বিজ্ঞান','/book/'],['লিয়ানা আন্তর্জাতিক বিষয়াবলি','/sample/international/'],['ফ্রি অধ্যায়','/sample/sound/'],['লেখক পরিচিতি','/#author'],['লেখককে প্রশ্ন করুন','/#author']]]
+ ['লিয়ানা বই ও লেখক','বই, ফ্রি অধ্যায়, লেখককে প্রশ্ন',[['লিয়ানা বিজ্ঞান','/book/'],['লিয়ানা আন্তর্জাতিক বিষয়াবলি','/sample/international/'],['ফ্রি অধ্যায়','/sample/sound/'],['লেখক পরিচিতি','/home-old/#author'],['লেখককে প্রশ্ন করুন','/home-old/#author']]]
 ];
-var FOOT=[['সাধারণ জিজ্ঞাসা','/#faq'],['যোগাযোগ','/#contact'],['অ্যাপ বসান','/app/'],['গোপনীয়তা','/privacy/']];
+var FOOT=[['সাধারণ জিজ্ঞাসা','/home-old/#faq'],['যোগাযোগ','/home-old/#contact'],['অ্যাপ বসান','/app/'],['গোপনীয়তা','/privacy/']];
 /* পথের চিহ্নের দরজা: ঠিকানার শুরু → [দরজা, দরজার ঠিকানা] */
 var SCI='sound light heat electricity magnet matter acid air water earth food plants biology genetics human-body disease measure metals modern polymer make science'.split(' ');
 var DOOR=[
@@ -90,7 +90,7 @@ d.addEventListener('keydown',function(e){if(ov.hidden)return;
 
 /* নিচের পটি */
 var t=d.createElement('nav');t.className='lys-t';t.setAttribute('aria-label','নিচের বোতাম-পটি');
-var on=-1;TAB.forEach(function(x,k){if(x[1]==='/'?P==='/'||P==='/index.html'||P==='/home2/':P.indexOf(x[1])===0)on=k});
+var on=-1;TAB.forEach(function(x,k){if(x[1]==='/'?P==='/'||P==='/index.html':P.indexOf(x[1])===0)on=k});
 if(on<0&&door){if(door[2]==='/subject/')on=1;else if(door[2]==='/exams/')on=2;else if(door[2]==='/account/')on=3}
 t.innerHTML=TAB.map(function(x,k){return '<a href="'+x[1]+'"'+(k===on?' aria-current="page"':'')+'>'+ICO(x[2],22,'currentColor')+x[0]+'</a>'}).join('');
 B.appendChild(t);
