@@ -8,11 +8,14 @@
        সারি বানানো আর চালু করা গ-২-এর কাজ (টিক-পাতা, লেনদেন, অ্যাডমিন); এখানে শুধু পড়া, আর al না থাকলে একবার লেখা।
      dep_sit(uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw, qd) — দিনের বসা: খোলা/শেষ/জমা সার্ভারের সময়, qd = সেদিনের প্রশ্ন (উত্তরসহ, বাইরে যায় না),
        cnt = গোনা হবে কি না (এক-তৃতীয়াংশ সময়ের আগে জমা = ০), sc = নম্বর (ঠিক − ০.৫ × ভুল; পাশ ≥৫০%), sw = অ্যাপ বদলের সংকেত (শুধু গোনা)।
+     dep_rs(uid, cid, day, at, ts) — বাদ পড়া দিন d-এর পরীক্ষার নতুন তারিখ at (ঢাকা); (uid, cid, at) এক।
      dep_ans(uid, cid, day, qid, pick, ok, ts, late) — একটি উত্তর = একটি সারি, প্রথম দাগই থাকে।
    GET  /api/dep/me?c=            → কোর্সের অবস্থা, আজ দিন কত, আজকের বসা, আগের দিনগুলোর হিসাব, ফেরতের পথ (goal)
    POST /api/dep/start {c}        → আজকের পরীক্ষা শুরু বা চলতিটা আবার খোলা: প্রশ্ন (উত্তর ছাড়া), বাকি সময়, আগে দেওয়া দাগ
    POST /api/dep/ans {c,qid,pick} → দাগ রাখা; ঠিক/ভুল ফেরত যায় না
    POST /api/dep/sw {c}           → অ্যাপ বদলের সংকেত (ফোন এলেও হয়; নিজে থেকে কিছু বাতিল নয়)
+   POST /api/dep/rs {c,day,at}    → বাদ পড়া দিনের পরীক্ষা নতুন তারিখে (একবারই, কোর্সে ১০টা, এক তারিখে একটা; ৬০টা ৩ দিনে জমানো যায় না)
+   start/ans/sw/done-এ {day} দিলে সেই দিনের পরীক্ষা — শুধু আজ যদি সেটার নতুন তারিখ হয়
    POST /api/dep/done {c,sure}    → জমা। এক-তৃতীয়াংশ সময়ের আগে sure ছাড়া 409 {warn:'early'}; sure দিলে জমা, কিন্তু গোনা নয়
    GET  /api/dep/review?c=&day=   → জমা বা সময় শেষের পরে ফল, উত্তর আর ব্যাখ্যা
    লগইন না থাকলে 401; অন্য সাইটের POST 403। */
@@ -22,7 +25,8 @@ import LQ from '../../../js/search-norm.js';
 const COOKIE = 'lb_s', H = 3600e3;
 /* ফেরতের শর্ত (পিয়াস ৩০/১১): কোর্সের দিনের ৮০% পরীক্ষা দেওয়া (গোনা হওয়া) আর মোট দিনের অর্ধেক পরীক্ষায় ৫০% নম্বর
    (নম্বর = ঠিক − ০.৫ × ভুল)। জামানত ২০০, ফেরত ১৯০ একই বিকাশে, ১০ টাকা লেনদেনের খরচ। */
-export const CFG = {mins: 30, max: 50, grace: 60e3, late: 10 * 60e3, pass: 0.5, att: 0.8, passDays: 0.5, dep: 200, back: 190};
+export const CFG = {mins: 30, max: 50, grace: 60e3, late: 10 * 60e3, pass: 0.5, att: 0.8, passDays: 0.5, dep: 200, back: 190,
+  rs: 10, rsAhead: 7, rsAfter: 7}; // বাদ পড়া পরীক্ষা: কোর্সে সর্বোচ্চ ১০টা নতুন তারিখে; তারিখ আজ থেকে ৭ দিনের মধ্যে, কোর্স শেষের ৭ দিন পর্যন্ত; এক তারিখে একটাই
 export const goal = (days, att, pass) => {
   const na = Math.ceil(CFG.att * days), np = Math.ceil(CFG.passDays * days);
   return {att: [att, na], pass: [pass, np], ok: att >= na && pass >= np ? 1 : 0, back: CFG.back};
@@ -30,6 +34,8 @@ export const goal = (days, att, pass) => {
 export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS dep_c(uid INTEGER NOT NULL, cid TEXT NOT NULL, g TEXT NOT NULL, opt TEXT NOT NULL, v TEXT, al TEXT, od TEXT, st TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid))',
   'CREATE TABLE IF NOT EXISTS dep_sit(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, ts INTEGER NOT NULL, dl INTEGER NOT NULL, qs TEXT NOT NULL, done INTEGER, cnt INTEGER, ok INTEGER, no INTEGER, sk INTEGER, sc REAL, sw INTEGER NOT NULL DEFAULT 0, qd TEXT, PRIMARY KEY(uid, cid, day))',
+  'CREATE TABLE IF NOT EXISTS dep_rs(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, at TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid, day))',
+  'CREATE UNIQUE INDEX IF NOT EXISTS dep_rs_at ON dep_rs(uid, cid, at)',
   'CREATE TABLE IF NOT EXISTS dep_ans(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, qid TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, ts INTEGER NOT NULL, late INTEGER, PRIMARY KEY(uid, cid, day, qid))'
 ];
 const CID = /^[a-z0-9-]{1,60}$/, QID = /^[A-Za-z0-9_.:-]{1,80}$/;
@@ -128,8 +134,8 @@ const summary = (s, n) => s && s.done ? {ok: s.ok, no: s.no, sk: s.sk, sc: s.sc,
 
 export async function handle(req, db, load, now = Date.now()) {
   const url = new URL(req.url), m = req.method, path = url.pathname.replace(/^\/api\/dep\/?/, '').replace(/\/+$/, '');
-  if (!['me', 'start', 'ans', 'sw', 'done', 'review'].includes(path)) return json({error: 'not found'}, 404);
-  const post = ['start', 'ans', 'sw', 'done'].includes(path);
+  if (!['me', 'start', 'ans', 'sw', 'done', 'review', 'rs'].includes(path)) return json({error: 'not found'}, 404);
+  const post = ['start', 'ans', 'sw', 'done', 'rs'].includes(path);
   if (m !== (post ? 'POST' : 'GET')) return json({error: 'method'}, 405);
   if (post) { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({error: 'origin'}, 403); }
   if (!db) return json({error: 'setup'}, 503);
@@ -144,6 +150,8 @@ export async function handle(req, db, load, now = Date.now()) {
   const opt = JSON.parse(c.opt), days = +opt.days || 0;
   const day = c.od ? dayOf(c.od, now) : 0, open = c.st === 'on' && c.od && day >= 1 && day <= days;
   const getSit = d => db.prepare('SELECT * FROM dep_sit WHERE uid = ? AND cid = ? AND day = ?').bind(u.id, cid, d).first();
+  const tstr = LC.today(now), tn = LC.dnum(tstr), lastOk = c.od ? LC.dnum(c.od) + days - 1 + CFG.rsAfter : 0;
+  const RS = c.od ? (await db.prepare('SELECT day, at FROM dep_rs WHERE uid = ? AND cid = ? ORDER BY day').bind(u.id, cid).all()).results : [];
 
   if (path === 'me') {
     const {results} = await db.prepare('SELECT day, ts, dl, done, cnt, ok, no, sk, sc, qs FROM dep_sit WHERE uid = ? AND cid = ? ORDER BY day').bind(u.id, cid).all();
@@ -152,8 +160,11 @@ export async function handle(req, db, load, now = Date.now()) {
       if (!s.done && now >= s.dl + CFG.grace) s = await close(db, load, c, await getSit(s.day), now);
       past.push([s.day, summary(s, s.qs.split(',').length)]);
     }
-    const t = past.find(x => x[0] === day);
-    return json({st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
+    const t = past.find(x => x[0] === day), took = new Set(past.map(x => x[0])), rsd = new Map(RS.map(r => [r.day, r.at]));
+    const missed = [];
+    if (c.st === 'on' && c.od) for (let d = 1; d < Math.min(day, days + 1); d++) if (!took.has(d)) missed.push([d, rsd.get(d) || null]);
+    return json({rs: {used: RS.length, max: CFG.rs, today: RS.filter(r => r.at === tstr && !took.has(r.day)).map(r => r.day), missed},
+st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
       today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : {done: null, ends: dayEnd(c.od, day)}) : null,
       att: past.filter(x => x[1] && x[1].cnt).length, past,
       goal: goal(days, past.filter(x => x[1] && x[1].cnt).length, past.filter(x => x[1] && x[1].pass).length)});
@@ -169,30 +180,50 @@ export async function handle(req, db, load, now = Date.now()) {
     return json({day: d, r: summary(s, ids.length), qs: ids.map(id => { const q = Q.get(id), a = A.get(id);
       return {id, q: q.q, o: q.o, a: q.a, e: q.e || '', t: q.t, pick: a ? a.pick : -1}; })});
   }
-  if (!open) return json({error: c.st === 'on' ? (day < 1 ? 'soon' : 'over') : 'off'}, 403);
-  const sit = await getSit(day);
+  if (path === 'rs') {
+    const d = body.day, at = String(body.at || '');
+    if (c.st !== 'on' || !c.od) return json({error: 'off'}, 403);
+    if (!Number.isInteger(d) || d < 1 || d > days || d >= day || !/^\d{4}-\d{2}-\d{2}$/.test(at)) return json({error: 'bad'}, 400);
+    if (await getSit(d)) return json({error: 'took'}, 409);
+    if (RS.some(r => r.day === d)) return json({error: 'set'}, 409);
+    if (RS.length >= CFG.rs) return json({error: 'max'}, 409);
+    const an = LC.dnum(at);
+    if (!(an >= tn && an <= tn + CFG.rsAhead && an <= lastOk) || LC.dstr(an) !== at) return json({error: 'date'}, 400);
+    if (RS.some(r => r.at === at)) return json({error: 'busy'}, 409);
+    const r = await db.prepare('INSERT OR IGNORE INTO dep_rs(uid, cid, day, at, ts) VALUES(?,?,?,?,?)').bind(u.id, cid, d, at, now).run();
+    if (!r.meta || !r.meta.changes) return json({error: 'busy'}, 409);
+    return json({ok: true, day: d, at, left: CFG.rs - RS.length - 1});
+  }
+  /* কোন দিনের পরীক্ষা: আজকের নিজেরটা, নয়তো আজ যার নতুন তারিখ */
+  const td = Number.isInteger(body.day) ? body.day : day;
+  const moved = td !== day && RS.some(r => r.day === td && r.at === tstr);
+  if (td === day ? !open : !(moved && c.st === 'on' && tn <= lastOk)) {
+    if (td !== day) return json({error: 'notday'}, 403);
+    return json({error: c.st === 'on' ? (day < 1 ? 'soon' : 'over') : 'off'}, 403);
+  }
+  const sit = await getSit(td);
 
   if (path === 'start') {
     let s = sit;
     if (!s) {
-      const Q = await dayQs(load, c, day);
+      const Q = await dayQs(load, c, td);
       if (!Q.length) return json({error: 'empty'}, 404);
-      const qs = seeded(Q.map(q => q.id), u.id + ':' + cid + ':' + day).join(',');
+      const qs = seeded(Q.map(q => q.id), u.id + ':' + cid + ':' + td).join(',');
       const qd = JSON.stringify(Q.map(q => [q.id, q.q, q.o, q.a, q.e || '', q.t]));
       const r = await db.prepare('INSERT OR IGNORE INTO dep_sit(uid, cid, day, ts, dl, qs, sw, qd) VALUES(?,?,?,?,?,?,0,?)')
-        .bind(u.id, cid, day, now, now + CFG.mins * 60e3, qs, qd).run();
-      s = await getSit(day); // দুই ফোনে একসঙ্গে শুরু হলে আগে লেখাটাই
+        .bind(u.id, cid, td, now, now + CFG.mins * 60e3, qs, qd).run();
+      s = await getSit(td); // দুই ফোনে একসঙ্গে শুরু হলে আগে লেখাটাই
       if (!r.meta || !r.meta.changes) { /* অন্যটা আগে লিখেছে */ }
     }
     if (s.done || now >= s.dl + CFG.grace) return json({error: 'done'}, 403);
     const Q = sitQs(s), ids = s.qs.split(',').filter(id => Q.has(id));
-    const {results} = await db.prepare('SELECT qid, pick FROM dep_ans WHERE uid = ? AND cid = ? AND day = ?').bind(u.id, cid, day).all();
-    return json({day, left: s.dl - now, mins: CFG.mins, early: Math.max(0, s.ts + CFG.mins * 60e3 / 3 - now),
+    const {results} = await db.prepare('SELECT qid, pick FROM dep_ans WHERE uid = ? AND cid = ? AND day = ?').bind(u.id, cid, td).all();
+    return json({day: td, left: s.dl - now, mins: CFG.mins, early: Math.max(0, s.ts + CFG.mins * 60e3 / 3 - now),
       qs: ids.map(id => ({id, q: Q.get(id).q, o: Q.get(id).o})), done: results.map(r => [r.qid, r.pick])});
   }
   if (!sit) return json({error: 'nosit'}, 403);
   if (path === 'sw') {
-    if (!sit.done) await db.prepare('UPDATE dep_sit SET sw = sw + 1 WHERE uid = ? AND cid = ? AND day = ? AND done IS NULL').bind(u.id, cid, day).run();
+    if (!sit.done) await db.prepare('UPDATE dep_sit SET sw = sw + 1 WHERE uid = ? AND cid = ? AND day = ? AND done IS NULL').bind(u.id, cid, td).run();
     return json({ok: true});
   }
   if (path === 'ans') {
@@ -203,7 +234,7 @@ export async function handle(req, db, load, now = Date.now()) {
     const q = sitQs(sit).get(qid);
     if (!q || pick < 0 || pick >= q.o.length) return json({error: 'bad'}, 400);
     await db.prepare('INSERT OR IGNORE INTO dep_ans(uid, cid, day, qid, pick, ok, ts, late) VALUES(?,?,?,?,?,?,?,?)')
-      .bind(u.id, cid, day, qid, pick, pick === q.a ? 1 : 0, now, now > sit.dl + CFG.grace ? 1 : 0).run();
+      .bind(u.id, cid, td, qid, pick, pick === q.a ? 1 : 0, now, now > sit.dl + CFG.grace ? 1 : 0).run();
     return json({ok: true});
   }
   if (path === 'done') {

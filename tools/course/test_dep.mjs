@@ -159,4 +159,35 @@ assert.deepEqual([goal(90, 0, 0).att[1], goal(90, 0, 0).pass[1], goal(60, 0, 0).
 // পাশের সীমা ৫০%: ৪৫টিতে ২৫ ঠিক ৩ ভুল = ২৩.৫ (পাশ), ২৪ ঠিক ৪ ভুল = ২২ (ফেল)
 assert.ok(25 - 1.5 >= CFG.pass * 45 && !(24 - 2 >= CFG.pass * 45));
 ok('ফেরতের শর্ত: ৮০% হাজিরা + অর্ধেক পরীক্ষায় ৫০% নম্বর, ১৯০ টাকা');
+// ১৪. বাদ পড়া পরীক্ষা নতুন তারিখে (পিয়াস ৩০/১১): খ ৫ ডিসেম্বরে, দিন ২-৪ বাদ
+const m5 = await call('/api/dep/me?c=' + C, {tok: 'tokB', now: T(5, 9)});
+assert.deepEqual(m5.b.rs, {used: 0, max: 10, today: [], missed: [[2, null], [3, null], [4, null]]});
+const rs = (day, at, now = T(5, 9)) => call('/api/dep/rs', {tok: 'tokB', body: {c: C, day, at}, now});
+assert.equal((await rs(2, '2026-12-05')).b.left, 9);
+assert.equal((await rs(3, '2026-12-05')).b.error, 'busy');      // এক তারিখে একটাই
+assert.equal((await rs(3, '2026-12-13')).b.error, 'date');      // ৭ দিনের বেশি পরে
+assert.equal((await rs(3, '2026-12-04')).b.error, 'date');      // আগের তারিখ
+assert.equal((await rs(3, '2026-12-31')).b.error, 'date');
+assert.equal((await rs(2, '2026-12-07')).b.error, 'set');       // একবারই
+assert.equal((await rs(5, '2026-12-07')).s, 400);               // আজকেরটা বাদ নয়
+assert.equal((await rs(1, '2026-12-07')).b.error, 'took');      // দেওয়া পরীক্ষা নয়
+assert.equal((await rs(3, '2026-12-06')).b.ok, true);
+ok('নতুন তারিখ: এক দিনে একটা, ৭ দিনের মধ্যে, একবারই, শুধু বাদ পড়াগুলো');
+
+const go = (day, now) => call('/api/dep/start', {tok: 'tokB', body: {c: C, day}, now});
+assert.equal((await go(3, T(5, 10))).b.error, 'notday');         // দিন ৩-এর তারিখ ৬ ডিসেম্বর
+const sOwn = await go(undefined, T(5, 10)), s2b = await go(2, T(5, 11));
+assert.equal(sOwn.b.day, 5); assert.equal(s2b.b.day, 2);
+assert.deepEqual(new Set(s2b.b.qs.map(q => q.id)), new Set(d2.map(q => q.id)));
+const A2 = new Map(d2.map(q => [q.id, q.a]));
+for (const q of s2b.b.qs) await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 2, qid: q.id, pick: A2.get(q.id)}, now: T(5, 11, 5)});
+assert.equal((await call('/api/dep/done', {tok: 'tokB', body: {c: C, day: 2}, now: T(5, 11, 20)})).b.r.pass, 1);
+const m6 = await call('/api/dep/me?c=' + C, {tok: 'tokB', now: T(6, 9)});
+assert.deepEqual(m6.b.rs.today, [3]); assert.deepEqual(m6.b.rs.missed, [[3, '2026-12-06'], [4, null]]);
+assert.equal(m6.b.goal.att[0], 3); // দিন ১, ২ (নতুন তারিখে), ৫
+ok('নতুন তারিখে দিন ২-এর প্রশ্নই, দিলে হাজিরায় গোনা; অন্য দিনে খোলে না');
+
+for (let i = 0; i < 8; i++) D.raw.prepare('INSERT INTO dep_rs VALUES(2,?,?,?,0)').run(C, 20 + i, '2027-01-0' + (i + 1));
+assert.equal((await rs(4, '2026-12-08', T(6, 9))).b.error, 'max');
+ok('কোর্সে সর্বোচ্চ ১০টা নতুন তারিখ');
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');
