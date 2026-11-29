@@ -19,7 +19,7 @@
      চার পরীক্ষা: বিসিএস → ৩ প্রশ্ন → ফল; বাকি তিনটা সরাসরি বিগত বছরের প্রশ্নের সেই দলে।
      ৩ প্রশ্নের উত্তর এই ফোনে: localStorage['ly:home'] = {q1,q2,q3} (বিকল্পের সূচক, ০ থেকে); টপিকের পাতা q3 পড়ে।
      ফিরে এলে (কাজ খ-২, নকশা FinalHomeBack; B-01…B-12, P-10…P-13): ওপরের #bk অংশ, js/home2.js-এর backHome()।
-     "লিয়ানা বড় হচ্ছে" অংশ আসবে কাজ খ-৫ক-এ (js/lyanna-age.js)। -->
+     "লিয়ানা বড় হচ্ছে" (কাজ খ-৫ক; H-56, H-57): নিচের section[data-lya], ছবি আর বয়স js/lyanna-age.js আঁকে (পর্দায় এলে তবেই)। -->
 <style>
 body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali',sans-serif}
 .hm [hidden]{display:none!important}
@@ -127,11 +127,19 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hb-on #bk{min-height:calc(100vh - 40px)}
 .hb-on .hm-br{margin-top:24px}
 .hb-c a:focus-visible,.hb-c button:focus-visible,.hb-pr a:focus-visible,.hb-li a:focus-visible{outline:2px solid #e0b45c;outline-offset:2px}
+.hm-ly{margin-top:22px;background:#fffdf8;border:1px solid #d9d2c3;border-radius:3px;padding:14px;display:flex;gap:14px;align-items:flex-end}
+.hm-ly svg{flex:none;display:block}
+.hm-ly div{min-width:0}
+.hm-ly p{margin:0}
+.hm-ly p.hm-lyh{font-family:'Tiro Bangla',serif;font-size:19px;color:#13294b}
+.hm-ly p.hm-lyt{margin-top:4px;font-size:14px;line-height:1.65;color:#3d4148}
+.hm-ly b{color:#13294b}
 @media (min-width:900px){.hm-br{margin-top:40px}}
 </style>
 <link rel="stylesheet" href="/css/shell.css?v=1"><script src="/js/shell.js" defer></script>
 <link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
 <script src="/js/home2.js" defer></script>
+<script src="/js/lyanna-age.js" defer></script>
 </head>
 <body class="hm" data-shell-sub="বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি">
 <main class="hm-w">
@@ -217,6 +225,12 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 <p>আমার বড় ভুল ছিল রিভিশন না দেওয়া। তাই এখানে আপনার ভুল প্রশ্নগুলো ঘুরে ফিরে আসে, আর সব জমা থাকে আপনার ভুলের খাতায়।</p></div>
 <a class="hm-q" href="/#author">লেখককে প্রশ্ন করুন</a>
 <p class="hm-note">দিনে ২টি, সপ্তাহে ১০টি প্রশ্ন। উত্তর আমি নিজে লিখি, সাধারণত [২-৩] দিনে।</p>
+</section>
+
+<section class="hm-ly" data-lya aria-label="লিয়ানা">
+<svg data-lya-pic role="img" aria-label="লিয়ানার ছবি" width="84" height="120" viewBox="0 0 84 120"></svg>
+<div><p class="hm-lyh">লিয়ানা বড় হচ্ছে</p>
+<p class="hm-lyt">লিয়ানা বুকস নামটা আমার মেয়ে লিয়ানার নামে।<span data-lya-t hidden> আজ তার বয়স <b data-lya-age></b>। সে যত বড় হবে, এখানে তার ছবিও বদলাবে।</span></p></div>
 </section>
 
 <nav class="hm-ft" aria-label="সাইটের অন্য পাতা"><a href="/#author">লেখক পরিচিতি</a><a href="/#faq">সাধারণ জিজ্ঞাসা</a><a href="/#contact">যোগাযোগ</a><a href="/app/">অ্যাপ বসান</a><a href="/privacy/">গোপনীয়তা</a></nav>
