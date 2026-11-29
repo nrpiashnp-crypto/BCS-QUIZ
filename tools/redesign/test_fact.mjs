@@ -134,7 +134,10 @@ assert.equal(r2.b.rows.length, 5); assert.equal(r2.b.more, false);
 assert.equal((await call('/api/fact/list?q=' + encodeURIComponent('একাডেমি'))).b.rows.length, 1);
 assert.equal((await call('/api/fact/list?q=' + encodeURIComponent('জাতিসংঘ'))).b.rows.length, 0, 'বাদ দেওয়াটা তালিকায় নেই');
 assert.equal((await call('/api/fact/list?subj=xx')).s, 400);
-ok('তালিকা: বিষয়, খোঁজা, ২০টা করে পাতা');
+assert.equal((await call('/api/fact/list?id=1')).b.rows[0].claim, 'বাংলা একাডেমি প্রতিষ্ঠিত হয় ১৯৫২ সালে');
+assert.equal((await call('/api/fact/list?id=3')).b.rows.length, 0, 'বাদ দেওয়াটা একা খুললেও নেই');
+assert.equal((await call('/api/fact/list?id=5')).b.rows.length, 0, 'আগামীকালেরটা আজ নেই');
+ok('তালিকা: বিষয়, খোঁজা, ২০টা করে পাতা, ?id= একটা রায়');
 
 // ১১. ঢাকার দিন: ১৮:৩০ UTC = পরের দিন
 assert.equal(dayOf(Date.UTC(2026, 10, 28, 18, 30)), '2026-11-29');

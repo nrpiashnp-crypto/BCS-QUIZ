@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#f3ead7">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ফ্যাক্ট চেক · দৈনিক লিয়ানা</title>
+<meta name="description" content="যে তথ্য নিয়ে সন্দেহ, পাঠান। আমরা যাচাই করে পরের দিন উত্তর দিই।">
+<link rel="canonical" href="https://lyannabooks.com/fact/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:title" content="ফ্যাক্ট চেক · দৈনিক লিয়ানা">
+<meta property="og:description" content="যে তথ্য নিয়ে সন্দেহ, পাঠান। আমরা যাচাই করে পরের দিন উত্তর দিই।">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/paper.css">
+<link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
+<style>
+/* ফ্যাক্ট চেক (কাজ গ-৪; নকশা প্রজেক্ট-নথি claude/fact-epaper/design.html s4, s5; লেখা plan.md §৫ F-xx)। */
+body.paper{margin:0;min-height:100vh}
+.fx{max-width:640px;margin:0 auto;padding:0 0 32px}
+.fx-in{padding:0 16px}
+.fx-lede{font-size:17px;line-height:1.7;margin:14px 0 12px}
+.fx-ask{margin:0 0 6px}
+.fx-ask .pp-sm{text-align:center;margin:6px 0 0}
+.fx-ask h2{font-family:var(--pp-serif);font-weight:400;font-size:22px;margin:6px 0 0}
+.fx-note{border:1px solid var(--pp-ink);padding:10px 12px;margin:12px 0;font-size:17px;line-height:1.6}
+.fx-err{color:var(--pp-false);font-family:var(--pp-sans);font-size:14px;margin:8px 0 0}
+.fx-ml{display:flex;align-items:center;justify-content:center;min-height:44px;font-family:var(--pp-sans);font-size:14px}
+.fx-list h2,.fx-mine h2{font-family:var(--pp-serif);font-weight:400;font-size:20px;margin:18px 0 0;border-bottom:1px solid var(--pp-ink);padding-bottom:4px}
+.fx-more{margin:12px 0 0}
+.fx-st{font-family:var(--pp-sans);font-size:13px;border:1px solid currentColor;padding:1px 8px;display:inline-block;margin:4px 0}
+.fx-back{display:inline-flex;align-items:center;min-height:44px;font-family:var(--pp-sans);font-size:14px}
+.fx-one .pp-fc{border-top:0}
+.fx-one .pp-fc q{font-size:24px}
+.fx-qa{display:block;min-height:44px;color:inherit;text-decoration:none}
+.lys-hdr,.lys-tab{background:var(--pp-paper)!important}
+</style>
+</head>
+<body class="paper">
+<nav data-crumb hidden></nav>
+<main class="fx">
+  <div class="pp-np pp-sm"><h1>ফ্যাক্ট চেক</h1><p class="pp-ed">দৈনিক লিয়ানা</p></div>
+  <hr class="pp-dbl">
+  <div class="fx-in" id="top">
+    <p class="fx-lede">যে তথ্য নিয়ে সন্দেহ, পাঠান। আমরা যাচাই করে পরের দিন উত্তর দিই।</p>
+    <section class="fx-ask" id="ask">
+      <a class="pp-btn" id="login" href="/account/?next=/fact/">লগইন করে পাঠান</a>
+      <p class="pp-sm" id="loginsm">পড়তে লগইন লাগে না।</p>
+      <button class="pp-btn" id="open" type="button" hidden aria-expanded="false" aria-controls="form">আপনার প্রশ্ন পাঠান</button>
+      <form class="pp-form" id="form" hidden novalidate>
+        <h2>আপনার প্রশ্ন পাঠান</h2>
+        <label for="fq">কোন তথ্যটা যাচাই করতে চান?</label>
+        <textarea id="fq" name="claim" maxlength="300" placeholder="যেমন: বাংলাদেশের সংবিধান প্রথম সংশোধন হয় ১৯৭৩ সালে"></textarea>
+        <div class="pp-cnt" id="cnt" aria-live="polite">০ / ৩০০</div>
+        <label for="fs">বিষয়</label>
+        <select id="fs" name="subj"></select>
+        <label for="fw">কোথায় পেয়েছেন? (না লিখলেও চলবে)</label>
+        <input id="fw" name="seen" type="text" maxlength="120">
+        <label class="pp-chk"><input type="checkbox" id="fn" name="show_name"> প্রকাশের সময় আমার নাম দেখাবেন</label>
+        <p class="pp-sm" style="margin:0 0 16px 32px">না চাইলে লেখা থাকবে: একজন শিক্ষার্থী</p>
+        <button class="pp-btn" type="submit" id="send">পাঠান</button>
+        <p class="fx-err" id="err" role="alert" hidden></p>
+      </form>
+      <p class="fx-note" id="done" hidden>পেয়েছি। যাচাই করে সাধারণত পরের দিন প্রকাশ করি।</p>
+      <p class="fx-note" id="limit" hidden>আজ ৩টি পাঠানো হয়ে গেছে। কাল আবার পাঠাতে পারবেন।</p>
+      <a class="fx-ml" id="minel" href="#mine" hidden>আমার পাঠানো প্রশ্ন</a>
+    </section>
+    <section class="fx-mine" id="mine" hidden><h2>আমার পাঠানো প্রশ্ন</h2><div id="minelist"></div></section>
+    <section class="fx-one" id="one" hidden><a class="fx-back" href="/fact/">← ফ্যাক্ট চেক</a><div id="onebox"></div></section>
+    <section class="fx-list" id="list">
+      <div class="pp-chips" id="chips" role="group" aria-label="বিষয়"></div>
+      <input class="pp-in" id="q" type="search" placeholder="খুঁজুন" aria-label="খুঁজুন" style="margin:8px 0 4px">
+      <div id="rows" aria-live="polite"></div>
+      <button class="pp-btn pp-ghost fx-more" id="more" type="button" hidden>আরও দেখুন</button>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = [['bangladesh', 'বাংলাদেশ', 'বাংলাদেশ বিষয়াবলি'], ['international', 'আন্তর্জাতিক', 'আন্তর্জাতিক বিষয়াবলি'], ['bangla', 'বাংলা', 'বাংলা ভাষা ও সাহিত্য'],
+    ['science', 'বিজ্ঞান', 'সাধারণ বিজ্ঞান'], ['samprotik', 'সাম্প্রতিক', 'সাম্প্রতিক বিষয়াবলি'], ['english', 'ইংরেজি', 'ইংরেজি ভাষা ও সাহিত্য'],
+    ['economics', 'অর্থনীতি', 'অর্থনীতি, ব্যাংকিং ও ব্যবসায়'], ['geography', 'ভূগোল', 'ভূগোল, পরিবেশ ও দুর্যোগ ব্যবস্থাপনা'], ['ict', 'আইসিটি', 'কম্পিউটার ও তথ্যপ্রযুক্তি'],
+    ['law', 'আইন', 'আইন'], ['math', 'গণিত', 'গাণিতিক যুক্তি'], ['mental', 'মানসিক দক্ষতা', 'মানসিক দক্ষতা'], ['ethics', 'নৈতিকতা', 'নৈতিকতা, মূল্যবোধ ও সুশাসন'], ['other', 'অন্যান্য', 'অন্যান্য']];
+  var V = {'true': 'ঠিক', 'false': 'ভুল', 'part': 'আংশিক ঠিক'};
+  var ST = {'new': 'অপেক্ষায়', 'pub': 'প্রকাশিত', 'no': 'এবার নেওয়া হয়নি'};
+  var MON = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  var bn = function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var date = function (d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? bn(+m[3]) + ' ' + MON[+m[2] - 1] : ''; };
+  var get = function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  var state = {subj: '', q: '', before: 0, logged: !!get('lb:u')};
+
+  function card(r, one) {
+    var src = (r.src || []).map(function (x) { return '<a href="' + esc(x.u) + '" target="_blank" rel="noopener">' + esc(x.t) + ' ↗&#xFE0E;</a>'; }).join('');
+    return '<article class="pp-fc">' + (one ? '<q>' + esc(r.claim) + '</q>' : '<a class="fx-qa" href="/fact/?id=' + r.id + '"><q>' + esc(r.claim) + '</q></a>') +
+      '<span class="pp-stamp pp-v-' + esc(r.verdict) + '">' + (V[r.verdict] || '') + '</span>' +
+      '<p>' + esc(r.ans) + '</p><div class="pp-meta">' + (src ? 'তথ্যসূত্র: ' + src + '<br>' : '') +
+      'জিজ্ঞেস করেছেন: ' + esc(r.name || 'একজন শিক্ষার্থী') + (r.day ? ' · ' + date(r.day) : '') + '</div></article>';
+  }
+  function fetchJ(u, o) { return fetch(u, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._s = r.status; return j; }); }); }
+
+  // তালিকা
+  function load(append) {
+    var u = '/api/fact/list?subj=' + encodeURIComponent(state.subj) + '&q=' + encodeURIComponent(state.q) + (append && state.before ? '&before=' + state.before : '');
+    fetchJ(u).then(function (j) {
+      var rows = j.rows || [], box = $('rows');
+      if (!append) box.innerHTML = '';
+      if (!rows.length && !append) {
+        box.innerHTML = '<p class="fx-lede">' + (state.subj || state.q ? 'এই খোঁজায় কিছু পাইনি।' : 'আজ প্রকাশের মতো প্রশ্ন নেই। আপনার প্রশ্ন পাঠান।') + '</p>';
+      }
+      box.insertAdjacentHTML('beforeend', rows.map(function (r) { return card(r); }).join(''));
+      if (rows.length) state.before = rows[rows.length - 1].id;
+      $('more').hidden = !j.more;
+    }).catch(function () { $('rows').innerHTML = '<p class="fx-lede">নেট পাওয়া যাচ্ছে না। একটু পরে আবার খুলুন।</p>'; });
+  }
+  function chips() {
+    var h = '<button type="button" data-s="" aria-pressed="' + (!state.subj) + '">সব</button>';
+    S.forEach(function (x) { h += '<button type="button" data-s="' + x[0] + '" aria-pressed="' + (state.subj === x[0]) + '">' + x[1] + '</button>'; });
+    $('chips').innerHTML = h;
+  }
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    state.subj = b.getAttribute('data-s'); state.before = 0; chips(); load(false);
+  });
+  var t; $('q').addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { state.q = $('q').value.trim(); state.before = 0; load(false); }, 350); });
+  $('more').addEventListener('click', function () { load(true); });
+
+  // পাঠানো
+  function askView() {
+    $('login').hidden = $('loginsm').hidden = state.logged;
+    $('open').hidden = !state.logged || !$('form').hidden;
+    $('minel').hidden = !state.logged;
+  }
+  $('fs').innerHTML = S.map(function (x) { return '<option value="' + x[0] + '">' + x[2] + '</option>'; }).join('');
+  $('open').addEventListener('click', function () { $('form').hidden = false; $('open').hidden = true; $('open').setAttribute('aria-expanded', 'true'); $('fq').focus(); });
+  $('fq').addEventListener('input', function () { $('cnt').textContent = bn($('fq').value.length) + ' / ৩০০'; });
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var claim = $('fq').value.trim(), err = $('err');
+    err.hidden = true;
+    if (claim.length < 10) { err.textContent = 'তথ্যটা আরেকটু খুলে লিখুন (অন্তত ১০ অক্ষর)।'; err.hidden = false; $('fq').focus(); return; }
+    $('send').disabled = true;
+    fetchJ('/api/fact', {method: 'POST', headers: {'Content-Type': 'application/json'}, credentials: 'same-origin',
+      body: JSON.stringify({claim: claim, subj: $('fs').value, seen: $('fw').value.trim(), show_name: $('fn').checked})})
+      .then(function (j) {
+        $('send').disabled = false;
+        if (j._s === 200 && j.ok) { $('form').hidden = true; $('done').hidden = false; $('form').reset(); $('cnt').textContent = '০ / ৩০০'; return; }
+        if (j._s === 429) { $('form').hidden = true; $('limit').hidden = false; return; }
+        if (j._s === 401) { state.logged = false; $('form').hidden = true; askView(); return; }
+        err.textContent = j.msg || (j.error === 'link' ? 'লিংক থাকলে “কোথায় পেয়েছেন” ঘরে লিখুন।' : 'পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।');
+        err.hidden = false;
+      })
+      .catch(function () { $('send').disabled = false; err.textContent = 'পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।'; err.hidden = false; });
+  });
+
+  // আমার পাঠানো
+  function mine() {
+    $('mine').hidden = false;
+    fetchJ('/api/fact/mine', {credentials: 'same-origin'}).then(function (j) {
+      if (j._s === 401) { state.logged = false; askView(); $('mine').hidden = true; return; }
+      var rows = j.rows || [];
+      $('minelist').innerHTML = rows.length ? rows.map(function (r) {
+        var c = r.st === 'pub' ? 'pp-v-true' : r.st === 'no' ? 'pp-v-false' : '';
+        return '<article class="pp-fc"><q>' + esc(r.claim) + '</q><span class="fx-st ' + c + '">' + (ST[r.st] || '') + '</span>' +
+          (r.st === 'pub' ? '<p><span class="pp-v-' + esc(r.verdict) + '">' + (V[r.verdict] || '') + '</span> · ' + esc(r.ans) + '</p>' : '') + '</article>';
+      }).join('') : '<p class="fx-lede">এখনো কিছু পাঠাননি।</p>';
+    });
+  }
+
+  // একটা রায়ের পাতা
+  function one(id) {
+    $('list').hidden = true; $('one').hidden = false; $('ask').hidden = true; $('top').querySelector('.fx-lede').hidden = true;
+    fetchJ('/api/fact/list?id=' + id).then(function (j) {
+      var r = (j.rows || [])[0];
+      if (!r) { $('onebox').innerHTML = '<p class="fx-lede">এই রায়টা পাইনি।</p>'; return; }
+      $('onebox').innerHTML = card(r, true);
+      document.title = r.claim + ' · ফ্যাক্ট চেক';
+    });
+  }
+
+  var id = parseInt(new URLSearchParams(location.search).get('id') || '0', 10);
+  askView();
+  if (id > 0) { one(id); return; }
+  chips(); load(false);
+  if (location.hash === '#mine' && state.logged) mine();
+  window.addEventListener('hashchange', function () { if (location.hash === '#mine' && state.logged) { mine(); $('mine').scrollIntoView(); } });
+})();
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@
 
 /* নামফলক */
 .pp-np{text-align:center;padding:14px 16px 0}
-.pp-np h1{font-family:var(--pp-serif);font-weight:400;font-size:34px;line-height:1.15;margin:0;letter-spacing:.5px}
+.pp-np h1{font-family:var(--pp-serif);font-weight:400;color:var(--pp-ink);font-size:34px;line-height:1.15;margin:0;letter-spacing:.5px}
 .pp-np .pp-ed{font-family:var(--pp-sans);font-size:12.5px;color:var(--pp-ink2);margin:6px 0 8px;line-height:1.5}
 .pp-np.pp-sm h1{font-size:30px}
 .pp-dbl{border:0;border-top:3px solid var(--pp-ink);border-bottom:1px solid var(--pp-ink);height:6px;margin:0}

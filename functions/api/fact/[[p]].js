@@ -6,7 +6,7 @@
    POST /api/fact {claim, subj, seen, show_name}  → {ok, id}     লগইন লাগে (401); দিনে ৩টা (429); অন্য সাইট 403; ভুল লেখা 400
    GET  /api/fact/mine                            → {rows:[{id, ts, claim, subj, st, verdict, ans, src, pub_day}]}  লগইন লাগে
    GET  /api/fact/day?d=YYYY-MM-DD                → {d, rows:[{id, claim, subj, verdict, ans, src, name, day}]}     খোলা, ১০ মিনিট cache
-   GET  /api/fact/list?subj=&q=&before=<id>       → {rows:[…], more}  খোলা, ২০টা করে, নতুনটা আগে
+   GET  /api/fact/list?subj=&q=&before=<id>       → {rows:[…], more}  খোলা, ২০টা করে, নতুনটা আগে; ?id=<n> = একটা রায় (তার নিজের পাতার জন্য)
    GET  /api/admin/fact?st=new|pub|no             → {rows:[…]}   শুধু অ্যাডমিন (ADMIN_EMAILS); অন্যে 403
    POST /api/admin/fact {id, st, verdict, ans, src, pub_day, name} → {ok}
    খোলা উত্তরে uid বা ইমেইল কখনো নয়; আজকের (ঢাকার সময়) পরের দিনের রায় খোলা উত্তরে আসে না।
@@ -99,6 +99,11 @@ export async function handle(req, db, env = {}, now = Date.now()) {
   if (sub === 'list') {
     const subj = url.searchParams.get('subj') || '', q = nfc(url.searchParams.get('q') || '').slice(0, 60);
     const before = parseInt(url.searchParams.get('before') || '0', 10) || 0;
+    const one = parseInt(url.searchParams.get('id') || '0', 10) || 0;
+    if (one > 0) {
+      const x = await db.prepare("SELECT * FROM fcq WHERE id = ? AND st = 'pub' AND pub_day <= ?").bind(one, today).first();
+      return json({rows: x ? [pubRow(x)] : [], more: false}, 200, 'public, max-age=600');
+    }
     if (subj && !SUBJ.includes(subj)) return json({error: 'subj'}, 400);
     let sql = "SELECT * FROM fcq WHERE st = 'pub' AND pub_day <= ?", args = [today];
     if (subj) { sql += ' AND subj = ?'; args.push(subj); }
