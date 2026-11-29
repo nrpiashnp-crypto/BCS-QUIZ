@@ -155,7 +155,7 @@
     if (ql.length >= 3 && it.l === ql) return 92;   // খুব ছোট লাতিন চাবি (যেমন ঝঝঝ → j) মেলানো নয়
     if (qn.length >= 2 && it.n.indexOf(qn) === 0) return 85;
     if (qn.length >= 2 && (' ' + it.n).indexOf(' ' + qn) >= 0) return 75;
-    if (ql.length >= 3 && it.l.indexOf(ql) >= 0) return 60;
+    if (ql.length >= 3 && (' ' + it.l).indexOf(' ' + ql) >= 0) return 60;   // লাতিন মিল শুধু শব্দের শুরু থেকে
     if (ql.length < 3) return 0;
     var allow = ql.length <= 4 ? 0 : ql.length <= 7 ? 1 : 2, best = 99, ws = it.l.split(' '), qw = ql.split(' ').length;
     for (var a = 0; a + qw <= ws.length; a++) best = Math.min(best, dist(ws.slice(a, a + qw).join(' '), ql));
@@ -176,7 +176,7 @@
       if (r.k === 't') { var t = P.idx.t[r.i]; r.s += (t[5] ? 2 : 0) + Math.log(1 + (t[4] || 0)) / 4; }
       return r;
     }).sort(function (a, b) { return b.s - a.s || (a.k + a.i < b.k + b.i ? -1 : 1); })
-      .filter(function (r, i, all) { return r.s >= all[0].s * 0.55; })   // সেরার তুলনায় অনেক দুর্বল মিল বাদ
+      .filter(function (r, i, all) { return r.s >= all[0].s * (all[0].s >= 85 ? 0.8 : 0.55); })   // সেরার তুলনায় দুর্বল মিল বাদ
       .slice(0, n || 10);
   }
 

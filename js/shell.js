@@ -104,7 +104,7 @@ function srLoad(){if(SL)return;SL=1;try{var sc=d.createElement('script');sc.src=
 function srch(v){try{v=String(v||'').trim();if(v.length<2){sr.hidden=true;return}srLoad();if(!SP)return;clearTimeout(st);st=setTimeout(function(){
  var r=window.LQ.find(SP,v,5),h='';r.forEach(function(x){var t=x.k==='t'?SP.idx.t[x.i]:SP.idx.x[x.i];
   h+=x.k==='t'?'<li><a href="/topic/?t='+encodeURIComponent(t[0])+'"><span>'+esc(t[1])+'</span><small>'+esc((SP.idx.s[t[2]]||[])[1])+'</small></a></li>':'<li><a href="'+esc(t[1])+'"><span>'+esc(t[0])+'</span><small>পরীক্ষা</small></a></li>'});
- sr.innerHTML='<ul>'+h+'<li class="lys-all"><a href="/search/?q='+encodeURIComponent(v)+'"><span>“'+esc(v)+'” সব জায়গায় খুঁজুন →</span></a></li></ul>';sr.hidden=false;if(r.length)none.hidden=true},120)}catch(e){}}
+ sr.innerHTML='<ul>'+h+'<li class="lys-all"><a href="/search/?q='+encodeURIComponent(v)+'"><span>“'+esc(v)+'” পুরো সাইটে খুঁজুন</span></a></li></ul>';sr.hidden=false;if(r.length)none.hidden=true},120)}catch(e){}}
 inp.addEventListener('focus',srLoad);
 inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&inp.value.trim()){e.preventDefault();location.href='/search/?q='+encodeURIComponent(inp.value.trim())}});
 var last=null;

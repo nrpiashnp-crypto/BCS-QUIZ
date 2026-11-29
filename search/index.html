@@ -36,6 +36,9 @@ ul.l{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
 ul.l>li{border-bottom:1px solid var(--rule)}
 ul.l a.r,ul.l button.r{display:block;width:100%;text-align:left;padding:10px 2px;min-height:48px;text-decoration:none;color:var(--ink);background:none;border:0;font:16px/1.5 var(--body);cursor:pointer}
 .r small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+button.r{position:relative;padding-right:28px!important}
+.cv{position:absolute;right:4px;top:16px;width:9px;height:9px;border:solid var(--navy);border-width:0 2px 2px 0;transform:rotate(45deg)}
+button.r[aria-expanded=true] .cv{transform:rotate(-135deg);top:20px}
 .qa{padding:0 2px 12px;font-size:15px}
 .qa ol{margin:0 0 8px;padding:0;list-style:none}
 .qa li.c{color:var(--ok);font-weight:600}
@@ -77,10 +80,10 @@ function api(q){
   return fetch('/api/search?q='+encodeURIComponent(q)).then(function(r){if(!r.ok)throw r.status;return r.json()});
 }
 function topicRow(t){var s=SUB[t[2]]||['',''];
-  return '<li><a class="r" href="/topic/?t='+encodeURIComponent(t[0])+'">'+esc(t[1])+'<small>'+esc(s[1])+' · '+bn(t[4])+'টি প্রশ্ন</small></a></li>'}
-function examRow(x){return '<li><a class="r" href="'+esc(x[1])+'">'+esc(x[0])+'<small>'+(x[2]==='b'?'বিসিএস প্রিলি':'চাকরির পরীক্ষা')+' · পুরো প্রশ্নপত্র</small></a></li>'}
+  return '<li><a class="r" href="/topic/?t='+encodeURIComponent(t[0])+'">'+esc(t[1])+'<small>'+esc(s[1])+', '+bn(t[4])+'টি প্রশ্ন</small></a></li>'}
+function examRow(x){return '<li><a class="r" href="'+esc(x[1])+'">'+esc(x[0])+'<small>'+(x[2]==='b'?'বিসিএস প্রিলি':'চাকরির পরীক্ষা')+', পুরো প্রশ্নপত্র</small></a></li>'}
 function qRow(r,k){var o={};try{o=JSON.parse(r[4])}catch(e){}
-  return '<li><button class="r" type="button" aria-expanded="false" data-k="'+k+'">'+esc(o.q)+'<small>'+esc(r[3])+'</small></button><div class="qa" hidden></div></li>'}
+  return '<li><button class="r" type="button" aria-expanded="false" data-k="'+k+'"><i class="cv" aria-hidden="true"></i>'+esc(o.q)+'<small>'+esc(r[3])+'</small></button><div class="qa" hidden></div></li>'}
 function sheetRow(r){var p=r[0].split(':');
   return '<li><a class="r" href="/read/?s='+encodeURIComponent(p[1]||r[2])+'&p='+encodeURIComponent(p.slice(2).join(':'))+'">'+esc(r[3])+'<small>'+esc(r[4])+'…</small></a></li>'}
 function group(title,rows,show,fn,id){
@@ -91,28 +94,33 @@ function group(title,rows,show,fn,id){
   if(rows.length>show)h+='<button class="more" type="button" data-for="'+id+'">সব দেখুন ('+bn(rows.length)+'টি)</button>';
   return h;
 }
-var QROWS=[];
+var QROWS=[],SEQ=0;
 function render(q,loc,res,err){
   var top=loc.filter(function(x){return x.k==='t'}).map(function(x){return P.idx.t[x.i]});
   var ex=loc.filter(function(x){return x.k==='x'}).map(function(x){return P.idx.x[x.i]});
   var qs=res?res.rows.filter(function(r){return r[1]==='q'}):[],sh=res?res.rows.filter(function(r){return r[1]==='s'}):[];
-  QROWS=qs;
   var h='';
-  if(LQ.isLatin(q)){var b=LQ.toBn(q);if(b&&b!==q)h+='<p class="mean">আপনি কি <a href="/search/?q='+encodeURIComponent(b)+'">'+esc(b)+'</a> খুঁজছেন?</p>'}
-  else if(top.length&&loc[0].s<80&&loc[0].k==='t'){h+='<p class="mean">আপনি কি <a href="/topic/?t='+encodeURIComponent(top[0][0])+'">'+esc(top[0][1])+'</a> খুঁজছেন?</p>'}
   var best=loc[0];
+  if(!(best&&best.s>=60)){
+    if(LQ.isLatin(q)){var b=LQ.toBn(q);if(b&&b!==q)h+='<p class="mean">আপনি কি <a href="/search/?q='+encodeURIComponent(b)+'">'+esc(b)+'</a> খুঁজছেন?</p>'}
+    else if(top.length&&best.k==='t'){h+='<p class="mean">আপনি কি <a href="/topic/?t='+encodeURIComponent(top[0][0])+'">'+esc(top[0][1])+'</a> খুঁজছেন?</p>'}
+  }
+  // একই প্রশ্ন দুবার নয়; পরীক্ষার নাম লিখলে শব্দ-ভাঙা প্রশ্ন নয়
+  var seenQ={};qs=qs.filter(function(r){var k='';try{k=LQ.norm(JSON.parse(r[4]).q)}catch(e){}if(seenQ[k])return false;seenQ[k]=1;return true});
+  if(res&&res.wide&&best&&best.k==='x'&&best.s>=60)qs=[];
+  QROWS=qs;
   if(best&&best.s>=60){
-    if(best.k==='t'){var t=P.idx.t[best.i];h+='<a class="best" href="/topic/?t='+encodeURIComponent(t[0])+'"><small>সেরা মিল · টপিক</small><b>'+esc(t[1])+'</b><small>'+esc((SUB[t[2]]||[])[1])+' · '+bn(t[4])+'টি প্রশ্ন অনুশীলন করুন</small></a>';top=top.slice(1)}
-    else{var x=P.idx.x[best.i];h+='<a class="best" href="'+esc(x[1])+'"><small>সেরা মিল · পরীক্ষা</small><b>'+esc(x[0])+'</b><small>পুরো প্রশ্নপত্র দিন</small></a>';ex=ex.slice(1)}
+    if(best.k==='t'){var t=P.idx.t[best.i];h+='<a class="best" href="/topic/?t='+encodeURIComponent(t[0])+'"><b>'+esc(t[1])+'</b><small>'+esc((SUB[t[2]]||[])[1])+', '+bn(t[4])+'টি প্রশ্ন</small></a>';top=top.slice(1)}
+    else{var x=P.idx.x[best.i];h+='<a class="best" href="'+esc(x[1])+'"><b>'+esc(x[0])+'</b><small>এই প্রশ্নে পরীক্ষা দিন</small></a>';ex=ex.slice(1)}
   }
   h+=group('টপিক',top,3,topicRow,'gt');
   h+=group('পরীক্ষা',ex,2,examRow,'gx');
+  if(res&&res.wide&&qs.length)h+='<p class="note">পুরো কথাটা একসাথে মেলেনি, তাই আলাদা শব্দ ধরে খুঁজেছি।</p>';
   h+=group('বিগত প্রশ্ন',qs,5,qRow,'gq');
-  h+=group('শিটের অংশ',sh,3,sheetRow,'gs');
-  if(res&&res.wide)h+='<p class="note">পুরো কথাটা একসঙ্গে পাইনি; আলাদা শব্দে যা পেলাম তা দেখাচ্ছি।</p>';
+  h+=group('লেকচার শিটে',sh,3,sheetRow,'gs');
   if(err)h+='<p class="note">'+(err==='off'?'নেট নেই, তাই বিগত প্রশ্ন আর শিটের ভেতরে খোঁজা যায়নি। টপিক আর পরীক্ষার ফল ওপরে।':err==='short'?'প্রশ্নের ভেতরে খুঁজতে অন্তত ৩ অক্ষর লিখুন।':'প্রশ্নের ভেতরে খোঁজা এখন যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।')+'</p>';
   if(!h||(!best&&!qs.length&&!sh.length&&!err)){
-    h='<div class="none"><p><b>“'+esc(q)+'” দিয়ে কিছু পাইনি।</b></p><p>বানান একটু বদলে দেখুন, বা ছোট করে লিখুন (যেমন পুরো বাক্যের বদলে মূল শব্দটা)। বিষয় ধরে দেখতে চাইলে <a href="/subject/">সব বিষয়</a>।</p></div>'+h;
+    h='<div class="none"><p><b>“'+esc(q)+'” লিখে কিছু পাওয়া যায়নি।</b></p><p>বানান বদলে বা শুধু মূল শব্দটা লিখে দেখুন। বিষয় ধরে দেখতে চাইলে <a href="/subject/">সব বিষয়</a>।</p></div>'+h;
   }
   out.innerHTML=h;
 }
@@ -130,13 +138,15 @@ out.addEventListener('click',function(e){
 });
 function go(q){
   q=String(q||'').trim();if(!q){out.innerHTML='';return}
+  var my=++SEQ;
   idx().then(function(P){
+    if(my!==SEQ)return;
     var loc=LQ.find(P,q,12);
     render(q,loc,null);
     if(LQ.norm(q).length<3){render(q,loc,null,'short');return}
     if(navigator.onLine===false){render(q,loc,null,'off');return}
-    api(q).then(function(res){render(q,loc,res)},function(){render(q,loc,null,navigator.onLine===false?'off':'err')});
-  },function(){out.innerHTML='<p class="note">খোঁজার তালিকা খোলা গেল না। নেট দেখে আবার চেষ্টা করুন।</p>'});
+    api(q).then(function(res){if(my===SEQ)render(q,loc,res)},function(){if(my===SEQ)render(q,loc,null,navigator.onLine===false?'off':'err')});
+  },function(){out.innerHTML='<p class="note">খোঁজা চালু হয়নি। নেট দেখে আবার চেষ্টা করুন।</p>'});
 }
 $('f').addEventListener('submit',function(e){e.preventDefault();var q=inp.value.trim();history.replaceState(null,'','/search/'+(q?'?q='+encodeURIComponent(q):''));go(q)});
 var q0=new URLSearchParams(location.search).get('q')||'';
