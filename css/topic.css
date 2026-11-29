@@ -47,3 +47,49 @@ body.tp{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .tp-miss li{border-bottom:1px solid #d9d2c3}
 .tp-miss li a{min-height:48px;display:flex;align-items:center;font-size:15px}
 @media (min-width:900px){.tp-gap{height:40px}}
+/* ১০টির রাউন্ড (ক-৬), নকশা FinalTopic-এর "প্রশ্ন চলছে" আর "১০টি শেষ" */
+.tp-on .lys-h,.tp-on .lys-bc,.tp-on .tp-bc{display:none!important}
+.rn{margin:0 -16px}
+.rn-h{height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px 0 6px;border-bottom:1px solid #e2dccf}
+#fin .rn-h{padding:0 16px}
+.rn-h span{font-size:14px;color:#3d4148;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-h b{flex:none;font-size:14.5px;color:#13294b}
+#rnStop{flex:none;min-height:44px;padding:0 10px;border:0;background:none;font-size:14.5px;font-weight:700;color:#13294b;cursor:pointer;text-decoration:underline}
+.rn-bub{margin:12px 16px 0;display:flex;justify-content:space-between}
+#fin .rn-bub{margin:12px 0 0}
+.rn-bub i{font-style:normal;width:26px;height:26px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:13px;border:1.5px solid #b9b2a2;color:#5b5f66}
+.rn-bub i.ok{background:#13294b;border-color:#13294b;color:#fff}
+.rn-bub i.no{background:#fff;color:#c8326a;border:2px solid #c8326a;text-decoration:line-through}
+.rn-bub i.cur{border:3px solid #c8326a;color:#13294b;font-weight:700}
+.rn-b{margin:16px 16px 0}
+#fin .rn-b{margin-top:18px}
+.rn-src{display:inline-block;font-size:13px;font-weight:700;color:#8a6116;border:1px solid #8a6116;padding:1px 8px;margin-bottom:10px}
+.rn-qt{margin:0;font-size:18px;font-weight:600;line-height:1.6;color:#1d1f21;outline:0}
+.rn-o{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.rn-op{width:100%;min-height:54px;padding:8px 12px;border-radius:3px;display:flex;align-items:center;gap:12px;text-align:left;color:#1d1f21;background:#fff;border:1px solid #d9d2c3;cursor:pointer}
+.rn-op:focus-visible,.rn-pri:focus-visible,.rn-sec:focus-visible,#rnStop:focus-visible,.rn-back:focus-visible{outline:2px solid #13294b;outline-offset:2px}
+.rn-k{flex:none;width:30px;height:30px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:14px;border:1.6px solid #c8326a;color:#c8326a}
+.rn-t{flex:1;font-size:16px;line-height:1.45}
+.rn-m{flex:none;font-size:13px;font-weight:700}
+.rn-m:empty{display:none}
+.rn-op:disabled{cursor:default}
+.rn-op.right{background:#e7ebf2;border:2px solid #13294b}.rn-op.right .rn-k{background:#13294b;border-color:#13294b;color:#fff}.rn-op.right .rn-m{color:#13294b}
+.rn-op.mine{background:#fbe9ef;border:2px solid #c8326a}.rn-op.mine .rn-k{background:#c8326a;color:#fff}.rn-op.mine .rn-m{color:#c8326a}
+.rn-op.dim{border-color:#e2dccf;color:#5b5f66}.rn-op.dim .rn-k{border:1.5px solid #b9b2a2;color:#5b5f66}
+.rn-rule{margin:12px 0 0;font-size:13.5px;color:#5b5f66}
+.rn-v{margin:12px 0 0;font-size:15px;font-weight:700}.rn-v.ok{color:#13294b}.rn-v.no{color:#c8326a}
+.rn-e{margin-top:8px;padding:10px 12px;border-left:4px solid #e0b45c;background:#fffdf8;font-size:14.5px;line-height:1.7;overflow-wrap:anywhere}
+.rn-e p{margin:0 0 8px}.rn-e p:last-child{margin:0}.rn-e ul,.rn-e ol{margin:4px 0 8px;padding-left:20px}
+.rn-e table{border-collapse:collapse;max-width:100%;display:block;overflow-x:auto}.rn-e td,.rn-e th{border:1px solid #d9d2c3;padding:4px 6px}
+.rn-pri,.rn-sec{margin-top:12px;width:100%;min-height:52px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none!important;box-sizing:border-box}
+.rn-pri{border:0;background:#c8326a;color:#fff!important}
+.rn-navy{background:#13294b}
+.rn-sec{margin-top:8px;border:1.5px solid #13294b;background:#fffdf8;color:#13294b!important}
+.rn-err{margin:16px;font-size:15px;line-height:1.65}
+#fin h1{font-size:26px;line-height:1.4;outline:0}
+.rn-ask{margin:14px 0 0;font-size:15px;line-height:1.65}
+.rn-ln{margin-top:6px;min-height:44px;display:flex;align-items:center;font-size:14.5px}
+.rn-login{margin-top:8px;padding:10px 12px;border:1px dashed #8a6116;border-radius:3px;display:flex;align-items:center;gap:10px}
+.rn-login p{margin:0;flex:1;font-size:13.5px;line-height:1.55;color:#3d4148}
+.rn-login a{flex:none;min-height:44px;padding:0 12px;border:1px solid #13294b;border-radius:3px;background:#fff;text-decoration:none;display:flex;align-items:center;font-size:14px;font-weight:700}
+.rn-back{margin-top:6px;min-height:44px;padding:0;border:0;background:none;font-size:14.5px;color:#13294b;text-decoration:underline;cursor:pointer}
