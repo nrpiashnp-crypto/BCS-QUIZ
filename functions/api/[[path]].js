@@ -46,6 +46,7 @@
    নিজের পরিকল্পনা, অবস্থা-যাচাই (/plan/<সেট>/, /admin/diag/): নিচে "নিজের পরিকল্পনা" অংশের মাথায় সব পথ।
    আমার চাকরি (/myjobs/, /admin/jobs/): নিচে "আমার চাকরি" অংশের মাথায় সব পথ।
    "আজ" পাতা, সাইটে কাজের সময় আর জুটি (/today/, GET /api/today, POST /api/here, /api/pair/*; D1 sday, pair, pinv, nudge), দল (/group/, /api/grp*; D1 grp, gmem, gmsg): নিচে "আজ" অংশে।
+   টপিকের অগ্রগতি আর ভুলের খাতা (লগইন করা প্রার্থী; GET/POST /api/me/progress, /api/me/mistakes; D1 uprog, umiss): functions/api/me/progress.js।
    শিক্ষকের সাপ্তাহিক রপ্তানি (GET /api/export/teacher, রপ্তানির চাবি দিয়ে): নিচে "শিক্ষকের সাপ্তাহিক রপ্তানি" অংশে। */
 const COOKIE = 'lb_s', AGE = 180 * 86400;
 const MAX_BATCH = 300, MAX_ROWS = 3000;
@@ -3322,6 +3323,8 @@ export async function onRequest({request: req, env}) {
     if (path === 'delete' && m === 'POST') {
       await attqTable(db); await diagSetup(db); await jobsSetup(db); await sdaySetup(db); await pairSetup(db); await grpSetup(db); await gameSetup(db);
       const gm = await grpMine(db, u);
+      // খ-৫খ-এর টপিকের অগ্রগতি আর ভুলের খাতা (functions/api/me/progress.js); টেবিল না থাকলে কিছু করার নেই
+      try { await db.batch([db.prepare('DELETE FROM uprog WHERE uid = ?').bind(u.id), db.prepare('DELETE FROM umiss WHERE uid = ?').bind(u.id)]); } catch (e) { /* টেবিল এখনো তৈরি হয়নি */ }
       await db.batch([
         db.prepare('DELETE FROM gmem WHERE uid = ?').bind(u.id),
         db.prepare('DELETE FROM gmsg WHERE uid = ?').bind(u.id),
