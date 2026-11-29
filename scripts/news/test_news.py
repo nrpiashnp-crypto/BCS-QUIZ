@@ -556,5 +556,65 @@ class PickerTest(unittest.TestCase):
                 picker.OUT = old
 
 
+class MasikTest(unittest.TestCase):
+    """মাসিক লিয়ানা (দ-৪১): বিষয়-ম্যাপ, মাসের ফাইল, পাতা — AI ছাড়া, একই ডেটায় একই ফল।"""
+
+    def _item(self, i, sec, cat, title="শিরোনাম", score=8):
+        return {"id": f"2026-11-0{i}-01", "title": title, "short": "ছোট", "detail": "বিস্তারিত", "exam_point": "তথ্য",
+                "section": sec, "section_bn": "বাংলাদেশ", "category": cat, "score": score, "facts": [], "sources": []}
+
+    def test_subject_map(self):
+        import subjects
+        f = subjects.subject_of
+        self.assertEqual(f({"section": "bd", "category": "economy"}), "economy")
+        self.assertEqual(f({"section": "intl", "category": "index"}), "economy")
+        self.assertEqual(f({"section": "gk", "category": "scitech"}), "science")
+        self.assertEqual(f({"section": "intl", "category": "election"}), "international")
+        self.assertEqual(f({"section": "gk", "category": "sports", "title": "আর্সেনাল শীর্ষে"}), "international")
+        self.assertEqual(f({"section": "gk", "category": "award", "title": "বাংলাদেশের পুরস্কার"}), "bangladesh")
+        self.assertEqual(f({"section": "bd", "category": "law"}), "bangladesh")
+        self.assertEqual(f({"section": "bd", "category": "law", "subject": "bangla_english"}), "bangladesh")
+
+    def test_build_and_page(self):
+        import masik
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = root / "news"
+            (nd / "day").mkdir(parents=True)
+            (root / "circular" / "data").mkdir(parents=True)
+            days = [("2026-11-01", [self._item(1, "bd", "law"), self._item(1, "gk", "index", score=9)]),
+                    ("2026-11-02", [self._item(2, "intl", "election")]),
+                    ("2026-10-31", [self._item(3, "bd", "economy")])]
+            for d, items in days:
+                for it in items:
+                    it["id"] = it["id"].replace("2026-11-0", d[:8])
+                common.write_json(nd / "day" / f"{d}.json", {"date": d, "top": items, "more": []})
+            common.write_json(root / "circular" / "data" / "2026-11-05-abc.json", {"published": "2026-11-05", "total_posts": 12})
+            common.write_json(root / "circular" / "data" / "2026-11-06-def.json", {"published": "2026-10-30", "total_posts": 5})
+            self.assertEqual(masik.prev_month(dt.date(2026, 12, 1)), "2026-11")
+            ch = masik.ensure(dt.date(2026, 12, 1), nd, root)
+            self.assertEqual(ch, ["news/masik/2026-11.json"])
+            self.assertEqual(masik.ensure(dt.date(2026, 12, 5), nd, root), [])        # একই ডেটা → বদল নেই, প্রকাশের তারিখ অটুট
+            data = json.loads((nd / "masik" / "2026-11.json").read_text(encoding="utf-8"))
+            self.assertEqual(data["published"], "2026-12-01")
+            self.assertEqual(data["news_total"], 3)                                   # অক্টোবরের খবর বাদ
+            self.assertEqual(data["jobs"], {"count": 1, "posts": 12})
+            by = {s["key"]: len(s["news"]) for s in data["subjects"]}
+            self.assertEqual(by, {"bangladesh": 1, "international": 1, "science": 0, "economy": 1, "bangla_english": 0})
+            self.assertEqual(len(data["special"]), 1)
+            self.assertTrue(data["subjects"][0]["news"][0]["href"].startswith("/news/2026/11/01/#"))
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-02", "n": 1}, {"date": "2026-11-01", "n": 2}], "latest": "2026-11-02"})
+            changed = build_pages.build_all(nd, root)
+            self.assertIn("news/masik/2026-11/index.html", changed)
+            self.assertIn("news/masik/index.html", changed)
+            page = (nd / "masik" / "2026-11" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("মাসিক লিয়ানা", page)
+            self.assertIn('href="/subject/economics/"', page)
+            self.assertNotIn("বিজ্ঞান ও প্রযুক্তি</b>", page)                         # খালি বিষয় লুকানো
+            self.assertIn("/news/masik/2026-11/", (nd / "index.html").read_text(encoding="utf-8"))
+            day = (nd / "2026" / "11" / "01" / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn(".mz{", day)                                             # মাসিকের CSS শুধু মাসিকের পাতায়
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

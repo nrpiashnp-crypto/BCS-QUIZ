@@ -98,12 +98,12 @@
 **খবর → বিষয় (স্ক্রিপ্টে, AI নয়):** দিনের ফাইলের `section` আর `category` থেকে।
 | বিষয় (`key`) | খবর আসে | প্রশ্নব্যাংকের বিষয় (`subject/idx/`) |
 |---|---|---|
-| `bangladesh` বাংলাদেশ বিষয়াবলি | `section` bd, আর `category` law, election, agreement, organization, award, sports | bangladesh, samprotik |
-| `international` আন্তর্জাতিক | `section` intl (অর্থনীতি-বিজ্ঞান বাদে) | international |
+| `bangladesh` বাংলাদেশ বিষয়াবলি | `section` bd (অর্থনীতি-বিজ্ঞান বাদে); `section` gk হলে শুধু শিরোনামে "বাংলাদেশ" থাকলে | bangladesh, samprotik |
+| `international` আন্তর্জাতিক | `section` intl, আর বাকি `section` gk (খেলা, পুরস্কার, সংস্থা) — অর্থনীতি-বিজ্ঞান বাদে | international |
 | `science` বিজ্ঞান ও প্রযুক্তি | `category` scitech | science, ict |
 | `economy` অর্থনীতি | `category` economy, index | economics |
 | `bangla_english` বাংলা ও ইংরেজি | (খবর নয়) | bangla, english (দিন পালা করে) |
-`section` gk হলে `category` দেখে বসে; কোনোটায় না মিললে `bangladesh`। দ-২১-এ সংবাদ-বট বাছাইয়ের সময়ই `subject` ঘর দেবে; তখন এই ছক শুধু পুরোনো দিনের জন্য।
+আগে `category` (economy/index → অর্থনীতি, scitech → বিজ্ঞান), তারপর `section`। কোড: `scripts/news/subjects.py`। দ-২১-এ সংবাদ-বট বাছাইয়ের সময়ই `subject` ঘর দেবে; তখন এই ছক শুধু পুরোনো দিনের জন্য।
 
 **প্রশ্ন (দ-২২):** শুধু সাইটের যাচাই করা প্রশ্নব্যাংক (`subject/data/t/<টপিক>/<সেট>.json`, সূচি `subject/idx/<বিষয়>.json`) থেকে; AI-বানানো প্রশ্ন কখনো নয়।
 `ref` = টপিক-আইডি `t`, সেট-ফাইল `s`, ক্রম `i`। `src` = প্রশ্নের উৎস-চিহ্ন (পরীক্ষা-সাল; সেটের লেবেল থেকে)। ৯০ দিনে একই `ref` আবার নয় (`news/issue/used.json`-এ খাতা)। প্রশ্ন "এই বিষয়ের", খবরের নয়।

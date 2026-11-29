@@ -328,6 +328,12 @@ def publish(ds: str, ship: bool = True) -> str:
         build.update_month(day)
         build.update_index(day)
         build.rebuild_all()                           # পুরোনো দিন বদলালেও সূচি আর মাস ঠিক থাকে
+        try:                                          # মাসিক লিয়ানা: আগের মাসের সংখ্যা (দ-৪১); ভাঙলে দিনের খবর আটকায় না
+            import masik  # noqa: E402
+            for f in masik.ensure(dt.datetime.now(DHAKA).date()):
+                log(f"মাসিক লিয়ানা: {f}")
+        except Exception as e:  # noqa: BLE001
+            log(f"মাসিক লিয়ানা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
         import build_pages  # noqa: E402
         build_pages.build_all()
         y, m, dd = ds.split("-")
