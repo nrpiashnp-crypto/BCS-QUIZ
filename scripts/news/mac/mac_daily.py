@@ -334,6 +334,12 @@ def publish(ds: str, ship: bool = True) -> str:
                 log(f"মাসিক লিয়ানা: {f}")
         except Exception as e:  # noqa: BLE001
             log(f"মাসিক লিয়ানা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
+        try:                                          # দৈনিক লিয়ানা: এই দিনের খবরের সংখ্যা = পরের দিনের তারিখে (দ-১২/১৩)
+            import issue  # noqa: E402
+            for f in issue.ensure(dt.date.fromisoformat(ds) + dt.timedelta(days=1)):
+                log(f"দৈনিক লিয়ানা: {f}")
+        except Exception as e:  # noqa: BLE001
+            log(f"দৈনিক লিয়ানার সংখ্যা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
         import build_pages  # noqa: E402
         build_pages.build_all()
         y, m, dd = ds.split("-")

@@ -621,7 +621,7 @@ class IssueTest(unittest.TestCase):
 
     def _setup(self, root: Path):
         nd = root / "news"
-        items = [{"id": f"2026-11-26-0{i}", "title": t, "section": s, "category": c, "score": sc}
+        items = [{"id": f"2026-11-26-0{i}", "title": t, "section": s, "category": c, "score": sc, "short": "ছোট", "detail": "বিস্তারিত", "section_bn": "বাংলাদেশ"}
                  for i, (t, s, c, sc) in enumerate([("বাজেট ঘোষণা", "bd", "economy", 9), ("জাতিসংঘের সভা", "intl", "organization", 7),
                                                      ("নতুন উপগ্রহ", "gk", "scitech", 8), ("সংসদে আইন", "bd", "law", 6)], 1)]
         common.write_json(nd / "day" / "2026-11-26.json", {"date": "2026-11-26", "top": items[:3], "more": items[3:]})
@@ -697,6 +697,30 @@ class IssueTest(unittest.TestCase):
             self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), ["news/issue/2026-11-27.json", "news/issue/index.json"])
             self.assertEqual(issue.ensure(dt.date(2026, 11, 27), nd, root), [])                       # একই ডেটা → বদল নেই
             self.assertEqual(json.loads((nd / "issue" / "index.json").read_text(encoding="utf-8")), {"latest": "2026-11-27", "issues": ["2026-11-27"]})
+
+    def test_issue_page(self):
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-26", "n": 4}], "latest": "2026-11-26"})
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            changed = build_pages.build_all(nd, root)
+            self.assertIn("news/sonkhya/2026-11-27/index.html", changed)
+            page = (nd / "sonkhya" / "2026-11-27" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("দৈনিক লিয়ানা", page)
+            self.assertIn("২৬ নভেম্বর-এর খবর", page)
+            self.assertIn('id="niyog"', page)
+            self.assertIn("শেষ হচ্ছে, আর ২ দিন", page)                                 # ২৯/১১ শেষ, সংখ্যা ২৭/১১
+            self.assertIn('href="https://bpsc.gov.bd/a.pdf"', page)                      # নোটিশে মূল লিংক
+            self.assertIn('href="/news/2026/11/26/#2026-11-26-01"', page)
+            self.assertNotIn("বিজ্ঞাপন", page)
+            landing = (nd / "index.html").read_text(encoding="utf-8")
+            self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", landing)                  # /news/ = সর্বশেষ সংখ্যা
+            (nd / "issue" / "2026-11-27.json").rename(nd / "issue" / "x.bak")
+            build_pages.build_all(nd, root)
+            self.assertNotIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))   # সংখ্যা নেই → আগের মতো
+            self.assertNotIn(".bx{", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # নিজের CSS শুধু নিজের পাতায়
 
 
 if __name__ == "__main__":

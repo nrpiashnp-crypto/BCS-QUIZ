@@ -358,6 +358,124 @@ def masik_index(all_m: dict) -> str:
     return "".join(h)
 
 
+
+ISSUE_CSS = """
+.dz{padding:4px 0 8px;margin:0 0 14px;border-bottom:3px double #13294b}
+.dz h1{font-family:inherit;font-weight:700;font-size:28px;line-height:1.15;color:#13294b;margin:0}
+.dz small{display:block;font-size:13px;color:#5d5a55}
+.dz p{margin:6px 0 0;font-size:15px}
+.dg{display:flex;flex-direction:column;gap:14px}
+.bx{border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:12px 14px;box-shadow:4px 4px 0 #c8326a}
+.bx h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;font-size:18px;font-weight:700;color:#13294b}
+.bx h2 small{font-size:13px;font-weight:400;color:#5d5a55}
+.bx .rw{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:5px 0;border-top:1px solid #e6d3d9;font-size:15px;line-height:1.4;color:#1d1f21;text-decoration:none}
+.bx .rw:first-of-type{border-top:0}
+.bx .rw .g{color:#c8326a;flex:none;font-size:14px}
+.bx .mt{font-size:13px;color:#5d5a55}
+.bx .lt{color:#b3261e;font-weight:600}
+.tk{border-top:3px double #13294b;padding-top:10px}
+.tk h2{font-size:18px;font-weight:700;color:#13294b;margin:0 0 8px}
+.tk div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tk a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.4px solid #13294b;border-radius:3px;background:#fffdf7;font-size:14px;text-decoration:none}
+@media (min-width:960px){.wrap.iss{max-width:1000px}.dg{display:grid;grid-template-columns:640px 1fr;gap:18px 24px;align-items:start}
+.dg .l,.dg .r{display:flex;flex-direction:column;gap:14px}}
+"""
+ISSUE_SUB = {"bangladesh": "বাংলাদেশ", "international": "আন্তর্জাতিক", "science": "বিজ্ঞান", "economy": "অর্থনীতি"}
+ISSUES: list[str] = []    # build_all ভরে: যে তারিখের সংখ্যা আছে (নতুন আগে)
+
+
+def issue_path(date: str) -> str:
+    return f"/news/sonkhya/{date}/"
+
+
+def _short(date: str) -> str:
+    d = dt.date.fromisoformat(date[:10])
+    return f"{bn(d.day)} {MONTHS[d.month - 1]}"
+
+
+def issue_body(data: dict) -> str:
+    """দৈনিক লিয়ানার সংখ্যা (দ-১৩; নকশা "প্রথম পাতা" + Fable-সংশোধন): শুধু সূচি, প্রতিটা সারি পুরো লিংক।
+    প্রশ্ন, গুজব-বাক্স, বিজ্ঞাপন এখানে নয়; বিষয়ের পাতা (দ-২৩) না হওয়া পর্যন্ত বিষয়ের সারি দিনের পাতায় যায়।"""
+    date, nd = data["date"], data["news_date"]
+    jobs = data.get("jobs") or {}
+    L, R = [], []
+    if data.get("glance"):
+        rows = "".join(f'<a class="rw" href="{esc(g["href"])}"><span>{esc(g["text"])}</span><span class="g">{esc(g["go"])} →</span></a>'
+                       for g in data["glance"])
+        L.append(f'<section class="bx"><h2>এক নজরে <small>সকাল ৭টা</small></h2>{rows}</section>\n')
+    if data.get("top"):
+        rows = "".join(f'<a class="rw" href="{esc(t["href"])}"><span>{esc(t["title"])} <span class="mt">· {esc(ISSUE_SUB.get(t.get("subject"), ""))}</span></span><span class="g">→</span></a>'
+                       for t in data["top"])
+        L.append(f'<section class="bx"><h2>প্রধান খবর <small>{bn(len(data["top"]))}টা</small></h2>{rows}'
+                 f'<p class="mt" style="margin:6px 0 0">চাপলে দিনের পাতায় পুরো সারাংশ আর মূল সূত্রের লিংক</p></section>\n')
+    subs = [s for s in data.get("subjects", []) if s.get("news")]
+    be = next((s for s in data.get("subjects", []) if s["key"] == "bangla_english"), None)
+    if subs or be:
+        rows = ""
+        for s in subs:
+            more = s.get("news_total", len(s["news"])) - 1
+            rows += (f'<a class="rw" href="{esc(s["news"][0]["href"])}"><span><b>{esc(s["name"])}</b><br><span class="mt">{esc(s["news"][0]["title"])}'
+                     + (f" · আরও {bn(more)}" if more > 0 else "") + '</span></span><span class="g">খবর →</span></a>')
+        if be:
+            rows += ('<a class="rw" href="/subject/bangla/"><span><b>বাংলা ও ইংরেজি</b><br><span class="mt">খবর নয়, প্রশ্নব্যাংক থেকে</span></span>'
+                     '<span class="g">প্রশ্ন দিন →</span></a>')
+        L.append(f'<section class="bx"><h2>বিষয় ধরে আজকের খবর</h2>{rows}</section>\n')
+    if jobs.get("new") or jobs.get("closing"):
+        seen, rows = set(), ""
+        for j in [*jobs.get("new", []), *jobs.get("closing", [])][:6]:
+            if j["id"] in seen:
+                continue
+            seen.add(j["id"])
+            left = (dt.date.fromisoformat(j["deadline"]) - dt.date.fromisoformat(date)).days if j.get("deadline") else None
+            end = (f'শেষ: {_short(j["deadline"])}' if j.get("deadline") else "")
+            if left is not None and 0 <= left <= 3:
+                end += ' · <span class="lt">' + ("আজই শেষ" if left == 0 else f"শেষ হচ্ছে, আর {bn(left)} দিন") + "</span>"
+            rows += (f'<a class="rw" href="{esc(j["href"])}"><span>{esc(j["org"])} · {esc(j["post"])} · <b>{bn(j["posts"])} পদ</b>'
+                     f'<br><span class="mt">{end}</span></span><span class="g">→</span></a>')
+        rows += '<a class="rw" href="/circular/" style="font-weight:600"><span>সব বিজ্ঞপ্তি দেখুন</span><span class="g">→</span></a>'
+        R.append(f'<section class="bx" id="niyog"><h2>নিয়োগ <small>নতুন {bn(len(jobs.get("new", [])))} · খোলা {bn(jobs.get("open_total", 0))}</small></h2>{rows}</section>\n')
+    if data.get("notices"):
+        rows = "".join(f'<a class="rw" href="{esc(n["notice"])}" rel="noopener nofollow" target="_blank"><span><b>{esc(n["org"])}:</b> {esc(n["title"])}'
+                       f'<br><span class="mt">{_short(n["date"])}</span></span><span class="g">মূল নোটিশ →</span></a>' for n in data["notices"][:5])
+        R.append(f'<section class="bx" id="notice"><h2>পরীক্ষা, ফল ও প্রবেশপত্র <small>{bn(len(data["notices"]))}টা</small></h2>{rows}</section>\n')
+    older = [d for d in ISSUES if d < date][:1]
+    shelf = ([f'<a href="{issue_path(older[0])}">আগের সংখ্যা ({_short(older[0])})</a>'] if older else []) \
+        + [f'<a href="{day_path(nd)}">{_short(nd)}-এর পূর্ণ পাতা</a>'] \
+        + (['<a href="/news/masik/">মাসিক লিয়ানা</a>'] if MASIK else [])
+    R.append(f'<section class="tk"><h2>সংখ্যার তাক</h2><div>{"".join(shelf)}</div></section>\n')
+    return (f'<header class="dz"><h1>দৈনিক লিয়ানা</h1><small>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ</small>'
+            f'<p><b>{_short(nd)}-এর খবর</b> · {_short(date)} সকালের সংখ্যা</p></header>\n'
+            f'<div class="dg"><div class="l">{"".join(L)}</div><div class="r">{"".join(R)}</div></div>\n')
+
+
+def issue_page(data: dict, path: str | None = None) -> str:
+    date = data["date"]
+    p = path or issue_path(date)
+    h = [head(f"দৈনিক লিয়ানা: {_short(date)} {bn(date[:4])}-এর সংখ্যা · লিয়ানা বুকস",
+              f"চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ: {_short(data['news_date'])}-এর খবর, নতুন নিয়োগ, পরীক্ষা ও ফলের নোটিশ।",
+              p, ISSUE_CSS).replace('<main class="wrap">', '<main class="wrap iss">'),
+         crumb(("/news/", "দৈনিক লিয়ানা"), (None, f"{_short(date)}-এর সংখ্যা")), issue_body(data), foot()]
+    return "".join(h)
+
+
+def issue_landing(data: dict, idx: list[dict], months: list[str]) -> str:
+    """/news/: সর্বশেষ সংখ্যা, নিচে আগের দিনের খবর আর মাসের লিংক (পুরোনো লিংক অটুট)।"""
+    h = [head("দৈনিক লিয়ানা: চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ · লিয়ানা বুকস",
+              "প্রতিদিন সকালে আগের দিনের গুরুত্বপূর্ণ খবর, নতুন নিয়োগ, পরীক্ষা ও ফলের নোটিশ, বিষয় ধরে।", "/news/", ISSUE_CSS)
+         .replace('<main class="wrap">', '<main class="wrap iss">'), issue_body(data)]
+    older = [d for d in idx if d["date"] != data["news_date"]][:LANDING_N]
+    if older:
+        h.append('<h2 class="sh">আগের দিনের খবর</h2>\n<ul class="days">\n')
+        h.extend(f'<li><a href="{day_path(d["date"])}"><b>{esc(dlabel(d["date"]))}</b>, {WEEKDAYS[dt.date.fromisoformat(d["date"]).weekday()]}</a><span>{bn(d["n"])}টি গুরুত্বপূর্ণ সংবাদ</span></li>\n' for d in older)
+        h.append("</ul>\n")
+    if months:
+        h.append('<h2 class="sh">মাসের গুরুত্বপূর্ণ সংবাদ</h2>\n<ul class="days">\n')
+        h.extend(f'<li><a href="{month_path(m)}">{esc(mlabel(m))}</a></li>\n' for m in months)
+        h.append("</ul>\n")
+    h.append(foot())
+    return "".join(h)
+
+
 def write(path: Path, text: str) -> bool:
     """বদলালে তবেই লেখে (কমিটে অকারণ বদল নয়)।"""
     if path.exists() and path.read_text(encoding="utf-8") == text:
@@ -402,8 +520,16 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         put(f"masik/{m}/index.html", masik_page(data, sorted(masik, reverse=True)))
     if masik:
         put("masik/index.html", masik_index(masik))
+    issues = {p.stem: read_json(p) for p in sorted((nd / "issue").glob("????-??-??.json"))}
+    ISSUES[:] = sorted(issues, reverse=True)
+    for d, data in issues.items():
+        put(f"sonkhya/{d}/index.html", issue_page(data))
     latest = days.get(index.get("latest") or dates[0]) or days[next(iter(days))]
-    put("index.html", landing(latest, [d for d in idx if d["date"] in days], months_all))
+    cur = issues.get(ISSUES[0]) if ISSUES else None
+    if cur and cur.get("news_date") == latest["date"]:      # সর্বশেষ দিনের সংখ্যা আছে → /news/ = দৈনিক লিয়ানা
+        put("index.html", issue_landing(cur, [d for d in idx if d["date"] in days], months_all))
+    else:                                                     # সংখ্যা নেই বা পুরোনো → আগের মতো দিনের ৭টা
+        put("index.html", landing(latest, [d for d in idx if d["date"] in days], months_all))
     return changed
 
 
