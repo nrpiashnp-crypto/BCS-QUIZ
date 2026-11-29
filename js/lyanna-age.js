@@ -21,8 +21,8 @@ if(s===0)return '<path d="M20 112 Q14 84 30 74 Q42 68 54 74 Q70 84 64 112 Z" fil
 '<circle class="lya-bl" cx="30" cy="84" r="4" fill="'+SK+'"/><circle class="lya-br" cx="54" cy="84" r="4" fill="'+SK+'"/>'+face(42,58,17,1);
 var g='',tall=s>1,ly=tall?90:92,lh=tall?24:22;
 if(s===3)g+='<rect x="45" y="64" width="20" height="26" rx="4" fill="'+NV+'"/><rect x="45" y="64" width="20" height="9" rx="3" fill="'+GD+'"/>';
-g+='<rect x="34" y="'+ly+'" width="6" height="'+lh+'" rx="3" fill="'+SK+'"/><rect x="44" y="'+ly+'" width="6" height="'+lh+'" rx="3" fill="'+SK+'"/>'+
-'<rect x="32" y="110" width="10" height="5" rx="2.5" fill="'+PK+'"/><rect x="42" y="110" width="10" height="5" rx="2.5" fill="'+PK+'"/>'+
+g+='<g class="lya-ll"><rect x="34" y="'+ly+'" width="6" height="'+lh+'" rx="3" fill="'+SK+'"/><rect x="32" y="110" width="10" height="5" rx="2.5" fill="'+PK+'"/></g>'+
+'<g class="lya-lr"><rect x="44" y="'+ly+'" width="6" height="'+lh+'" rx="3" fill="'+SK+'"/><rect x="42" y="110" width="10" height="5" rx="2.5" fill="'+PK+'"/></g>'+
 '<path d="M27 '+(tall?98:96)+' Q42 58 57 '+(tall?98:96)+' Z" fill="'+PK+'"/>'+
 '<path class="lya-al" d="M30 70 Q22 82 24 90" stroke="'+SK+'" stroke-width="5" stroke-linecap="round" fill="none"/>'+
 '<path class="lya-ar" d="M54 70 Q62 82 60 90" stroke="'+SK+'" stroke-width="5" stroke-linecap="round" fill="none"/>';
@@ -34,14 +34,13 @@ return g}
 function grp(n){var x=String(n),r=x.length>3?x.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+x.slice(-3):x;return bn(r)}
 function tick(el,now){var ms=(now||new Date())-B,d=el.querySelector('[data-lya-d]'),h=el.querySelector('[data-lya-h]');
 if(d)d.textContent=grp(Math.floor(ms/864e5));if(h)h.textContent=grp(Math.floor(ms/36e5))}
-var SAY=[['হি হি, কোলে নাও','g1'],['টা টা','g2'],['আরেকবার আদর','g1'],['লজ্জা লাগে তো','g2']],si=0,HRT=['\u2764\ufe0f','\ud83d\udc95','\ud83d\udc96','\ud83e\ude77','\ud83d\udc97'];
-function love(el){var w=el.querySelector('[data-lya-tap]');if(!w)return;var sv=w.querySelector('svg');
-var g=SAY[si%SAY.length];w.classList.remove('lya-love','g1','g2');void w.offsetWidth;w.classList.add('lya-love',g[1]);clearTimeout(w._t);w._t=setTimeout(function(){w.classList.remove('lya-love','g1','g2')},2000);
-if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
-var b=w.querySelector('.lya-say');if(!b){b=document.createElement('span');b.className='lya-say';b.setAttribute('aria-live','polite');w.appendChild(b)}
-b.textContent=g[0];si++;
-for(var i=0;i<6;i++){var hr=document.createElement('span');hr.className='lya-hrt';hr.setAttribute('aria-hidden','true');hr.textContent=HRT[i%HRT.length];
-hr.style.left=(10+Math.random()*70)+'%';hr.style.animationDelay=(i*.12)+'s';hr.style.fontSize=(18+Math.random()*10|0)+'px';w.appendChild(hr);setTimeout(function(x){return function(){x.remove()}}(hr),2100)}}
+/* চাপ দিলে, আর পর্দায় থাকলে মাঝে মাঝে নিজে থেকেই: ছোট ছোট ভঙ্গি, কোনো কথা নয় (PIASH, ৩০/১১)।
+   g1 হাত তুলে লাফ, g2 হাত নেড়ে টা টা, g3 এদিক-ওদিক দৌড়, g4 ঘুরে দাঁড়ানো, g5 হাততালি, g6 নাচ। */
+var GS=['g1','g2','g3','g4','g5','g6'],GT=[900,1800,1700,1000,1400,1600],gi=0;
+function play(el,k){var w=el.querySelector('[data-lya-tap]');if(!w)return;
+var n=k==null?gi++%GS.length:k;w.classList.remove('lya-love','g1','g2','g3','g4','g5','g6');void w.offsetWidth;
+w.classList.add('lya-love',GS[n]);clearTimeout(w._t);w._t=setTimeout(function(){w.classList.remove('lya-love',GS[n])},GT[n]+200);return GS[n]}
+function love(el){if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}return play(el)}
 function draw(el,now){
 var m=months(now||new Date()),s=stage(m),sc=scale(m,s),t='translate('+(42-42*sc).toFixed(2)+' '+(116-116*sc).toFixed(2)+') scale('+sc+')';
 var sv=el.querySelector('[data-lya-pic]'),a=el.querySelector('[data-lya-age]'),w=el.querySelector('[data-lya-t]');
@@ -53,7 +52,7 @@ function css(){if(document.getElementById('lya-css'))return;var st=document.crea
 st.textContent='.lya-g{transform-box:view-box;transform-origin:42px 116px}.lya-on .lya-g{animation:lyaG .9s ease-out both}.lya-on .lya-e{animation:lyaB 5s 1.2s infinite;transform-box:fill-box;transform-origin:center}'+
 '@keyframes lyaG{from{transform:scale(.9)}to{transform:none}}@keyframes lyaB{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}'+
 '.lya-h{opacity:0}.lya-ck{transform-box:fill-box;transform-origin:center;transition:transform .3s,opacity .3s}.lya-e{transition:opacity .15s}'+
-'[data-lya-tap]{position:relative;flex:none;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}'+
+'[data-lya-tap]{position:relative;overflow:visible;flex:none;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}'+
 '[data-lya-tap]:focus:not(:focus-visible){outline:none}[data-lya-tap]:focus-visible{outline:2px solid #13294b;outline-offset:2px}'+
 '.lya-love .lya-e{opacity:0}.lya-love .lya-h{opacity:1}.lya-love .lya-ck{opacity:1;transform:scale(2.1)}'+
 '.lya-al,.lya-ar,.lya-bl,.lya-br{transform-box:fill-box;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}.lya-al{transform-origin:100% 0}.lya-ar{transform-origin:0 0}.lya-bl,.lya-br{transform-origin:center}'+
@@ -61,20 +60,30 @@ st.textContent='.lya-g{transform-box:view-box;transform-origin:42px 116px}.lya-o
 '.g2 .lya-g{animation:lyaW .8s ease-in-out}.g2 .lya-ar{animation:lyaV .45s ease-in-out 4 alternate}.g2 .lya-br{animation:lyaVb .45s ease-in-out 4 alternate}'+
 '@keyframes lyaJ{0%,100%{transform:none}30%{transform:translateY(-7px)}55%{transform:none}75%{transform:translateY(-3px)}}'+
 '@keyframes lyaV{from{transform:rotate(-125deg)}to{transform:rotate(-165deg)}}@keyframes lyaVb{from{transform:translate(4px,-14px)}to{transform:translate(8px,-12px)}}'+
-'.lya-hrt{position:absolute;bottom:45%;font-size:20px;line-height:1;pointer-events:none;animation:lyaH 1.9s ease-out forwards;opacity:0}'+
-'.lya-say{position:absolute;left:50%;top:-6px;transform:translateX(-50%);background:#fffdf8;border:1px solid #c8326a;color:#c8326a;font-size:13px;font-weight:700;white-space:nowrap;padding:2px 8px;border-radius:12px;opacity:0;pointer-events:none}'+
-'.lya-love .lya-say{animation:lyaS 2s ease-out}'+
+'.lya-ll,.lya-lr{transform-box:fill-box;transform-origin:50% 0}'+
+'.g3 .lya-g{animation:lyaR 1.7s ease-in-out}.g3 .lya-al{animation:lyaSw .21s ease-in-out 8 alternate}.g3 .lya-ar{animation:lyaSw2 .21s ease-in-out 8 alternate}.g3 .lya-ll{animation:lyaK .21s ease-in-out 8 alternate}.g3 .lya-lr{animation:lyaK2 .21s ease-in-out 8 alternate}.g3 .lya-bl{transform:translate(-2px,-6px)}.g3 .lya-br{transform:translate(2px,-6px)}'+
+'.g4 .lya-g{animation:lyaT 1s ease-in-out}.g4 .lya-al{transform:rotate(60deg)}.g4 .lya-ar{transform:rotate(-60deg)}'+
+'.g5 .lya-al{animation:lyaC .35s ease-in-out 4 alternate}.g5 .lya-ar{animation:lyaC2 .35s ease-in-out 4 alternate}.g5 .lya-bl{animation:lyaCb .35s ease-in-out 4 alternate}.g5 .lya-br{animation:lyaCb2 .35s ease-in-out 4 alternate}.g5 .lya-g{animation:lyaN 1.4s ease-in-out}'+
+'.g6 .lya-g{animation:lyaD 1.6s ease-in-out}.g6 .lya-al{transform:rotate(120deg)}.g6 .lya-ar{animation:lyaV .4s ease-in-out 4 alternate}.g6 .lya-br{transform:translate(3px,-12px)}'+
+'@keyframes lyaR{0%,100%{transform:none}12%{transform:translate(-7px,-3px)}25%{transform:translate(-14px,0)}37%{transform:translate(-7px,-3px)}50%{transform:none}62%{transform:translate(7px,-3px)}75%{transform:translate(14px,0)}87%{transform:translate(7px,-3px)}}'+
+'@keyframes lyaSw{from{transform:rotate(5deg)}to{transform:rotate(60deg)}}@keyframes lyaSw2{from{transform:rotate(-60deg)}to{transform:rotate(-5deg)}}'+
+'@keyframes lyaK{from{transform:none}to{transform:translateY(-5px)}}@keyframes lyaK2{from{transform:translateY(-5px)}to{transform:none}}'+
+'@keyframes lyaT{0%,100%{transform:none}25%{transform:translateY(-5px) scaleX(.2)}50%{transform:translateY(-6px) scaleX(-1)}75%{transform:translateY(-3px) scaleX(-.2)}}'+
+'@keyframes lyaC{from{transform:rotate(-40deg)}to{transform:rotate(-75deg)}}@keyframes lyaC2{from{transform:rotate(40deg)}to{transform:rotate(75deg)}}'+
+'@keyframes lyaCb{from{transform:translate(2px,-6px)}to{transform:translate(9px,-8px)}}@keyframes lyaCb2{from{transform:translate(-2px,-6px)}to{transform:translate(-9px,-8px)}}'+
+'@keyframes lyaN{0%,100%{transform:none}25%,75%{transform:translateY(-2px)}50%{transform:none}}'+
+'@keyframes lyaD{0%,100%{transform:none}20%{transform:rotate(-8deg) translateY(-3px)}40%{transform:rotate(8deg)}60%{transform:rotate(-8deg) translateY(-3px)}80%{transform:rotate(6deg)}}'+
 '@keyframes lyaW{0%,100%{transform:none}25%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.03)}75%{transform:rotate(-2deg)}}'+
-'@keyframes lyaH{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-95px) scale(1.3)}}'+
-'@keyframes lyaS{0%{opacity:0}15%,80%{opacity:1}100%{opacity:0}}'+
-'@media (prefers-reduced-motion:reduce){.lya-on .lya-g,.lya-on .lya-e,.lya-love .lya-g,.g2 .lya-ar,.g2 .lya-br{animation:none}}';document.head.appendChild(st)}
+'@media (prefers-reduced-motion:reduce){.lya-on .lya-g,.lya-on .lya-e,.lya-love .lya-g,.lya-love .lya-al,.lya-love .lya-ar,.lya-love .lya-bl,.lya-love .lya-br,.lya-love .lya-ll,.lya-love .lya-lr{animation:none}}';document.head.appendChild(st)}
 function go(el){draw(el);css();requestAnimationFrame(function(){el.classList.add('lya-on')});
-var w=el.querySelector('[data-lya-tap]');if(w&&!w._b){w._b=1;w.addEventListener('click',function(){love(el)})}
-setInterval(function(){tick(el)},60000)}
+var w=el.querySelector('[data-lya-tap]');if(w&&!w._b){w._b=1;w.addEventListener('click',function(){love(el);idle(el)})}
+setInterval(function(){tick(el)},60000);idle(el)}
+function idle(el){var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm)return;
+clearTimeout(el._i);el._i=setTimeout(function(){if(!document.hidden)play(el);idle(el)},6500)}
 function init(){var els=document.querySelectorAll('[data-lya]');
 for(var i=0;i<els.length;i++){(function(el){
 if(!('IntersectionObserver' in window))return go(el);
 var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){io.disconnect();go(el)}},{rootMargin:'120px'});io.observe(el)})(els[i])}}
-window.LYA={love:love,tick:tick,months:months,age:ageText,stage:stage,scale:scale,draw:draw};
+window.LYA={love:love,play:play,tick:tick,months:months,age:ageText,stage:stage,scale:scale,draw:draw};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
