@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/css/paper.css">
+<!-- কাগজের চেহারা: সাইটের OMR পেছনের ছবি ইচ্ছে করে নেই; tools/theme.py এই লাইনে "/css/omr.css" দেখে পাতাটা ছেড়ে দেয় -->
 <link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
 <style>
 /* ফ্যাক্ট চেক (কাজ গ-৪; নকশা প্রজেক্ট-নথি claude/fact-epaper/design.html s4, s5; লেখা plan.md §৫ F-xx)। */
@@ -190,5 +191,6 @@ body.paper{margin:0;min-height:100vh}
   window.addEventListener('hashchange', function () { if (location.hash === '#mine' && state.logged) { mine(); $('mine').scrollIntoView(); } });
 })();
 </script>
+<!--seo-links--><nav style="max-width:760px;margin:24px auto 0;padding:0 16px 24px;text-align:center;font:13px/1.8 'Noto Sans Bengali',system-ui,sans-serif"><a href="/" style="color:inherit;opacity:.75">লিয়ানা বুকস</a> · <a href="/questions/" style="color:inherit;opacity:.75">সব প্রশ্ন ও সমাধান</a> · <a href="https://www.facebook.com/profile.php?id=61595898604238" target="_blank" rel="noopener" style="color:inherit;opacity:.75"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M13.5 22v-8.2h2.8l.4-3.3h-3.2V8.4c0-.9.3-1.6 1.6-1.6h1.7V3.9a23 23 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.3h2.8V22h3.4Z"/></svg>ফেসবুক পেজ</a></nav><!--/seo-links-->
 </body>
 </html>
