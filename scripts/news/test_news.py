@@ -883,5 +883,62 @@ class IssueTest(unittest.TestCase):
             self.assertEqual([x["text"] for x in got], ["নতুন শিট: বাংলা সাহিত্য-১"])
 
 
+
+class TelegramTest(unittest.TestCase):
+    """দ-১৪: সকালের ৫ লাইন আর ৭:৩০-এর সতর্কবার্তা (নেটওয়ার্ক ছাড়া)।"""
+    D = {"date": "2026-11-30", "glance": [{"text": "৩টা নতুন বিজ্ঞপ্তি, মোট পদ ৪১২"}, {"text": "আবেদন শেষ ৩ দিনে: ২টা"},
+                                          {"text": "পিএসসি: ফল"}, {"text": "চতুর্থ লাইন"}],
+         "top": [{"title": "খবর এক"}]}
+
+    def setUp(self):
+        import telegram
+        self.tg = telegram
+        self.tmp = Path(tempfile.mkdtemp())
+        (self.tmp / "news" / "issue").mkdir(parents=True)
+        (self.tmp / "news" / "issue" / "2026-11-30.json").write_text(json.dumps(self.D, ensure_ascii=False), encoding="utf-8")
+        self.sent, self.notes, self.logs = [], [], []
+
+    def run_at(self, hh, mm, state, up=True, keys=("t", "@c")):
+        now = dt.datetime(2026, 11, 30, hh, mm, tzinfo=dt.timezone(dt.timedelta(hours=6)))
+        return self.tg.morning(self.tmp, state, now, log=self.logs.append,
+                               notify=lambda a, b: self.notes.append(b), is_live=lambda d: up,
+                               sender=lambda txt, k, c: (self.sent.append(txt) or (True, "ok")),
+                               keys=lambda: keys)
+
+    def test_message_five_lines(self):
+        m = self.tg.message(self.D).splitlines()
+        self.assertLessEqual(len(m), 5)
+        self.assertTrue(m[0].startswith("দৈনিক লিয়ানা · ৩০"))
+        self.assertEqual(m[-1], "https://lyannabooks.com/news/sonkhya/2026-11-30/")
+        self.assertNotIn("চতুর্থ লাইন", "\n".join(m))
+        one = self.tg.message({"date": "2026-11-30", "glance": [{"text": "ক"}], "top": [{"title": "খ"}]})
+        self.assertIn("• খ", one)                       # এক নজরে একটা হলে প্রধান খবর দিয়ে ভরা
+
+    def test_send_once_after_seven(self):
+        st = {}
+        self.assertFalse(self.run_at(6, 50, st))
+        self.assertTrue(self.run_at(7, 5, st))
+        self.assertFalse(self.run_at(8, 5, st))
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(st["_tg"]["sent"], "2026-11-30")
+
+    def test_alert_when_not_live(self):
+        st = {}
+        self.run_at(7, 10, st, up=False)
+        self.assertEqual(self.notes, [])                # ৭:৩০-এর আগে নয়
+        self.run_at(7, 40, st, up=False)
+        self.run_at(8, 40, st, up=False)
+        self.assertEqual(len(self.notes), 1)            # দিনে একবার
+        self.assertEqual(self.sent, [])
+        self.run_at(9, 40, st, up=True)                 # পরে উঠলে তবুও পাঠায়
+        self.assertEqual(len(self.sent), 1)
+
+    def test_no_keys_logs_once(self):
+        st = {}
+        self.run_at(7, 5, st, keys=None)
+        self.run_at(8, 5, st, keys=None)
+        self.assertEqual(self.sent, [])
+        self.assertEqual(sum("চাবি নেই" in x for x in self.logs), 1)
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
