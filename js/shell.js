@@ -40,6 +40,8 @@ var door=null;for(var i=0;i<DOOR.length;i++)if(DOOR[i][0].test(P)){door=DOOR[i];
 /* মাথা */
 var h=d.createElement('header');h.className='lys-h';
 h.innerHTML='<button type="button" class="lys-mb" aria-haspopup="dialog" aria-expanded="false" aria-controls="lys-ov" aria-label="সকল সেবার মেনু খুলুন">'+ICO('<path d="M4 7h16M4 12h16M4 17h10"/>',18,'#e0b45c',2.2)+'সকল সেবা</button><a class="lys-nm" href="/" aria-label="লিয়ানা বুকস, হোমে যান">লিয়ানা বুকস</a>';
+/* হোমে নামের নিচে এক লাইন (H-00): <body data-shell-sub="…"> */
+var sub=B.getAttribute('data-shell-sub');if(sub){h.classList.add('lys-hs');h.lastChild.innerHTML='<span>লিয়ানা বুকস</span><small>'+esc(sub)+'</small>'}
 B.insertBefore(h,B.firstChild);
 var bc=null;
 function crumb(){if(!door||d.querySelector('nav[data-crumb]'))return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();
@@ -88,7 +90,7 @@ d.addEventListener('keydown',function(e){if(ov.hidden)return;
 
 /* নিচের পটি */
 var t=d.createElement('nav');t.className='lys-t';t.setAttribute('aria-label','নিচের বোতাম-পটি');
-var on=-1;TAB.forEach(function(x,k){if(x[1]==='/'?P==='/'||P==='/index.html':P.indexOf(x[1])===0)on=k});
+var on=-1;TAB.forEach(function(x,k){if(x[1]==='/'?P==='/'||P==='/index.html'||P==='/home2/':P.indexOf(x[1])===0)on=k});
 if(on<0&&door){if(door[2]==='/subject/')on=1;else if(door[2]==='/exams/')on=2;else if(door[2]==='/account/')on=3}
 t.innerHTML=TAB.map(function(x,k){return '<a href="'+x[1]+'"'+(k===on?' aria-current="page"':'')+'>'+ICO(x[2],22,'currentColor')+x[0]+'</a>'}).join('');
 B.appendChild(t);

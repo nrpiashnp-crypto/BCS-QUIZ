@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>লিয়ানা বুকস · বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি</title>
+<meta name="description" content="বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি। সব ফ্রি, লগইন লাগে না। ভুল হওয়া প্রশ্ন নিজে থেকেই আবার ফিরে আসে।">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://lyannabooks.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<!-- নতুন হোম, প্রথমবার (কাজ খ-১, নকশা FinalHome)। নতুন ঠিকানায়; খ-১১-এ মূল ঠিকানায় যাবে।
+     লেখা copy-final.md: H-00…H-08, H-11, H-18, H-21, H-22, H-24, H-27, H-32, H-36, H-37, H-50…H-55, Q-01…Q-04, R-00…R-03গ, R-05।
+     চার পরীক্ষা: বিসিএস → ৩ প্রশ্ন → ফল; বাকি তিনটা সরাসরি বিগত বছরের প্রশ্নের সেই দলে।
+     ৩ প্রশ্নের উত্তর এই ফোনে: localStorage['ly:home'] = {q1,q2,q3} (বিকল্পের সূচক, ০ থেকে); টপিকের পাতা q3 পড়ে।
+     "লিয়ানা বড় হচ্ছে" অংশ আসবে কাজ খ-৫ক-এ (js/lyanna-age.js)। -->
+<style>
+body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali',sans-serif}
+.hm [hidden]{display:none!important}
+.hm a{color:#13294b}.hm a:hover{color:#c8326a}
+.hm button{font-family:inherit}
+.hm-w{max-width:520px;margin:0 auto;padding:0 16px 28px;box-sizing:border-box}
+
+.hm-c{margin-top:6px;position:relative;background:#fffdf8;border:1.5px solid #13294b;border-radius:3px;padding:14px 14px 14px 26px}
+.hm-c::before{content:"";position:absolute;left:8px;top:14px;bottom:14px;width:7px;background:repeating-linear-gradient(#1d1f21 0 9px,transparent 9px 21px)}
+.hm-au{display:flex;align-items:center;gap:12px}
+.hm-au img{flex:none;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px solid #e0b45c;object-fit:cover;display:block}
+.hm-au b{display:block;font-size:16px;color:#13294b;line-height:1.4}
+.hm-au small{display:block;font-size:13px;color:#8a6116;font-weight:600}
+.hm h1{margin:12px 0 0;font-family:'Tiro Bangla',serif;font-weight:400;font-size:24px;line-height:1.4;color:#13294b}
+.hm-ask h1,.hm-res h1{font-size:23px}
+.hm-lead{margin:4px 0 0;font-size:14px;color:#3d4148;line-height:1.6}
+.hm-lb{margin-top:10px;font-size:13px;font-weight:700;color:#8a6116}
+.hm-ls{margin-top:4px;border-top:1px solid #d9d2c3}
+.hm-ls>a,.hm-ls>button{width:100%;min-height:56px;padding:6px 0;border:0;border-bottom:1px solid #d9d2c3;background:none;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;color:#1d1f21;text-decoration:none!important;box-sizing:border-box}
+.hm-ask .hm-ls>button{min-height:54px}
+.hm-k{flex:none;width:30px;height:30px;border-radius:50%;box-sizing:border-box;border:1.6px solid #c8326a;color:#c8326a;display:flex;align-items:center;justify-content:center;font-size:14px}
+.hm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hm-t b{font-size:16px;color:#13294b}
+.hm-t small{font-size:13px;color:#5b5f66}
+.hm-ask .hm-t b{font-size:15.5px;font-weight:600}
+.hm-tag{flex:none;font-size:12.5px;font-weight:700;color:#8a6116;border:1px solid #8a6116;padding:1px 6px}
+.hm-ls>*:focus-visible,.hm-big:focus-visible,.hm-ln:focus-visible,.hm-rt a:focus-visible,.hm-g a:focus-visible{outline:2px solid #13294b;outline-offset:2px}
+.hm-note{margin:10px 0 0;font-size:13px;color:#5b5f66;line-height:1.55}
+.hm-st{margin-top:12px;display:flex;align-items:center;justify-content:space-between}
+.hm-st span{font-size:13px;font-weight:700;color:#8a6116}
+.hm-pip{display:flex;gap:5px}
+.hm-pip i{width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid #b9b2a2}
+.hm-pip i.d{background:#13294b;border:0}
+.hm-pip i.c{border:2.5px solid #c8326a}
+.hm-ask h1{margin-top:6px}
+.hm-ln{min-height:44px;padding:0;border:0;background:none;font-size:14px;color:#13294b;text-decoration:underline;cursor:pointer;display:inline-flex;align-items:center}
+.hm-ask .hm-ln{margin-top:6px}
+.hm-res p.hm-lb{margin:12px 0 0}
+.hm-res h1{margin-top:4px}
+.hm-res p.hm-tx{margin:6px 0 0;font-size:14.5px;line-height:1.65}
+.hm-big{margin-top:12px;min-height:50px;border-radius:3px;background:#c8326a;color:#fff!important;text-decoration:none!important;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.hm-row{display:flex;gap:18px;flex-wrap:wrap}
+.hm-rt{margin-top:14px}
+.hm-rt h2{margin:0;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#13294b}
+.hm-rt h2::before{content:"";width:9px;height:9px;border-radius:50%;background:#c8326a}
+.hm-rt div{margin-top:6px;display:flex;gap:8px}
+.hm-rt a{flex:1;min-height:46px;border:1px solid #13294b;border-radius:3px;background:#fff;text-decoration:none!important;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.hm-free{margin:14px 0 0;font-size:13.5px;color:#5b5f66;text-align:center;line-height:1.55}
+.hm-down{margin:6px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;color:#13294b}
+.hm-down::before,.hm-down::after{content:"";flex:1;border-top:1px solid #d9d2c3}
+.hm-br{margin-top:120px}
+.hm h2.hm-h{margin:0;font-family:'Tiro Bangla',serif;font-weight:400;font-size:24px;color:#13294b}
+.hm-g{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hm-g a{text-decoration:none!important;border-radius:3px;display:flex;flex-direction:column;gap:3px;box-sizing:border-box;padding:12px;min-height:76px;background:#fff;border:1px solid #d9d2c3}
+.hm-g b{font-size:15px;line-height:1.3;color:#13294b}
+.hm-g small{font-size:12.5px;line-height:1.4;color:#5b5f66}
+.hm-g a.big{grid-column:span 2;background:#13294b;border:0;min-height:96px;justify-content:flex-end}
+.hm-g a.big b{font-size:20px;color:#fff}.hm-g a.big small{color:#dfe5ee}
+.hm-g a.game{background:#e0b45c;border:0;justify-content:space-between}
+.hm-g a.game small{color:#3b2a06}
+.hm-g a.wrong{background:#fffdf8;border:1.5px dashed #c8326a}
+.hm-dots{display:flex;gap:4px;margin-top:4px}
+.hm-dots i{width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid #13294b}
+.hm-dots i.d{background:#13294b}
+.hm-ak{margin-top:22px;padding-top:16px;border-top:2px solid #13294b}
+.hm-ak>div{display:flex;gap:12px;align-items:flex-start}
+.hm-ak img{flex:none;width:44px;height:44px;border-radius:50%;box-sizing:border-box;border:2px solid #e0b45c;object-fit:cover;display:block}
+.hm-ak p{margin:0;font-size:14.5px;line-height:1.7}
+.hm-ak a.hm-q{margin-top:10px;min-height:48px;border:1px solid #13294b;border-radius:3px;background:#fffdf8;text-decoration:none!important;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.hm-ak p.hm-note{margin-top:6px}
+.hm-ft{margin-top:18px;display:flex;flex-wrap:wrap;column-gap:20px}
+.hm-ft a{min-height:44px;min-width:44px;display:flex;align-items:center;font-size:14px;color:#3d4148}
+@media (min-width:900px){.hm-br{margin-top:40px}}
+</style>
+<link rel="stylesheet" href="/css/shell.css?v=1"><script src="/js/shell.js" defer></script>
+<link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
+<script src="/js/home2.js" defer></script>
+</head>
+<body class="hm" data-shell-sub="বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি">
+<main class="hm-w">
+<section class="hm-c" aria-label="লেখকের পথ দেখানো">
+<div class="hm-au"><picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="56" height="56" alt="মোঃ নাইমুর রহমান" decoding="async"></picture><div><b>আমি মোঃ নাইমুর রহমান</b><small>৪১তম বিসিএস, লিয়ানা বইয়ের লেখক</small></div></div>
+
+<div id="pick">
+<h1>কোন পরীক্ষার প্রস্তুতি নিতে চান?</h1>
+<p class="hm-lead">বেছে নিন। আমি আগে জানতে চাইব হাতে কত দিন আছে, তারপর বলব কোথা থেকে শুরু করবেন।</p>
+<div class="hm-lb" id="anyL">যেকোনো সময়ের প্রস্তুতি</div>
+<div class="hm-ls" role="group" aria-labelledby="anyL">
+<a href="/plan/bcsf/" id="exBcs"><span class="hm-k" aria-hidden="true">ক</span><span class="hm-t"><b>বিসিএস প্রিলি</b><small>১০টি বিষয়, ২০০ নম্বর</small></span><span class="hm-tag">রুটিন আছে</span></a>
+<a href="/jobs/#bank"><span class="hm-k" aria-hidden="true">খ</span><span class="hm-t"><b>ব্যাংক</b><small>সরকারি ও বেসরকারি ব্যাংক</small></span></a>
+<a href="/jobs/#teacher"><span class="hm-k" aria-hidden="true">গ</span><span class="hm-t"><b>প্রাথমিক শিক্ষক</b><small>সহকারী শিক্ষক নিয়োগ</small></span></a>
+<a href="/jobs/#gov"><span class="hm-k" aria-hidden="true">ঘ</span><span class="hm-t"><b>অন্য সরকারি চাকরি</b><small>৯ম–২০তম গ্রেড</small></span></a>
+</div>
+<p class="hm-note">রুটিন এখন বিসিএসের জন্য আছে। বাকি তিনটায় চাপলে বিগত বছরের প্রশ্ন খুলবে।</p>
+</div>
+
+<div id="ask" class="hm-ask" hidden>
+<div class="hm-st"><span id="stT">প্রশ্ন ১ / ৩</span><span class="hm-pip" id="pip" aria-hidden="true"><i></i><i></i><i></i></span></div>
+<h1 id="qT" tabindex="-1"></h1>
+<div class="hm-ls" id="opts" role="group" aria-label="উত্তর বাছাই"></div>
+<button type="button" class="hm-ln" id="back">আগের ধাপে ফিরুন</button>
+</div>
+
+<div id="res" class="hm-res" hidden>
+<p class="hm-lb">আপনার জন্য আমার পরামর্শ</p>
+<h1 id="rT" tabindex="-1"></h1>
+<p class="hm-tx" id="r1"></p>
+<p class="hm-tx" id="r2"></p>
+<a class="hm-big" href="/plan/bcsf/">প্রথম দিনের কাজ শুরু করুন</a>
+<p class="hm-note">তিনটা উত্তর দেখে এটা প্রাথমিক পরামর্শ। পুরো ছবি পাবেন [২৫] মিনিটের প্রস্তুতি যাচাইয়ে।</p>
+<div class="hm-row"><a class="hm-ln" href="/plan/">প্রস্তুতি যাচাই দিন</a><button type="button" class="hm-ln" id="again">উত্তর বদলান</button></div>
+</div>
+</section>
+
+<section class="hm-rt" aria-labelledby="rtH">
+<h2 id="rtH">চলমান নিয়োগের রুটিন</h2>
+<div><a href="/petrobangla/">পেট্রোবাংলা</a><a href="/running/sub-registrar/">সাব-রেজিস্ট্রার</a></div>
+</section>
+
+<p class="hm-free">সব ফ্রি, লগইন লাগে না। ভুল হওয়া প্রশ্ন নিজে থেকেই আবার ফিরে আসে।</p>
+<p class="hm-down">নিজে ঘুরে দেখতে নিচে নামুন<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c8326a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></p>
+
+<section class="hm-br" id="browse" aria-labelledby="brH">
+<h2 class="hm-h" id="brH">ঘুরে দেখুন</h2>
+<div class="hm-g">
+<a class="big" href="/subject/"><b>বিষয়ভিত্তিক প্রস্তুতি</b><small>১৩ বিষয়, অধ্যায় আর টপিক ধরে; ১০টি করে প্রশ্ন</small></a>
+<a class="game" href="/game/"><b>চাকরির গেম</b><small>২০ ধাপের গুপ্তধন খেলা</small><span class="hm-dots" aria-hidden="true"><i class="d"></i><i class="d"></i><i></i><i></i><i></i></span></a>
+<a class="wrong" href="/account/mistakes/"><b>ভুলের খাতা</b><small>সব ভুল এক জায়গায়, PDF নামান</small></a>
+<a href="/plan/bcsf/"><b>রুটিন</b><small>বিসিএস প্রিলি ৫০, ১০০, ১৫০ দিন</small></a>
+<a href="/exams/"><b>বিগত বছরের প্রশ্ন</b><small>পুরো প্রশ্নপত্র ধরে</small></a>
+<a href="/today/"><b>আজকের প্রশ্ন</b><small>প্রতিদিন নতুন</small></a>
+<a href="/challenge/"><b>মুখোমুখি</b><small>বন্ধুর সঙ্গে পরীক্ষা</small></a>
+<a href="/news/"><b>খবর ও নিয়োগ</b><small>দিনের খবর, বিজ্ঞপ্তি</small></a>
+<a href="/book/"><b>লিয়ানা বই</b><small>একটি করে অধ্যায় ফ্রি</small></a>
+</div>
+</section>
+
+<section class="hm-ak" aria-label="লেখকের কথা">
+<div><picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="44" height="44" alt="" loading="lazy" decoding="async"></picture>
+<p>আমার বড় ভুল ছিল রিভিশন না দেওয়া। তাই এখানে আপনার ভুল প্রশ্নগুলো ঘুরে ফিরে আসে, আর সব জমা থাকে আপনার ভুলের খাতায়।</p></div>
+<a class="hm-q" href="/#author">লেখককে প্রশ্ন করুন</a>
+<p class="hm-note">দিনে ২টি, সপ্তাহে ১০টি প্রশ্ন। উত্তর আমি নিজে লিখি, সাধারণত [২-৩] দিনে।</p>
+</section>
+
+<nav class="hm-ft" aria-label="সাইটের অন্য পাতা"><a href="/#author">লেখক পরিচিতি</a><a href="/#faq">সাধারণ জিজ্ঞাসা</a><a href="/#contact">যোগাযোগ</a><a href="/app/">অ্যাপ বসান</a><a href="/privacy/">গোপনীয়তা</a></nav>
+</main>
+</body>
+</html>

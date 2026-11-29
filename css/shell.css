@@ -51,3 +51,7 @@ html.lys-lock,html.lys-lock body{overflow:hidden}
 @media (min-width:900px){.lys-t{left:50%;right:auto;width:520px;transform:translateX(-50%);border:1px solid #d9d2c3;border-bottom:0}.lys-h{padding-left:max(10px,calc((100% - 1000px)/2))}.lys-bc{padding-left:max(16px,calc((100% - 1000px)/2 + 6px))}}
 @media (prefers-reduced-motion:reduce){.lys-g>button svg{transition:none}}
 @media print{.lys-h,.lys-bc,.lys-t,.lys-ov{display:none!important}}
+/* হোমের মাথা: নামের নিচে ছোট লাইন (H-00) */
+.lys-h.lys-hs{height:60px;border-bottom:0}
+.lys-hs .lys-nm{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.25;min-width:0}
+.lys-hs .lys-nm small{font:13px 'Noto Sans Bengali',sans-serif;color:#5b5f66}
