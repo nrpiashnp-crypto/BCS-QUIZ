@@ -1,5 +1,5 @@
 /* নতুন খোলস: মাথা (সকল সেবা + লিয়ানা বুকস), পথের চিহ্ন, সকল সেবা মেনু, নিচের পটি।
-   চালু হয় শুধু পতাকায়: ?shell=1 (একবার দিলেই ফোনে মনে থাকে) বা localStorage.lyShell="1"; বন্ধ ?shell=0। js/omr.js ডাকে।
+   সবার জন্য চালু (খ-১০; js/omr.js ডাকে); পুরোনো মাথা চাইলে ?shell=0 (ফোনে মনে থাকে), আবার ?shell=1। js/omr.js ডাকে।
    প্রশ্ন বা পরীক্ষা চলার সময় পটি থাকে না (#exam, #prac, #run দেখা গেলে, বা /subject/q/, /game/play/)।
    পাতা নিজে চাইলে: LS.tab(false) পটি লুকায়, LS.tab(true) দেখায়, LS.tab(null) আবার নিজে ঠিক করে। LS.open()/LS.close() মেনু।
    লেখা: copy-final.md (M-01, M-01ক, M-02, M-03, M-04, M-05, N-01, N-02, H-21…H-31, H-37)। */
@@ -44,7 +44,7 @@ h.innerHTML='<button type="button" class="lys-mb" aria-haspopup="dialog" aria-ex
 var sub=B.getAttribute('data-shell-sub');if(sub){h.classList.add('lys-hs');h.lastChild.innerHTML='<span>লিয়ানা বুকস</span><small>'+esc(sub)+'</small>'}
 B.insertBefore(h,B.firstChild);
 var bc=null;
-function crumb(){if(!door||d.querySelector('nav[data-crumb]'))return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();
+function crumb(){if(!door||d.querySelector('nav[data-crumb],nav.crumb'))return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();
  /* দরজার নিজের পাতায় পথের চিহ্ন নয় (মাথার নিচে একই নাম দুবার না দেখাতে) */
  if(!t||t===door[1]||P===door[2]){if(bc)bc.hidden=true;return}
  if(!bc){bc=d.createElement('nav');bc.className='lys-bc';bc.setAttribute('aria-label','আপনি কোথায়');h.insertAdjacentElement('afterend',bc)}
