@@ -1,0 +1,216 @@
+/* জামানতের কোর্সের দিনের পরীক্ষা (কাজ গ-১)। পেট্রোবাংলা পাইলটের (pilot_sit/pilot_ans, functions/api/[[path]].js) ধাঁচে:
+   প্রশ্ন সার্ভার থেকে উত্তর ছাড়া, ঠিক/ভুল আর নম্বর সার্ভারে, সময় সার্ভারে, দিন = ঢাকার তারিখ।
+   কোন দিনে কোন প্রশ্ন: চালুর দিনে সার্ভার নিজেই LC.make (js/course.js) দিয়ে কোর্সের ভাগ (al) বানিয়ে dep_c-তে রাখে;
+   দিন d-এর প্রশ্ন = LC.routine-এর দিন d-এর টপিক আর কটা, প্রতিটা টপিকের এক-করা তালিকায় (LC.topicList) আগের দিনগুলোর পরে।
+   ফোনের অনুশীলনও একই ক্রমে নতুন প্রশ্ন নেয়, তাই রোজের পরীক্ষাই সেদিনের নতুন কাজ। এলোমেলো শুধু প্রশ্নের ক্রম (জন+দিন ধরে স্থির)।
+   নতুন টেবিল (CREATE TABLE IF NOT EXISTS; চালু টেবিল বদলায় না):
+     dep_c(uid, cid, g, opt, v, al, od, st, ts) — কোর্সের জামানত। st: wait (জামানত বাকি) | on (চালু) | end | out; od = দিন ১-এর ঢাকার তারিখ।
+       সারি বানানো আর চালু করা গ-২-এর কাজ (টিক-পাতা, লেনদেন, অ্যাডমিন); এখানে শুধু পড়া, আর al না থাকলে একবার লেখা।
+     dep_sit(uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw, qd) — দিনের বসা: খোলা/শেষ/জমা সার্ভারের সময়, qd = সেদিনের প্রশ্ন (উত্তরসহ, বাইরে যায় না),
+       cnt = গোনা হবে কি না (এক-তৃতীয়াংশ সময়ের আগে জমা = ০), sc = নম্বর (ঠিক − ০.৫ × ভুল), sw = অ্যাপ বদলের সংকেত (শুধু গোনা)।
+     dep_ans(uid, cid, day, qid, pick, ok, ts, late) — একটি উত্তর = একটি সারি, প্রথম দাগই থাকে।
+   GET  /api/dep/me?c=            → কোর্সের অবস্থা, আজ দিন কত, আজকের বসা, আগের দিনগুলোর হিসাব
+   POST /api/dep/start {c}        → আজকের পরীক্ষা শুরু বা চলতিটা আবার খোলা: প্রশ্ন (উত্তর ছাড়া), বাকি সময়, আগে দেওয়া দাগ
+   POST /api/dep/ans {c,qid,pick} → দাগ রাখা; ঠিক/ভুল ফেরত যায় না
+   POST /api/dep/sw {c}           → অ্যাপ বদলের সংকেত (ফোন এলেও হয়; নিজে থেকে কিছু বাতিল নয়)
+   POST /api/dep/done {c,sure}    → জমা। এক-তৃতীয়াংশ সময়ের আগে sure ছাড়া 409 {warn:'early'}; sure দিলে জমা, কিন্তু গোনা নয়
+   GET  /api/dep/review?c=&day=   → জমা বা সময় শেষের পরে ফল, উত্তর আর ব্যাখ্যা
+   লগইন না থাকলে 401; অন্য সাইটের POST 403। */
+import LC from '../../../js/course.js';
+import LQ from '../../../js/search-norm.js';
+
+const COOKIE = 'lb_s', H = 3600e3;
+export const CFG = {mins: 30, max: 50, grace: 60e3, late: 10 * 60e3, pass: 0.4};
+export const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS dep_c(uid INTEGER NOT NULL, cid TEXT NOT NULL, g TEXT NOT NULL, opt TEXT NOT NULL, v TEXT, al TEXT, od TEXT, st TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid))',
+  'CREATE TABLE IF NOT EXISTS dep_sit(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, ts INTEGER NOT NULL, dl INTEGER NOT NULL, qs TEXT NOT NULL, done INTEGER, cnt INTEGER, ok INTEGER, no INTEGER, sk INTEGER, sc REAL, sw INTEGER NOT NULL DEFAULT 0, qd TEXT, PRIMARY KEY(uid, cid, day))',
+  'CREATE TABLE IF NOT EXISTS dep_ans(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, qid TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, ts INTEGER NOT NULL, late INTEGER, PRIMARY KEY(uid, cid, day, qid))'
+];
+const CID = /^[a-z0-9-]{1,60}$/, QID = /^[A-Za-z0-9_.:-]{1,80}$/;
+const json = (o, status = 200) => new Response(JSON.stringify(o), {
+  status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}
+});
+const enc = new TextEncoder();
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+let ready = false;
+async function setup(db) { if (!ready) { await db.batch(SCHEMA.map(x => db.prepare(x))); ready = true; } }
+async function who(req, db) {
+  const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=([A-Za-z0-9_-]+)'));
+  if (!m) return null;
+  return db.prepare('SELECT u.id FROM sessions s JOIN users u ON u.id = s.uid WHERE s.token = ? AND s.exp > ?')
+    .bind(await sha(m[1]), Date.now()).first();
+}
+
+/* ঢাকার দিন: চালুর তারিখ od-তে দিন ১; দিন d চলে ঢাকার সেই তারিখের ০০:০০ থেকে ২৪:০০ */
+export const dayOf = (od, now) => LC.dnum(LC.today(now)) - LC.dnum(od) + 1;
+export const dayEnd = (od, d) => (LC.dnum(od) + d) * 864e5 - 6 * H;
+
+/* স্থির এলোমেলো: একই জন, কোর্স আর দিনে একই ক্রম */
+function seeded(list, key) {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+/* ডেটা: load(path) → JSON (সাইটের স্থির ফাইল; Pages-এ env.ASSETS)। একই চালনায় একবারই নামানো। */
+const CACHE = new Map();
+function cached(load, p) { if (!CACHE.has(p)) CACHE.set(p, Promise.resolve(load(p)).catch(e => { CACHE.delete(p); throw e; })); return CACHE.get(p); }
+const LISTS = new Map();
+function topicQs(load, pool, tid) {
+  if (!LISTS.has(tid)) LISTS.set(tid, topicRead(load, pool, tid).catch(e => { LISTS.delete(tid); throw e; }));
+  return LISTS.get(tid);
+}
+async function topicRead(load, pool, tid) {
+  const T = pool.topics[tid];
+  if (!T) return [];
+  const ix = await cached(load, '/subject/idx/' + T[1] + '.json'), t = (ix.t || []).find(x => x.id === tid);
+  const sets = (t && t.sets || []).map(x => x[0]).filter(n => /^[bx]\d+$/.test(n));
+  const files = await Promise.all(sets.map(async n => [n, await cached(load, '/subject/data/t/' + tid + '/' + n + '.json')]));
+  return LC.topicList(files, LQ.norm);
+}
+
+/* দিন d-এর প্রশ্ন: [{id, q, o, a, e, t}] (সার্ভারের ভেতরে; বাইরে যায় a/e ছাড়া) */
+export async function dayQs(load, c, d) {
+  const pool = await cached(load, '/courses/pool.json'), al = JSON.parse(c.al), opt = JSON.parse(c.opt);
+  const st = {al, sj: al.map(a => (pool.topics[a[0]] || [])[1]), subj: opt.subj, per: opt.per, dn: al.map(() => 0)};
+  const rt = LC.routine(st, d), off = {};
+  if (rt.length < d) return [];
+  for (let i = 0; i < d - 1; i++) rt[i][1].forEach(([t, k]) => { off[t] = (off[t] || 0) + k; });
+  const out = [];
+  for (const [t, k] of rt[d - 1][1]) {
+    const L = await topicQs(load, pool, t), s = off[t] || 0;
+    L.slice(s, s + k).forEach(q => out.push({...q, t}));
+  }
+  return out.slice(0, CFG.max);
+}
+
+/* কোর্সের ভাগ একবারই, চালুর পরে প্রথম ডাকে (তারপর ঝুড়ির সংস্করণ বদলালেও কোর্স একই থাকে) */
+async function course(db, load, uid, cid) {
+  const c = await db.prepare('SELECT uid, cid, g, opt, v, al, od, st, ts FROM dep_c WHERE uid = ? AND cid = ?').bind(uid, cid).first();
+  if (!c || c.al || c.st !== 'on' || !c.od) return c;
+  const pool = await cached(load, '/courses/pool.json'), o = JSON.parse(c.opt);
+  const st = LC.make(pool, {g: c.g, subj: o.subj || null, days: o.days, start: c.od, id: cid});
+  const opt = JSON.stringify({subj: st.subj, days: st.days, per: st.per});
+  await db.prepare('UPDATE dep_c SET al = ?, opt = ?, v = ? WHERE uid = ? AND cid = ? AND al IS NULL').bind(JSON.stringify(st.al), opt, pool.v, uid, cid).run();
+  return db.prepare('SELECT uid, cid, g, opt, v, al, od, st, ts FROM dep_c WHERE uid = ? AND cid = ?').bind(uid, cid).first();
+}
+
+/* বসার প্রশ্ন (উত্তরসহ) শুরুতেই dep_sit.qd-তে রাখা: পরে ঝুড়ি বা টপিকের ফাইল বদলালেও সেদিনের পরীক্ষা একই,
+   আর দাগ/জমা/ফলে আবার শত শত ফাইল নামাতে হয় না */
+function sitQs(sit) {
+  const M = new Map();
+  try { JSON.parse(sit.qd || '[]').forEach(x => M.set(x[0], {id: x[0], q: x[1], o: x[2], a: x[3], e: x[4], t: x[5]})); } catch (e) { /* ফাঁকা */ }
+  return M;
+}
+
+/* জমা: সময় শেষ হলে নিজে থেকে; নম্বর সার্ভারে */
+async function close(db, load, c, sit, now, at) {
+  if (sit.done) return sit;
+  const A = sitQs(sit), ids = sit.qs.split(',');
+  const {results} = await db.prepare('SELECT qid, ok FROM dep_ans WHERE uid = ? AND cid = ? AND day = ?').bind(c.uid, c.cid, sit.day).all();
+  const ok = results.filter(r => r.ok).length, no = results.length - ok, sk = ids.filter(id => A.has(id)).length - results.length;
+  const done = at == null ? Math.min(now, sit.dl + CFG.grace) : at;
+  const cnt = done - sit.ts >= CFG.mins * 60e3 / 3 ? 1 : 0, sc = ok - 0.5 * no;
+  await db.prepare('UPDATE dep_sit SET done = ?, cnt = ?, ok = ?, no = ?, sk = ?, sc = ? WHERE uid = ? AND cid = ? AND day = ? AND done IS NULL')
+    .bind(done, cnt, ok, no, sk, sc, c.uid, c.cid, sit.day).run();
+  return db.prepare('SELECT * FROM dep_sit WHERE uid = ? AND cid = ? AND day = ?').bind(c.uid, c.cid, sit.day).first();
+}
+const summary = (s, n) => s && s.done ? {ok: s.ok, no: s.no, sk: s.sk, sc: s.sc, n, cnt: s.cnt, pass: s.cnt && s.sc >= CFG.pass * n ? 1 : 0} : null;
+
+export async function handle(req, db, load, now = Date.now()) {
+  const url = new URL(req.url), m = req.method, path = url.pathname.replace(/^\/api\/dep\/?/, '').replace(/\/+$/, '');
+  if (!['me', 'start', 'ans', 'sw', 'done', 'review'].includes(path)) return json({error: 'not found'}, 404);
+  const post = ['start', 'ans', 'sw', 'done'].includes(path);
+  if (m !== (post ? 'POST' : 'GET')) return json({error: 'method'}, 405);
+  if (post) { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({error: 'origin'}, 403); }
+  if (!db) return json({error: 'setup'}, 503);
+  const u = await who(req, db).catch(() => null);
+  if (!u) return json({error: 'login'}, 401);
+  await setup(db);
+  const body = post ? await req.json().catch(() => ({})) : {};
+  const cid = String(url.searchParams.get('c') || body.c || '');
+  if (!CID.test(cid)) return json({error: 'bad'}, 400);
+  const c = await course(db, load, u.id, cid);
+  if (!c) return json({error: 'nocourse'}, 404);
+  const opt = JSON.parse(c.opt), days = +opt.days || 0;
+  const day = c.od ? dayOf(c.od, now) : 0, open = c.st === 'on' && c.od && day >= 1 && day <= days;
+  const getSit = d => db.prepare('SELECT * FROM dep_sit WHERE uid = ? AND cid = ? AND day = ?').bind(u.id, cid, d).first();
+
+  if (path === 'me') {
+    const {results} = await db.prepare('SELECT day, ts, dl, done, cnt, ok, no, sk, sc, qs FROM dep_sit WHERE uid = ? AND cid = ? ORDER BY day').bind(u.id, cid).all();
+    const past = [];
+    for (let s of results) {
+      if (!s.done && now >= s.dl + CFG.grace) s = await close(db, load, c, await getSit(s.day), now);
+      past.push([s.day, summary(s, s.qs.split(',').length)]);
+    }
+    const t = past.find(x => x[0] === day);
+    return json({st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
+      today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : {done: null, ends: dayEnd(c.od, day)}) : null,
+      att: past.filter(x => x[1] && x[1].cnt).length, past});
+  }
+  if (path === 'review') {
+    const d = parseInt(url.searchParams.get('day'), 10) || day;
+    let s = await getSit(d);
+    if (!s) return json({error: 'nosit'}, 404);
+    if (!s.done) { if (now < s.dl + CFG.grace) return json({error: 'running'}, 403); s = await close(db, load, c, s, now); }
+    const Q = sitQs(s);
+    const {results} = await db.prepare('SELECT qid, pick, ok FROM dep_ans WHERE uid = ? AND cid = ? AND day = ?').bind(u.id, cid, d).all();
+    const A = new Map(results.map(r => [r.qid, r])), ids = s.qs.split(',').filter(id => Q.has(id));
+    return json({day: d, r: summary(s, ids.length), qs: ids.map(id => { const q = Q.get(id), a = A.get(id);
+      return {id, q: q.q, o: q.o, a: q.a, e: q.e || '', t: q.t, pick: a ? a.pick : -1}; })});
+  }
+  if (!open) return json({error: c.st === 'on' ? (day < 1 ? 'soon' : 'over') : 'off'}, 403);
+  const sit = await getSit(day);
+
+  if (path === 'start') {
+    let s = sit;
+    if (!s) {
+      const Q = await dayQs(load, c, day);
+      if (!Q.length) return json({error: 'empty'}, 404);
+      const qs = seeded(Q.map(q => q.id), u.id + ':' + cid + ':' + day).join(',');
+      const qd = JSON.stringify(Q.map(q => [q.id, q.q, q.o, q.a, q.e || '', q.t]));
+      const r = await db.prepare('INSERT OR IGNORE INTO dep_sit(uid, cid, day, ts, dl, qs, sw, qd) VALUES(?,?,?,?,?,?,0,?)')
+        .bind(u.id, cid, day, now, now + CFG.mins * 60e3, qs, qd).run();
+      s = await getSit(day); // দুই ফোনে একসঙ্গে শুরু হলে আগে লেখাটাই
+      if (!r.meta || !r.meta.changes) { /* অন্যটা আগে লিখেছে */ }
+    }
+    if (s.done || now >= s.dl + CFG.grace) return json({error: 'done'}, 403);
+    const Q = sitQs(s), ids = s.qs.split(',').filter(id => Q.has(id));
+    const {results} = await db.prepare('SELECT qid, pick FROM dep_ans WHERE uid = ? AND cid = ? AND day = ?').bind(u.id, cid, day).all();
+    return json({day, left: s.dl - now, mins: CFG.mins, early: Math.max(0, s.ts + CFG.mins * 60e3 / 3 - now),
+      qs: ids.map(id => ({id, q: Q.get(id).q, o: Q.get(id).o})), done: results.map(r => [r.qid, r.pick])});
+  }
+  if (!sit) return json({error: 'nosit'}, 403);
+  if (path === 'sw') {
+    if (!sit.done) await db.prepare('UPDATE dep_sit SET sw = sw + 1 WHERE uid = ? AND cid = ? AND day = ? AND done IS NULL').bind(u.id, cid, day).run();
+    return json({ok: true});
+  }
+  if (path === 'ans') {
+    if (sit.done) return json({error: 'done'}, 403);
+    if (now > sit.dl + CFG.grace + CFG.late) return json({error: 'late'}, 403);
+    const qid = String(body.qid || ''), pick = body.pick, ids = sit.qs.split(',');
+    if (!QID.test(qid) || !ids.includes(qid) || !Number.isInteger(pick)) return json({error: 'bad'}, 400);
+    const q = sitQs(sit).get(qid);
+    if (!q || pick < 0 || pick >= q.o.length) return json({error: 'bad'}, 400);
+    await db.prepare('INSERT OR IGNORE INTO dep_ans(uid, cid, day, qid, pick, ok, ts, late) VALUES(?,?,?,?,?,?,?,?)')
+      .bind(u.id, cid, day, qid, pick, pick === q.a ? 1 : 0, now, now > sit.dl + CFG.grace ? 1 : 0).run();
+    return json({ok: true});
+  }
+  if (path === 'done') {
+    if (sit.done) return json({ok: true, r: summary(sit, sit.qs.split(',').length)});
+    const need = sit.ts + CFG.mins * 60e3 / 3 - now;
+    if (need > 0 && body.sure !== true) return json({warn: 'early', need}, 409);
+    const s = await close(db, load, c, sit, now);
+    return json({ok: true, r: summary(s, s.qs.split(',').length)});
+  }
+  return json({error: 'not found'}, 404);
+}
+
+export async function onRequest({request, env}) {
+  const load = async p => { const r = await env.ASSETS.fetch(new URL(p, request.url)); if (!r.ok) throw new Error('asset ' + p); return r.json(); };
+  try { return await handle(request, env.DB, load); }
+  catch (e) { return json({error: 'server'}, 500); }
+}
