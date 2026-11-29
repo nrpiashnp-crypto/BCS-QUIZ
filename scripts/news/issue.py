@@ -3,7 +3,7 @@
 
     python3 scripts/news/issue.py 2026-11-28          # সেই তারিখের সংখ্যা দেখায় (--write দিলে ফাইলে লেখে)
 
-বিষয়ের প্রশ্ন questions.py থেকে (দ-২২)। এখনো খালি থাকে: প্রস্তুতি (দ-৩১), লিয়ানায় আজ (দ-৩২), যাচাই (দ-৫২)।
+বিষয়ের প্রশ্ন questions.py থেকে (দ-২২), প্রস্তুতি prep.py থেকে (দ-৩১)। এখনো খালি থাকে: লিয়ানায় আজ (দ-৩২), যাচাই (দ-৫২)।
 পাতা বানাবে build_pages.py (দ-১৩); Mac-এর বট `ensure()` ডাকবে (দ-১৪)।
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import NEWS_DIR, read_json  # noqa: E402
 from subjects import SUBJECTS, subject_of  # noqa: E402
 import questions as qbank  # noqa: E402
+from prep import section_prep  # noqa: E402
 
 _BN = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 GLANCE_MAX = 4
@@ -161,14 +162,17 @@ def section_glance(jobs: dict, notices: list[dict], prep: list[dict], top: list[
         n = notices[0]
         g.append({"kind": "notice", "text": f"{n['org']}: {n['title']}", "go": KIND_BN.get(n["kind"], "নোটিশ"),
                   "href": "#notice"})
-    soon = [p for p in prep if 0 <= int(p.get("days_left", 99)) <= 30]
-    if soon:
-        p = min(soon, key=lambda p: p["days_left"])
-        g.append({"kind": "prep", "text": f"{p['exam']}: পরীক্ষা {bn_date(p['date'])}, আর {bn(p['days_left'])} দিন",
-                  "go": "প্রস্তুতি", "href": "#prep"})
+    p = next((x for x in prep if x.get("today")), None)      # চলমান কোর্সের আজকের কাজ (দ-৩১)
+    if p:
+        g.append({"kind": "prep", "text": f"{p['exam']}: আজ {prep_task(p['today'])}", "go": "প্রস্তুতি", "href": "#prep"})
     if not g and top:
         g.append({"kind": "news", "text": f"গতকালের প্রধান খবর: {top[0]['title']}", "go": "খবর", "href": top[0]["href"]})
     return g[:GLANCE_MAX]
+
+
+def prep_task(t: dict) -> str:
+    from prep import KIND_BN as PK
+    return (f"টাস্ক {bn(t['no'])}, " if t.get("no") else "") + (t["title"] if t.get("kind", "study") == "study" else PK.get(t["kind"], t["title"]))
 
 
 MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"]
@@ -239,7 +243,7 @@ def build(date: str, news_dir: Path | None = None, root: Path | None = None, gen
         "jobs": section_jobs(circulars(rt), date, news_date, rt),
         "notices": section_notices(notice_files(rt), date, news_date),
         "subjects": section_subjects(items, news_date, date, rt, _read(nd / "issue" / "used.json") or {}),
-        "prep": [],
+        "prep": section_prep(date, rt),
         "lyanna_today": [],
     }
     skipped = []

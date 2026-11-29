@@ -790,6 +790,32 @@ class IssueTest(unittest.TestCase):
             self.assertIn("খবর + ২ প্রশ্ন →", sk)
             self.assertNotIn(".qq", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))
 
+    def test_prep(self):
+        """দ-৩১: LY Course-এর রুটিন শুধু পড়ে প্রস্তুতির সারি — শুরুর আগে গোনা, চলাকালে আজকের কাজ, শেষ হলে বাদ।"""
+        import issue
+        import prep
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "BCS-QUIZ"
+            rd = Path(td) / "Lyanna_data" / prep.ROUTINES
+            common.write_json(rd / "merito-pb2.json", {"batch": "পেট্রোবাংলা-২", "start": "2026-12-05", "end": "2027-02-03",
+                                                       "exams": [{"date": "2026-12-06", "no": 2, "kind": "study", "title": "অর্থনৈতিক সমীক্ষা"}]})
+            common.write_json(rd / "merito-nsi.json", {"batch": "এনএসআই এডি", "start": "2026-12-20", "end": "2027-02-18", "exams": []})
+            common.write_json(rd / "merito-old.json", {"batch": "পুরোনো", "start": "2026-01-01", "end": "2026-03-01", "exams": []})
+            (root / "running" / "petrobangla").mkdir(parents=True)
+            (root / "running" / "petrobangla" / "index.html").write_text("x", encoding="utf-8")
+            p = prep.section_prep("2026-11-30", root)
+            self.assertEqual([x["exam"] for x in p], ["পেট্রোবাংলা-২"])     # শেষ হওয়াটা আর পাতাহীন না-শুরু বাদ
+            self.assertEqual(p[0]["days_left"], 5)
+            self.assertEqual(p[0]["href"], "/running/petrobangla/")
+            self.assertEqual(issue.section_glance({"new": [], "closing": []}, [], p, []), [])   # শুরুর আগে এক নজরে নয়
+            p = prep.section_prep("2026-12-21", root)
+            self.assertEqual(p[1]["href"], "/running/")                                         # সাইটে পাতা নেই, তবে চলছে
+            p = prep.section_prep("2026-12-06", root)
+            self.assertEqual(p[0]["today"]["title"], "অর্থনৈতিক সমীক্ষা")
+            g = issue.section_glance({"new": [], "closing": []}, [], p, [])
+            self.assertEqual(g[0]["text"], "পেট্রোবাংলা-২: আজ টাস্ক ২, অর্থনৈতিক সমীক্ষা")
+            self.assertEqual(prep.section_prep("2026-12-06", Path(td) / "nowhere" / "x"), [])  # উৎস না পেলে খালি
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

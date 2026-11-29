@@ -373,6 +373,7 @@ ISSUE_CSS = """
 .bx .rw .g{color:#c8326a;flex:none;font-size:14px}
 .bx .mt{font-size:13px;color:#5d5a55}
 .bx .lt{color:#b3261e;font-weight:600}
+.bx.pp{background:#edf1f8}.bx.pp .rw{border-top-color:#c9d2e3}
 .tk{border-top:3px double #13294b;padding-top:10px}
 .tk h2{font-size:18px;font-weight:700;color:#13294b;margin:0 0 8px}
 .tk div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -442,6 +443,15 @@ def issue_body(data: dict) -> str:
         rows = "".join(f'<a class="rw" href="{esc(n["notice"])}" rel="noopener nofollow" target="_blank"><span><b>{esc(n["org"])}:</b> {esc(n["title"])}'
                        f'<br><span class="mt">{_short(n["date"])}</span></span><span class="g">মূল নোটিশ →</span></a>' for n in data["notices"][:5])
         R.append(f'<section class="bx" id="notice"><h2>পরীক্ষা, ফল ও প্রবেশপত্র <small>{bn(len(data["notices"]))}টা</small></h2>{rows}</section>\n')
+    if data.get("prep"):                       # চলমান নিয়োগের প্রস্তুতি (দ-৩১): LY Course-এর রুটিন থেকে, নীল বাক্স
+        from issue import prep_task
+        rows = ""
+        for p in data["prep"][:4]:
+            sub = (f'আজ: {esc(prep_task(p["today"]))}' if p.get("today")
+                   else "ফ্রি ৫০ টাস্ক, যেদিন খুশি শুরু")
+            rows += (f'<a class="rw" href="{esc(p["href"])}"><span><b>{esc(p["exam"])}</b><br><span class="mt">{sub}</span></span>'
+                     '<span class="g">প্রস্তুতি →</span></a>')
+        R.append(f'<section class="bx pp" id="prep"><h2>চলমান নিয়োগের প্রস্তুতি</h2>{rows}</section>\n')
     older = [d for d in ISSUES if d < date][:1]
     shelf = ([f'<a href="{issue_path(older[0])}">আগের সংখ্যা ({_short(older[0])})</a>'] if older else []) \
         + [f'<a href="{day_path(nd)}">{_short(nd)}-এর পূর্ণ পাতা</a>'] \
