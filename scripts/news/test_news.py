@@ -614,6 +614,27 @@ class MasikTest(unittest.TestCase):
             self.assertIn("/news/masik/2026-11/", (nd / "index.html").read_text(encoding="utf-8"))
             day = (nd / "2026" / "11" / "01" / "index.html").read_text(encoding="utf-8")
             self.assertNotIn(".mz{", day)                                             # মাসিকের CSS শুধু মাসিকের পাতায়
+            self.assertNotIn(".pdf", page)                                            # PDF না থাকলে লিংক নয়
+            # দ-৪১খ: PDF (আসল Chrome-এর বদলে নকল ছাপাখানা); JSON না বদলালে আবার নয়; masik.ensure pdf ঘর রাখে
+            import masik_pdf
+            calls = []
+
+            def fake(html_text, out):
+                calls.append(html_text)
+                out.write_bytes(b"%PDF-1.4 " + b"x" * 3000)
+                return True
+            self.assertEqual(masik_pdf.ensure("2026-11", nd, renderer=fake), ["news/masik/2026-11.json", "news/masik/2026-11.pdf"])
+            self.assertIn("পরীক্ষার জন্য গুরুত্বপূর্ণ", calls[0])
+            self.assertIn("https://lyannabooks.com/news/2026/11/01/#", calls[0])
+            self.assertEqual(masik_pdf.ensure("2026-11", nd, renderer=fake), [])
+            self.assertEqual(masik.ensure(dt.date(2026, 12, 6), nd, root), [])
+            self.assertEqual(len(calls), 1)
+            pdf = json.loads((nd / "masik" / "2026-11.json").read_text(encoding="utf-8"))["pdf"]
+            self.assertEqual(pdf["path"], "/news/masik/2026-11.pdf")
+            self.assertEqual(masik_pdf.ensure("2026-10", nd, renderer=fake), [])          # মাসের ফাইল নেই
+            build_pages.build_all(nd, root)
+            page = (nd / "masik" / "2026-11" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/news/masik/2026-11.pdf" download', page)
 
 
 class SubjectTagTest(unittest.TestCase):

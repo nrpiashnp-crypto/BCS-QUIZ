@@ -122,6 +122,7 @@ MASIK_CSS = """
 .mx li a{display:block;color:#13294b;text-decoration:none;font-weight:600;line-height:1.45}
 .mx li small{display:block;color:#5d5a55;font-size:13px}
 .mx li p{margin:3px 0 0;font-size:14.5px;color:#26231f}
+.pd{margin:0 0 14px}.pd a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.4px solid #13294b;border-radius:3px;background:#fffdf7;color:#13294b;font-family:inherit;font-weight:600;text-decoration:none}
 .mx .qz{display:flex;flex-wrap:wrap;gap:8px;padding:4px 14px 14px}
 .mx .qz a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1.4px solid #13294b;border-radius:3px;text-decoration:none;font-size:14.5px}
 .mk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
@@ -320,6 +321,11 @@ def masik_page(data: dict, months: list[str]) -> str:
              f'<div><b>{bn(data.get("news_total", 0))}</b>গুরুত্বপূর্ণ সংবাদ</div>'
              + (f'<div><b>{bn(jobs.get("count", 0))}</b>নতুন নিয়োগ বিজ্ঞপ্তি, {bn(jobs.get("posts", 0))} পদ</div>' if jobs.get("count") else "")
              + "</div>\n")
+    pdf = data.get("pdf") or {}
+    if isinstance(pdf, dict) and pdf.get("path"):            # দ-৪১খ: Mac-এর বট বানায় (masik_pdf.py)
+        h.append(f'<p class="pd"><a href="{esc(pdf["path"])}" download>পুরো মাস এক PDF-এ নামান'
+                 + (f' ({bn(round(pdf["kb"] / 1024, 1)) if pdf.get("kb", 0) >= 1024 else bn(pdf.get("kb", 0))}'
+                    + (" MB" if pdf.get("kb", 0) >= 1024 else " KB") + ")" if pdf.get("kb") else "") + " ↓</a></p>\n")
     h.append('<div class="mx">\n')
     for s in subs:
         if s["key"] == "bangla_english":

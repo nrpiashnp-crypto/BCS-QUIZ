@@ -85,6 +85,7 @@ def ensure(today: dt.date, news_dir: Path | None = None, root: Path | None = Non
     data = build(ym, nd, root, published=(old or {}).get("published") or today.isoformat())
     if not data:
         return []
+    data["pdf"] = (old or {}).get("pdf")            # PDF-এর ঘর masik_pdf.py বসায়; এখানে রেখে দেওয়া
     text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     if path.exists() and path.read_text(encoding="utf-8") == text:
         return []

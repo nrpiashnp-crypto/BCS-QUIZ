@@ -332,6 +332,9 @@ def publish(ds: str, ship: bool = True) -> str:
             import masik  # noqa: E402
             for f in masik.ensure(dt.datetime.now(DHAKA).date()):
                 log(f"মাসিক লিয়ানা: {f}")
+            import masik_pdf  # noqa: E402  (দ-৪১খ: Chrome দিয়ে PDF; JSON না বদলালে আবার নয়)
+            for f in masik_pdf.ensure(masik.prev_month(dt.datetime.now(DHAKA).date())):
+                log(f"মাসিক লিয়ানার PDF: {f}")
         except Exception as e:  # noqa: BLE001
             log(f"মাসিক লিয়ানা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
         try:                                          # দৈনিক লিয়ানা: এই দিনের খবরের সংখ্যা = পরের দিনের তারিখে (দ-১২/১৩)
