@@ -79,6 +79,25 @@ ok(J.eligibility("1980-01-01", c)[0] == "no", "বয়স পেরিয়�
 ok(J.eligibility("2010-01-01", c)[0] == "no", "বয়স কম")
 ok(J.age_on("2000-03-31", "2026-03-30") == (25, 11, 27), "বয়সের হিসাব")
 
+# দৈনিক লিয়ানা দ-১১: পরীক্ষা, ফল ও প্রবেশপত্রের নোটিশ (শিরোনাম দেখে, AI নয়)
+ok(J.notice_kind("৪৬তম বিসিএস লিখিত পরীক্ষার ফলাফল প্রকাশ") == "result", "নোটিশ: ফল")
+ok(J.notice_kind("অফিস সহায়ক পদের প্রবেশপত্র ডাউনলোড") == "admit", "নোটিশ: প্রবেশপত্র")
+ok(J.notice_kind("নন-ক্যাডার পদের মৌখিক পরীক্ষার সময়সূচি") == "schedule", "নোটিশ: সময়সূচি")
+ok(J.notice_kind("কম্পিউটার অপারেটর পদে নিয়োগপত্র") is None, "নিয়োগপত্র নোটিশ নয়")
+ok(J.notice_kind("হিসাব সহকারী পদে জনবল নিয়োগ বিজ্ঞপ্তি") is None, "নিয়োগ বিজ্ঞপ্তি নোটিশ নয়")
+ok(J.notice_kind("কর্মচারীদের বদলি ও পদায়ন") is None, "বদলি নোটিশ নয়")
+src = {"id": "dc-x", "org": "জেলা প্রশাসকের কার্যালয়"}
+row = {"title": " অফিস সহায়ক পদের  লিখিত পরীক্ষার ফলাফল ", "doc": "https://x.gov.bd/r.pdf", "page": "https://x.gov.bd/n/1",
+       "published": "2026-11-05"}
+n = J.notice_record(row, src, TODAY)
+ok(n and n["kind"] == "result" and n["title"] == "অফিস সহায়ক পদের লিখিত পরীক্ষার ফলাফল" and n["notice"].endswith("r.pdf")
+   and n["id"].startswith("2026-11-05-") and n["org"] == src["org"] and n["added"] == "2026-11-07", "নোটিশ-রেকর্ডের ঘর")
+ok(J.notice_record(dict(row), src, TODAY)["id"] == n["id"], "একই নোটিশ → একই আইডি")
+ok(J.notice_record(dict(row, published="2026-10-01"), src, TODAY) is None, "১৪ দিনের পুরোনো নোটিশ বাদ")
+ok(J.notice_record(dict(row, doc=None, page=None), src, TODAY) is None, "লিংক ছাড়া নোটিশ নয়")
+rows = parse_portal(PORTAL, "https://x.gov.bd/")
+ok([J.notice_kind(r["title"]) for r in rows] == [None, None], "পোর্টালের নমুনায় নোটিশ নেই")
+
 tmp = Path(tempfile.mkdtemp())
 try:
     build.CIRC_DIR, build.DATA_DIR = tmp / "circular", tmp / "circular" / "data"

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#f3ead7">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ই-পেপার · দৈনিক লিয়ানা</title>
+<meta name="description" content="দৈনিক লিয়ানার একদিনের সংখ্যা, ছাপা কাগজের মতো: প্রথম পাতা, দেশ, বিদেশ, সাধারণ জ্ঞান, ফ্যাক্ট চেক আর পরীক্ষার পাতা।">
+<link rel="canonical" href="https://lyannabooks.com/epaper/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:title" content="ই-পেপার · দৈনিক লিয়ানা">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/paper.css">
+<!-- কাগজের চেহারা: সাইটের OMR পেছনের ছবি ইচ্ছে করে নেই; tools/theme.py এই লাইনে "/css/omr.css" দেখে পাতাটা ছেড়ে দেয় -->
+<link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
+<script src="/js/fact-box.js" defer></script>
+<style>
+/* ই-পেপার (কাজ গ-৬ ফোন, গ-৭ ডেস্কটপ আর ছাপা; নকশা প্রজেক্ট-নথি claude/fact-epaper/design.html s1-s3; plan.md §৩)।
+   তথ্য: বটের news/index.json আর news/day/<দিন>.json (শুধু পড়া), ফ্যাক্ট চেক /api/fact/day। পাতা ৬টা পর্যন্ত, খালি ভাগ বাদ। */
+body.paper{margin:0;min-height:100vh}
+.ep{max-width:1100px;margin:0 auto}
+.ep-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;align-items:flex-start;scrollbar-width:none;overscroll-behavior-x:contain}
+.ep-pages::-webkit-scrollbar{display:none}
+.ep-pg{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;padding:12px 16px 24px}
+.ep-pg h2.ep-pn{font-family:var(--pp-sans);font-weight:400;font-size:13px;letter-spacing:.3px;color:var(--pp-ink2);margin:0 0 8px;text-align:center}
+.ep-end{text-align:center;border-top:3px double var(--pp-ink);margin-top:18px;padding-top:12px}
+.ep-end p{font-size:18px;margin:0 0 8px}
+.ep-end a{display:inline-flex;align-items:center;min-height:44px;margin:0 10px;font-family:var(--pp-sans);font-size:15px}
+.ep-exh{font-family:var(--pp-serif);font-weight:400;font-size:19px;margin:14px 0 2px;line-height:1.4}
+.ep-pt{font-size:17px;line-height:1.7;margin:4px 0}
+.ep-fmini p{font-size:15px;margin:0;font-family:var(--pp-sans)}
+.ep-nav{position:sticky;bottom:0;z-index:5}
+.ep-read{padding:8px 16px 40px;max-width:680px;margin:0 auto}
+.ep-read h2{font-family:var(--pp-serif);font-weight:400;font-size:27px;line-height:1.3;margin:6px 0 10px}
+.ep-read .ep-short{font-size:18px;line-height:1.7;border-left:3px solid var(--pp-ink);padding-left:10px;margin:0 0 10px}
+.ep-src a{display:flex;min-height:44px;align-items:center;font-family:var(--pp-sans);font-size:15px}
+.ep-days{padding:8px 16px 24px}
+.ep-days h3{font-family:var(--pp-serif);font-weight:400;font-size:18px;margin:14px 0 6px;border-bottom:1px solid var(--pp-hair)}
+.ep-days .ep-dl{display:flex;flex-wrap:wrap;gap:6px}
+.ep-days .ep-dl a{min-width:48px;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--pp-ink);text-decoration:none;font-family:var(--pp-sans);font-size:15px}
+.ep-days .ep-dl a[aria-current]{background:var(--pp-ink);color:var(--pp-paper)}
+.ep-msg{padding:24px 16px;font-size:17px;line-height:1.7;text-align:center}
+.lys-h{background:var(--pp-paper)!important}
+.ep-arr{display:none}
+/* ডেস্কটপ (গ-৭): ছাপা পাতার মতো, সর্বোচ্চ ১১০০px, ৪ কলাম; বাঁ-ডানে তীর আর ← → চাবি */
+@media (min-width:1024px){
+  .ep{padding:16px 40px 40px}
+  .pp-np h1{font-size:64px}
+  .pp-np .pp-ed{font-size:14px}
+  .ep .pp-strip{padding:0}
+  .ep .pp-bar{margin:0}
+  .ep-pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:row dense;gap:0 28px;align-content:start;padding:16px 8px 40px}
+  .ep-pg>*{grid-column:1/-1}
+  .ep-pg>h2.ep-pn{text-align:left}
+  .ep-pg>.pp-lead{grid-column:1/4;grid-row:2;border-right:1px solid var(--pp-hair);padding-right:28px;align-self:start}
+  .ep-pg>.pp-lead h2{font-size:40px}
+  .ep-pg>.pp-lead .pp-p{columns:2;column-gap:28px;column-rule:1px solid var(--pp-hair)}
+  .ep-pg>.pp-st{grid-column:auto}
+  .ep-pg>.pp-lead~.pp-st:nth-of-type(-n+3){grid-column:4}
+  .ep-pg>.pp-st:first-of-type{border-top:0;padding-top:0}
+  .ep-pg>.pp-fbx{grid-column:1/4}
+  .ep-pg>.ep-exi{grid-column:span 2}
+  .ep-pg:not(.on){visibility:hidden}
+  .ep-nav{display:none!important}
+  .ep-arr{display:flex;position:fixed;top:50%;width:48px;height:48px;align-items:center;justify-content:center;border:1px solid var(--pp-ink);background:var(--pp-paper);color:var(--pp-ink);font-size:22px;cursor:pointer;z-index:6;border-radius:0}
+  .ep-arr:disabled{opacity:.35;cursor:default}
+  .ep-arr.l{left:max(12px,calc(50% - 610px))}.ep-arr.r{right:max(12px,calc(50% - 610px))}
+}
+@media (min-width:1024px) and (max-width:1239px){.ep{padding-left:76px;padding-right:76px}}
+/* ছাপা / PDF (A4): প্রতিটা পাতা এক পাতায় */
+@page{size:A4;margin:14mm}
+@media print{
+  .lys-h,.lys-t,.lys-bc,.ep-nav,.ep-arr,#daysbtn,.ep-days,.ep-read,.pp-bar,nav[data-crumb],.ep-end a{display:none!important}
+  body.paper{background:#fff}
+  .ep-pages{display:block;overflow:visible}
+  .ep-pg{break-after:page;padding:0}
+  .ep-pg:last-child{break-after:auto}
+  .pp-lead h2,.pp-st h3{break-after:avoid}
+  .pp-st,.pp-fc,.ep-exi,table.pp-ex{break-inside:avoid}
+  a{text-decoration:none}
+}
+@media (prefers-reduced-motion:reduce){.ep-pages{scroll-behavior:auto}}
+@media (prefers-reduced-motion:no-preference){.ep-pages{scroll-behavior:smooth}}
+</style>
+</head>
+<body class="paper">
+<nav data-crumb hidden></nav>
+<main class="ep" id="ep">
+  <div class="pp-np"><h1>দৈনিক লিয়ানা</h1><p class="pp-ed" id="ed">&nbsp;</p></div>
+  <hr class="pp-dbl">
+  <div class="pp-strip" id="strip"><span id="where" aria-live="polite"></span><button type="button" id="daysbtn" aria-expanded="false" aria-controls="days">অন্য দিনের সংখ্যা</button></div>
+  <div class="pp-bar" id="bar"><i style="width:0"></i></div>
+  <noscript><p class="ep-msg">ই-পেপার দেখতে ব্রাউজারে JavaScript চালু রাখুন। <a href="/news/">অনলাইনে পড়ুন</a></p></noscript>
+  <section class="ep-days" id="days" hidden></section>
+  <div class="ep-pages" id="pages" tabindex="0" aria-label="পাতাগুলো"></div>
+  <article class="ep-read" id="read" hidden></article>
+  <button type="button" class="ep-arr l" id="aprev" aria-label="আগের পাতা">←</button><button type="button" class="ep-arr r" id="anext" aria-label="পরের পাতা">→</button>
+  <nav class="pp-nav ep-nav" id="nav" hidden><button type="button" id="prev">আগের পাতা</button><button type="button" id="next">পরের পাতা</button></nav>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var bn = function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
+  var MON = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  var WD = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+  var BM = ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র'];
+  var SEC = [['bd', 'দেশ'], ['intl', 'বিদেশ'], ['gk', 'সাধারণ জ্ঞান']];
+  var V = {'true': 'ঠিক', 'false': 'ভুল', 'part': 'আংশিক ঠিক'};
+  var ut = function (d) { var m = d.split('-'); return new Date(Date.UTC(+m[0], +m[1] - 1, +m[2])); };
+
+  /* বাংলাদেশের সংশোধিত বঙ্গাব্দ (২০১৯): বৈশাখ ১৪ এপ্রিল; প্রথম ছয় মাস ৩১ দিন, ফাল্গুন ২৯ (অধিবর্ষে ৩০), বাকি ৩০ */
+  function bangabda(d) {
+    var t = ut(d), y = t.getUTCFullYear(), s = Date.UTC(y, 3, 14);
+    if (t < s) { y--; s = Date.UTC(y, 3, 14); }
+    var off = Math.round((t - s) / 864e5), ny = y + 1, leap = (ny % 4 === 0 && ny % 100 !== 0) || ny % 400 === 0;
+    var L = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, leap ? 30 : 29, 30];
+    for (var i = 0; i < 12; i++) { if (off < L[i]) return bn(off + 1) + ' ' + BM[i] + ' ' + bn(y - 593); off -= L[i]; }
+    return '';
+  }
+  var longDate = function (d) { var t = ut(d); return bn(t.getUTCDate()) + ' ' + MON[t.getUTCMonth()] + ' ' + bn(t.getUTCFullYear()); };
+
+  var P = {d: '', days: [], pages: [], items: {}, cur: 0};
+
+  function kick(x) { return esc(x.section_bn || '') + (x.category_bn ? ' · ' + esc(x.category_bn) : ''); }
+  function head(x, tag) { return '<' + tag + '><a href="#a-' + esc(x.id) + '">' + esc(x.title) + '</a></' + tag + '>'; }
+  function story(x, lead) {
+    return lead
+      ? '<article class="pp-lead"><p class="pp-kick">' + kick(x) + '</p>' + head(x, 'h2') + '<p class="pp-p">' + esc(x.short) + '</p></article>'
+      : '<article class="pp-st"><p class="pp-kick">' + kick(x) + '</p>' + head(x, 'h3') + '<p class="pp-p">' + esc(x.short) + '</p></article>';
+  }
+  function factMini(f) {
+    var r = f && f.rows && f.rows.filter(function (x) { return V[x.verdict]; })[0];
+    return '<aside class="pp-fbx ep-fmini"><h4>আজকের ফ্যাক্ট চেক</h4>' +
+      (r ? '<p><span class="pp-v-' + r.verdict + '">' + V[r.verdict] + '</span> · ' + esc(r.claim) + '</p>' : '<p>আজ প্রকাশের মতো প্রশ্ন নেই। আপনার প্রশ্ন পাঠান।</p>') +
+      '<a class="pp-go" href="#p' + 0 + '" data-go="fact">ভেতরে, ফ্যাক্ট চেকের পাতায় →</a></aside>';
+  }
+
+  function build(day, fact) {
+    var all = (day.top || []).concat(day.more || []).filter(function (x) { return x && x.title; });
+    all.forEach(function (x) { P.items[x.id] = x; });
+    var byScore = all.slice().sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+    var front = byScore.slice(0, 4), rest = all.filter(function (x) { return front.indexOf(x) < 0; });
+    var pages = [];
+    pages.push({name: 'প্রথম পাতা', html: (front[0] ? story(front[0], true) : '') + front.slice(1).map(function (x) { return story(x); }).join('') + (fact ? factMini(fact) : '')});
+    SEC.forEach(function (s) {
+      var xs = rest.filter(function (x) { return x.section === s[0]; });
+      if (xs.length) pages.push({name: s[1], html: xs.map(function (x, i) { return story(x, i === 0); }).join('')});
+    });
+    var odd = rest.filter(function (x) { return !SEC.some(function (s) { return s[0] === x.section; }); });
+    if (odd.length) pages[0].html += odd.map(function (x) { return story(x); }).join('');
+    if (fact) pages.push({name: 'ফ্যাক্ট চেক', id: 'fact', html: '<div data-fact-box></div>'});
+    var ex = all.filter(function (x) { return x.exam_point || (x.facts && x.facts.length); });
+    if (ex.length) pages.push({name: 'পরীক্ষার পাতা', html: ex.map(function (x) {
+      return '<div class="ep-exi"><h3 class="ep-exh">' + esc(x.title) + '</h3>' + (x.exam_point ? '<p class="ep-pt">' + esc(x.exam_point) + '</p>' : '') +
+        ((x.facts || []).length ? '<table class="pp-ex">' + x.facts.map(function (f) { return '<tr><td>' + esc(f.label) + '</td><td>' + esc(f.value) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>';
+    }).join('')});
+    var i = P.days.indexOf(P.d), prev = i >= 0 ? P.days[i + 1] : null;
+    var dd = P.d.split('-');
+    pages[pages.length - 1].html += '<div class="ep-end"><p>আজকের সংখ্যা শেষ।</p>' + (prev ? '<a href="/epaper/?d=' + prev + '">গতকালের সংখ্যা</a>' : '') +
+      '<a href="/news/' + dd[0] + '/' + dd[1] + '/' + dd[2] + '/">অনলাইনে পড়ুন</a></div>';
+    P.pages = pages;
+    $('pages').innerHTML = pages.map(function (p, k) {
+      return '<section class="ep-pg" id="p' + (k + 1) + '" aria-label="' + esc(p.name) + '"><h2 class="ep-pn">' + esc(p.name) + '</h2>' + p.html + '</section>';
+    }).join('');
+    var fi = pages.findIndex(function (p) { return p.id === 'fact'; });
+    var mini = document.querySelector('[data-go=fact]'); if (mini) mini.setAttribute('href', '#p' + (fi + 1));
+    var box = document.querySelector('[data-fact-box]');
+    if (box && window.LFB) window.LFB.render(box, fact);
+    $('nav').hidden = false;
+  }
+
+  function show(k, scroll) {
+    var n = P.pages.length; k = Math.max(0, Math.min(n - 1, k)); P.cur = k;
+    [].forEach.call(document.querySelectorAll('.ep-pg'), function (e, i) { e.classList.toggle('on', i === k); });
+    $('where').textContent = 'পাতা ' + bn(k + 1) + ' / ' + bn(n) + ' · ' + P.pages[k].name;
+    $('bar').firstChild.style.width = (100 * (k + 1) / n) + '%';
+    $('prev').disabled = $('aprev').disabled = k === 0; $('next').disabled = $('anext').disabled = k === n - 1;
+    if (scroll) { var el = $('pages'), c = el.children; if (c[k]) el.scrollTo({left: c[k].offsetLeft - c[0].offsetLeft}); }
+    var h = '#p' + (k + 1); if (location.hash !== h && !/^#a-/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + (k ? h : ''));
+  }
+  function onScroll() {
+    var el = $('pages'), k = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+    if (k !== P.cur) { show(k, false); var top = el.getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 50); }
+  }
+  function go(k) { show(k, true); var top = $('strip').getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top); }
+
+  function read(id) {
+    var x = P.items[id];
+    if (!x) { route(); return; }
+    var src = (x.sources || []).map(function (s) { return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + ' ↗&#xFE0E;</a>'; }).join('');
+    $('read').innerHTML = '<div class="pp-strip" style="padding:0;border-bottom:1px solid var(--pp-ink)"><a href="#p' + (P.cur + 1) + '" id="back">← পাতায় ফিরুন</a><span>' + esc(P.pages[P.cur].name) + '</span></div>' +
+      '<p class="pp-kick" style="margin-top:10px">' + kick(x) + ' · ' + longDate(P.d) + '</p><h2>' + esc(x.title) + '</h2>' +
+      '<p class="ep-short">' + esc(x.short) + '</p>' + (x.detail ? '<p class="pp-p">' + esc(x.detail) + '</p>' : '') +
+      (x.exam_point || (x.facts || []).length ? '<div class="pp-box"><h4>যা পরীক্ষায় লাগে</h4>' + (x.exam_point ? '<p class="pp-p" style="font-size:17px">' + esc(x.exam_point) + '</p>' : '') +
+        ((x.facts || []).length ? '<table class="pp-ex">' + x.facts.map(function (f) { return '<tr><td>' + esc(f.label) + '</td><td>' + esc(f.value) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>' : '') +
+      (src ? '<p class="pp-kick" style="margin-top:12px">তথ্যসূত্র</p><div class="ep-src">' + src + '</div>' : '');
+    $('read').hidden = false; $('pages').hidden = $('nav').hidden = $('strip').hidden = $('bar').hidden = $('aprev').hidden = $('anext').hidden = true; $('days').hidden = true;
+    window.scrollTo(0, 0); $('back').focus({preventScroll: true});
+  }
+  function route() {
+    var h = location.hash;
+    if (/^#a-/.test(h)) { read(decodeURIComponent(h.slice(3))); return; }
+    $('read').hidden = true; $('pages').hidden = $('nav').hidden = $('strip').hidden = $('bar').hidden = $('aprev').hidden = $('anext').hidden = false;
+    var k = /^#p\d+$/.test(h) ? +h.slice(2) - 1 : P.cur;
+    requestAnimationFrame(function () { show(k, true); });
+  }
+
+  function days() {
+    var box = $('days'), open = box.hidden;
+    $('daysbtn').setAttribute('aria-expanded', String(open));
+    if (!open) { box.hidden = true; return; }
+    var g = {}, order = [];
+    P.days.forEach(function (d) { var k = d.slice(0, 7); if (!g[k]) { g[k] = []; order.push(k); } g[k].push(d); });
+    box.innerHTML = order.map(function (k) {
+      var m = k.split('-');
+      return '<h3>' + MON[+m[1] - 1] + ' ' + bn(m[0]) + '</h3><div class="ep-dl">' + g[k].map(function (d) {
+        return '<a href="/epaper/?d=' + d + '"' + (d === P.d ? ' aria-current="date"' : '') + '>' + bn(+d.slice(8)) + '</a>';
+      }).join('') + '</div>';
+    }).join('');
+    box.hidden = false;
+  }
+
+  function fail() { $('pages').innerHTML = '<p class="ep-msg">এই দিনের সংখ্যা পাওয়া যায়নি। <a href="/news/">অনলাইনে পড়ুন</a></p>'; $('strip').hidden = $('bar').hidden = true; }
+
+  function start() {
+    try { if (window.LS && LS.tab) LS.tab(false); } catch (e) {}
+    var want = new URLSearchParams(location.search).get('d') || '';
+    fetch('/news/index.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (ix) {
+      P.days = (ix.days || []).map(function (x) { return x.date; }).filter(Boolean).sort().reverse();
+      P.d = P.days.indexOf(want) >= 0 ? want : (ix.latest || P.days[0]);
+      var asc = P.days.slice().reverse(), t = ut(P.d);
+      $('ed').textContent = 'ঢাকা · ' + WD[t.getUTCDay()] + ', ' + longDate(P.d) + ' · ' + bangabda(P.d) + ' · সংখ্যা ' + bn(asc.indexOf(P.d) + 1);
+      document.title = 'ই-পেপার · ' + longDate(P.d) + ' · দৈনিক লিয়ানা';
+      return Promise.all([
+        fetch('/news/day/' + P.d + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }),
+        fetch('/api/fact/day?d=' + P.d).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      ]);
+    }).then(function (a) { build(a[0], a[1]); route(); }).catch(fail);
+  }
+  $('pages').addEventListener('scroll', function () { clearTimeout(P.t); P.t = setTimeout(onScroll, 60); }, {passive: true});
+  $('prev').addEventListener('click', function () { go(P.cur - 1); });
+  $('next').addEventListener('click', function () { go(P.cur + 1); });
+  $('aprev').addEventListener('click', function () { go(P.cur - 1); });
+  $('anext').addEventListener('click', function () { go(P.cur + 1); });
+  $('daysbtn').addEventListener('click', days);
+  window.addEventListener('hashchange', route);
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest('input,textarea,select') || !$('read').hidden) return;
+    if (e.key === 'ArrowRight') { go(P.cur + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { go(P.cur - 1); e.preventDefault(); }
+  });
+  window.addEventListener('resize', function () { show(P.cur, true); });
+  window.EP = P;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!--seo-links--><nav style="max-width:760px;margin:24px auto 0;padding:0 16px 24px;text-align:center;font:13px/1.8 'Noto Sans Bengali',system-ui,sans-serif"><a href="/" style="color:inherit;opacity:.75">লিয়ানা বুকস</a> · <a href="/questions/" style="color:inherit;opacity:.75">সব প্রশ্ন ও সমাধান</a> · <a href="https://www.facebook.com/profile.php?id=61595898604238" target="_blank" rel="noopener" style="color:inherit;opacity:.75"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M13.5 22v-8.2h2.8l.4-3.3h-3.2V8.4c0-.9.3-1.6 1.6-1.6h1.7V3.9a23 23 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.3h2.8V22h3.4Z"/></svg>ফেসবুক পেজ</a></nav><!--/seo-links-->
+</body>
+</html>

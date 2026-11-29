@@ -11,7 +11,7 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from jobs_common import (HERE, SKIP, http_bytes, is_new_circular, log, now_dhaka, parse_bd_date, read_json,
+from jobs_common import (HERE, SKIP, http_bytes, is_new_circular, log, notice_record, now_dhaka, parse_bd_date, read_json,
                          to_ascii_digits)
 
 MAX_AGE_DAYS = 45          # এর চেয়ে পুরোনো নোটিশ বাদ (আবেদনের সময় পেরিয়ে যাওয়ার কথা)
@@ -152,8 +152,10 @@ def teletalk() -> list[dict]:
     return list(by_site.values())
 
 
-def collect(today: dt.date | None = None, only: set[str] | None = None) -> tuple[list[dict], list[dict], list[dict]]:
-    """ফল: (প্রার্থী, ইঙ্গিত, উৎসের অবস্থা)।"""
+def collect(today: dt.date | None = None, only: set[str] | None = None,
+            notices: list[dict] | None = None) -> tuple[list[dict], list[dict], list[dict]]:
+    """ফল: (প্রার্থী, ইঙ্গিত, উৎসের অবস্থা)। `notices` দিলে তাতে পরীক্ষা-ফল-প্রবেশপত্রের নোটিশও জমে
+    (শুধু মূল প্রতিষ্ঠানের তালিকা থেকে, শিরোনাম দেখে; AI নয়; দৈনিক লিয়ানা দ-১১)।"""
     today = today or now_dhaka().date()
     cutoff = (today - dt.timedelta(days=MAX_AGE_DAYS)).isoformat()
     cfg = read_json(HERE / "sources.json")
@@ -180,6 +182,8 @@ def collect(today: dt.date | None = None, only: set[str] | None = None) -> tuple
             rows = parse_portal(text, s["url"]) if s["kind"] == "portal" else parse_links(text, s["url"])
             # উৎসের নিজের শিরোনাম-নিয়ম ("want") আর বয়সসীমা ("max_age") থাকলে সেটা — পিএসসির বিজ্ঞপ্তির শিরোনামে
             # "নিয়োগ বিজ্ঞপ্তি" থাকে না ("৫১তম বিসিএস ... পরীক্ষা-২০২৬ এর বিজ্ঞপ্তি", "বিজ্ঞপ্তির ক্রমিক নম্বর ৭৮-৮২")
+            if notices is not None:                    # portal/links = প্রতিষ্ঠানের নিজের সাইট
+                notices.extend(n for n in (notice_record(r, s, today) for r in rows) if n)
             want = re.compile(s["want"]) if s.get("want") else None
             good = (lambda t: bool(want.search(t or "")) and not SKIP.search(t or "")) if want else is_new_circular
             cut = (today - dt.timedelta(days=int(s["max_age"]))).isoformat() if s.get("max_age") else cutoff
