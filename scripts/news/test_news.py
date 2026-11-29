@@ -816,6 +816,21 @@ class IssueTest(unittest.TestCase):
             self.assertEqual(g[0]["text"], "পেট্রোবাংলা-২: আজ টাস্ক ২, অর্থনৈতিক সমীক্ষা")
             self.assertEqual(prep.section_prep("2026-12-06", Path(td) / "nowhere" / "x"), [])  # উৎস না পেলে খালি
 
+    def test_deadlines_ics(self):
+        """দ-৩২ক: খোলা বিজ্ঞপ্তির শেষ দিন ক্যালেন্ডারে; মেয়াদ-শেষ, নোটিশহীন বাদ; লাইন ৭৫ অক্টেটের মধ্যে।"""
+        import ics
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._setup(root)
+            rows = ics.deadlines(root, "2026-11-27")
+            self.assertEqual([r["id"] for r in rows], ["2026-11-01-c", "2026-11-25-b", "2026-11-25-a"])   # d মেয়াদ-শেষ, e নোটিশহীন
+            cal = ics.calendar(rows)
+            self.assertTrue(cal.startswith("BEGIN:VCALENDAR\r\n") and cal.endswith("END:VCALENDAR\r\n"))
+            self.assertEqual(cal.count("BEGIN:VEVENT"), 3)
+            self.assertIn("DTSTART;VALUE=DATE:20261128", cal)
+            self.assertTrue(all(len(x.encode()) <= 75 for x in cal.split("\r\n")))
+            self.assertEqual(cal, ics.calendar(ics.deadlines(root, "2026-11-27")))                    # একই ডেটা → একই ফাইল
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

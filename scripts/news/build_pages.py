@@ -383,6 +383,7 @@ ISSUE_CSS = """
 """
 ISSUE_SUB = {"bangladesh": "বাংলাদেশ", "international": "আন্তর্জাতিক", "science": "বিজ্ঞান", "economy": "অর্থনীতি"}
 ISSUES: list[str] = []    # build_all ভরে: যে তারিখের সংখ্যা আছে (নতুন আগে)
+ICS = [False]            # build_all ভরে: /news/deadlines.ics আছে কি না
 
 
 def issue_path(date: str) -> str:
@@ -438,6 +439,9 @@ def issue_body(data: dict) -> str:
             rows += (f'<a class="rw" href="{esc(j["href"])}"><span>{esc(j["org"])} · {esc(j["post"])} · <b>{bn(j["posts"])} পদ</b>'
                      f'<br><span class="mt">{end}</span></span><span class="g">→</span></a>')
         rows += '<a class="rw" href="/circular/" style="font-weight:600"><span>সব বিজ্ঞপ্তি দেখুন</span><span class="g">→</span></a>'
+        if ICS[0]:
+            rows += ('<a class="rw" href="/news/deadlines.ics"><span>সব শেষ তারিখ ফোনের ক্যালেন্ডারে'
+                     '<br><span class="mt">খুললে খোলা বিজ্ঞপ্তির শেষ দিনগুলো ক্যালেন্ডারে উঠবে, আগের দিন মনে করাবে</span></span><span class="g">যোগ করুন →</span></a>')
         R.append(f'<section class="bx" id="niyog"><h2>নিয়োগ <small>নতুন {bn(len(jobs.get("new", [])))} · খোলা {bn(jobs.get("open_total", 0))}</small></h2>{rows}</section>\n')
     if data.get("notices"):
         rows = "".join(f'<a class="rw" href="{esc(n["notice"])}" rel="noopener nofollow" target="_blank"><span><b>{esc(n["org"])}:</b> {esc(n["title"])}'
@@ -651,6 +655,12 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         put(f"masik/{m}/index.html", masik_page(data, sorted(masik, reverse=True)))
     if masik:
         put("masik/index.html", masik_index(masik))
+    import ics                                                 # আবেদনের শেষ তারিখের ক্যালেন্ডার (দ-৩২ক)
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=6))).date().isoformat()
+    rows = ics.deadlines(root, today) if (root / "circular" / "data").is_dir() else []
+    ICS[0] = bool(rows)
+    if rows:
+        put("deadlines.ics", ics.calendar(rows))
     issues = {p.stem: read_json(p) for p in sorted((nd / "issue").glob("????-??-??.json"))}
     ISSUES[:] = sorted(issues, reverse=True)
     for d, data in issues.items():
