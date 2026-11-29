@@ -105,7 +105,20 @@ var BAND={strong:'এগিয়ে আছেন',mid:'মাঝামাঝি
 var HOLD=3; // জামানত দেওয়ার দিন (পিয়াসের প্রস্তাব; বোর্ডে)
 var KEY='lc_course';
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function save(k,v){if(k===KEY&&v){v.ts=Date.now();push()}try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+/* লগইন থাকলে ('lb:u') কোর্স D1-এও (ক-৬, /api/me/course, functions/api/me/course.js): দুই দিকের নতুনটা (ts) থাকে। লগইন না থাকলে কিছুই নয়। */
+var PT=0;
+function logged(){return !!load('lb:u')}
+function send(keep){var c=load(KEY);if(!c||!c.st||!c.ts||!logged())return;var b=JSON.stringify({cid:c.st.id,v:c.st.v,ts:c.ts,d:c});
+  fetch('/api/me/course',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:b,keepalive:!!keep&&b.length<60000})
+  .then(function(r){if(r.status===401)try{localStorage.removeItem('lb:u')}catch(e){}}).catch(function(){})}
+function push(){if(!logged())return;clearTimeout(PT);PT=setTimeout(send,4000)}
+addEventListener('visibilitychange',function(){if(document.hidden&&PT){clearTimeout(PT);PT=0;send(1)}});
+function pull(){if(!logged())return Promise.resolve(false);
+  return fetch('/api/me/course',{credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var row=j.rows&&j.rows[0],c=load(KEY);if(!row)return c&&c.ts&&send(),false;
+    if(!c||!c.ts||row[2]>c.ts){var d=JSON.parse(row[3]);d.ts=row[2];try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}return true}
+    if(c.ts>row[2]||(c.st&&c.st.id!==row[0]))send();return false}).catch(function(){return false})}
 var P=null,qp=new URLSearchParams(location.search);
 
 function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
@@ -289,8 +302,10 @@ function run(ci){
   draw();
 }
 
-getJSON('/courses/pool.json').then(function(j){P=j;var c=load(KEY);
-  if(c&&c.on&&!qp.get('new'))(location.hash==='#prog'?prog:today)();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()},
+function start(){var c=load(KEY);
+  if(c&&c.on&&!qp.get('new'))(location.hash==='#prog'?prog:today)();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()}
+getJSON('/courses/pool.json').then(function(j){P=j;start();
+  pull().then(function(ch){if(ch&&!qp.get('new')&&!document.querySelector('.rn-op'))start()})},
   function(){V.innerHTML='<h1>নিজের কোর্স বানান</h1><p>কোর্সের তালিকা আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p>'});
 })();
 </script>
