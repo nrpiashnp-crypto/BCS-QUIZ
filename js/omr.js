@@ -45,3 +45,5 @@ var q=0;function later(){if(!q){q=1;requestAnimationFrame(function(){q=0;tick()}
 addEventListener('scroll',function(){if(has)later()},{passive:true});addEventListener('resize',later);
 if('MutationObserver' in window)new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
 tick();})();
+/* নতুন খোলস সবার জন্য (খ-১০): css/shell.css + js/shell.js। পুরোনো মাথা চাইলে ?shell=0 (ফোনে মনে থাকে, localStorage.lyShell="0"); আবার চালু ?shell=1 */
+try{(function(){var m=/[?&]shell=([01])(&|$)/.exec(location.search);if(m)localStorage.setItem('lyShell',m[1]);if(localStorage.getItem('lyShell')==='0'||window.LS)return;var l=document.createElement('link');l.rel='stylesheet';l.href='/css/shell.css?v=1';document.head.appendChild(l);var s=document.createElement('script');s.src='/js/shell.js?v=1';s.defer=true;document.head.appendChild(s)})()}catch(e){}

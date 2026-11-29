@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>পুরোনো সেট-তালিকা: বিষয়ভিত্তিক প্রস্তুতি · লিয়ানা বুকস</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+
+<script>/* ফন্ট: কম দামি ফোন/ধীর নেটে হালকা রূপ (tools/font_mode.py) */!function(){var n=navigator,c=n.connection||{},l=c.saveData||/2g/.test(c.effectiveType)||c.downlink<1||n.deviceMemory<=2;try{var q=location.search.match(/[?&]font=(lite|full|auto)/);if(q)localStorage.lyFont=q[1]=='auto'?'':q[1];if(localStorage.lyFont)l=localStorage.lyFont=='lite'}catch(e){}if(l)document.documentElement.classList.add('ly-lite');document.write(l?'<link rel="stylesheet" href="/fonts/lite.css">':'<link rel="preload" href="/fonts/AnekBangla-bengali.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">')}()</script><noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<link rel="stylesheet" href="/subject/s.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/js/app.js" defer></script>
+<script src="/js/account.js" defer></script>
+<link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
+</head>
+<body>
+<div class="sitebar"><a href="/" aria-label="লিয়ানা বুকস"><img src="/img/logo/li-mark.svg" alt="" width="34" height="44"><span class="lgn-n">লিয়ানা বুকস</span></a><nav class="sec" aria-label="সাইটের অংশ"><a href="/bcs/">বিসিএস</a><a href="/jobs/">চাকরি</a><a href="/science/">বিজ্ঞান</a><a href="/subject/" aria-current="page" aria-label="বিষয়ভিত্তিক প্রস্তুতি">বিষয়<span class="n1">ভিত্তিক</span><span class="n2"> প্রস্তুতি</span></a><a href="/running/">চলমান</a><a href="/news/">খবর</a></nav></div>
+<div class="wrap">
+<a class="back" href="/subject/">← সব বিষয়</a>
+<!--sets--><h1 id="nm">বিষয়ভিত্তিক প্রস্তুতি</h1>
+<p class="sub" id="ns"></p>
+<div class="meter" aria-hidden="true"><i id="bar" style="width:0"></i></div>
+<p class="pr" id="pr"></p>
+<a class="mine" id="wrong" hidden></a>
+<div id="list"><p class="sub">লোড হচ্ছে…</p></div>
+</div>
+<script>
+/* পুরোনো সেট-তালিকা (খ-৮): /subject/old/?s=<বিষয়>। বিষয়ের মূল পাতা এখন অধ্যায় আর টপিক ধরে (js/subject2.js);
+   /subject/<বিষয়>/?old=1 এখানে পাঠায়। সেট-তালিকা subject/data/sets/<বিষয়>.json (tools/subject_sets.py)।
+   অগ্রগতি 'subj:v1'.t['<কোড>-all'].s; সেটের লিংক /subject/q/ (এখন টপিকের পাতায় খোলে, খ-৯)। */
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const SL=(new URLSearchParams(location.search).get('s')||'').replace(/[^a-z]/g,'');
+document.querySelector('.back').href='/subject/'+(SL?SL+'/':'');
+fetch('/subject/data/sets/'+SL+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(A=>{
+  const code=A.id.replace(/-all$/,''),P=get('subj:v1',{}),s=((P.t||{})[A.id]||{}).s||{},W=get('subj:w',{}),SHOW=30;
+  document.getElementById('nm').textContent=A.name;document.title=A.name+': পুরোনো সেট-তালিকা · লিয়ানা বুকস';
+  const list=document.getElementById('list');let h='',done=0,all=0;
+  A.g.forEach(g=>{const pre=/^[a-z]$/.test(g.kind)?g.kind:'y'+g.kind+'-',ss=g.s.map((x,i)=>pre+(i+1));all+=ss.length;
+    const sh=Math.max(SHOW,ss.reduce((m,x,i)=>s[x]?i+2:m,0)),more=ss.length-sh;
+    h+=`<div class="step"><h3>${g.label} · ${bn(ss.length)}টি সেট</h3><div class="pills">`+ss.map((x,i)=>{if(s[x])done++;
+      return `<a class="pill${s[x]?' ok':''}" href="/subject/q/?t=${A.id}&s=${x}"${i>=sh&&more>0?' hidden':''}>সেট ${bn(i+1)}</a>`}).join('')
+      +(more>0?`<button type="button" class="pill more" onclick="const h=[...this.parentNode.querySelectorAll('[hidden]')];h.slice(0,60).forEach(e=>e.hidden=false);if(h.length<=60)this.remove();else this.textContent='আরও '+bn(h.length-60)+'টি সেট'">আরও ${bn(more)}টি সেট</button>`:'')+'</div></div>'});
+  document.getElementById('ns').textContent=bn(all)+'টি সেট · উত্তর দিলেই ব্যাখ্যা';
+  list.innerHTML=h;
+  document.getElementById('bar').style.width=(done/all*100)+'%';
+  document.getElementById('pr').textContent=done?`${bn(done)}/${bn(all)} সেট শেষ`:'যেকোনো সেট দিয়ে শুরু করুন';
+  const nw=Object.values(W).filter(q=>q.tp&&q.tp.startsWith(code+'-')).length,w=document.getElementById('wrong');
+  if(nw){w.href='/subject/q/?w='+code;w.innerHTML=`ভুলের খাতা: <b>${bn(nw)}টি</b> প্রশ্ন আবার অনুশীলন করুন →`;w.hidden=false}
+}).catch(()=>{document.getElementById('list').innerHTML='<p class="sub">তালিকা আনা যায়নি। <a href="/subject/">সব বিষয় দেখুন →</a></p>'});
+</script><!--/sets-->
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6b92edeb250b475e9d759f64df8eb91e"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

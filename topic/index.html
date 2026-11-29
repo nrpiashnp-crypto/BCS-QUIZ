@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>টপিক · লিয়ানা বুকস</title>
+<meta name="description" content="বিসিএস ও সরকারি চাকরির প্রশ্ন টপিক ধরে: একবারে ১০টি প্রশ্ন, প্রতিটির ব্যাখ্যাসহ। ভুল হওয়া প্রশ্ন ১, ৩ আর ৭ দিন পরে আবার আসে।">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<script>/* ফন্ট: কম দামি ফোন/ধীর নেটে হালকা রূপ (tools/font_mode.py) */!function(){var n=navigator,c=n.connection||{},l=c.saveData||/2g/.test(c.effectiveType)||c.downlink<1||n.deviceMemory<=2;try{var q=location.search.match(/[?&]font=(lite|full|auto)/);if(q)localStorage.lyFont=q[1]=='auto'?'':q[1];if(localStorage.lyFont)l=localStorage.lyFont=='lite'}catch(e){}if(l)document.documentElement.classList.add('ly-lite');document.write(l?'<link rel="stylesheet" href="/fonts/lite.css">':'<link rel="preload" href="/fonts/AnekBangla-bengali.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">')}()</script><noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<link rel="stylesheet" href="/css/topic.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<!-- টপিকের পাতা (কাজ ক-৫, নকশা FinalTopic)। ঠিকানা /topic/?t=<টপিক> বা /topic/<টপিক>/ (_redirects)।
+     সূচি /subject/idx/<বিষয়>.json আর /subject/idx/chapters.json; অগ্রগতি js/topic.js (LT), রিভিশন js/rev.js।
+     লেখা copy-final.md: T-01…T-08, T-21, T-23, S-11, S-13, S-14, N-02।
+     ১০টির রাউন্ড (কাজ ক-৬): #round = টপিকের পরের ১০টি (LT.round, পাতা আবার খুললে একই প্রশ্ন), #wrong = এই টপিকের ভুল
+     (LR.review, ১-৩-৭ দিন), #fin = শেষের পর্দা। লেখা T-09…T-20, S-15। প্রথম চাপেই উত্তর পাকা; −০.৫ কোথাও নেই। -->
+<script src="/js/app.js" defer></script>
+<script src="/js/account.js" defer></script>
+<script src="/js/topic.js" defer></script>
+<script src="/js/rev.js" defer></script>
+<link rel="stylesheet" href="/css/shell.css?v=1"><script src="/js/shell.js" defer></script>
+<link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
+</head>
+<body class="tp">
+<nav class="tp-bc" data-crumb aria-label="আপনি কোথায়"><a id="bcS" href="/subject/">বিষয়ভিত্তিক প্রস্তুতি</a><span aria-hidden="true">›</span><span id="bcC"></span></nav>
+<main class="tp-w">
+<section id="pg">
+<h1 id="nm"></h1>
+<p class="tp-sub" id="cnt"></p>
+<div class="tp-bub" id="bub" role="img" aria-label=""><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<p class="tp-pr" id="pr"></p>
+<div class="tp-go">
+<a class="tp-big" id="big" href="#round"><span id="bigT">শুরু করুন</span><small id="bigS" hidden></small></a>
+<a class="tp-side" id="side" href="#round" hidden><span id="sideT">শিট পড়ুন</span><small id="sideS" hidden></small></a>
+</div>
+<p class="tp-rule">একবারে ১০টি প্রশ্ন, প্রায় ৫ মিনিট। OMR-এর মতো: একবার দাগালে উত্তর আর বদলানো যায় না।</p>
+<p class="tp-done" id="done" hidden>এই টপিকের সব প্রশ্ন একবার হয়ে গেছে। এখন ভুলগুলো দেখুন, অথবা টপিক টেস্ট দিন।</p>
+<ul class="tp-ls">
+<li id="wrRow" hidden><a id="wrA" href="#wrong"><span><b>ভুলগুলো আবার</b><small id="wrN"></small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></li>
+<li><a id="tsA" href="/subject/q/"><span><b>টপিক টেস্ট</b><small>২০টি প্রশ্ন, সময় ধরে</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></li>
+</ul>
+<p class="tp-note">ভুল হওয়া প্রশ্ন ১, ৩ আর ৭ দিন পরে আবার সামনে আসবে। রিভিশন ছাড়া পড়া মনে থাকে না।</p>
+<div class="tp-gap" aria-hidden="true"></div>
+<h2 id="srcH">কোন প্রশ্ন দিয়ে</h2>
+<div class="tp-src" role="group" aria-labelledby="srcH">
+<button type="button" data-src="all" aria-pressed="true"><span>সব প্রশ্ন</span><small id="nAll"></small></button>
+<button type="button" data-src="b" aria-pressed="false"><span>বিগত বিসিএস</span><small id="nB"></small></button>
+<button type="button" data-src="x" aria-pressed="false"><span>অন্য পরীক্ষা</span><small id="nX"></small></button>
+</div>
+<div class="tp-nx" id="nx"></div>
+</section>
+<section class="tp-miss" id="miss" hidden>
+<h1 id="missH">এই টপিকটা পাইনি।</h1>
+<p id="missP">ঠিকানাটা হয়তো পুরোনো বা ভুল। নিচের যেকোনো বিষয় থেকে টপিক বেছে নিন।</p>
+<ul id="missL"></ul>
+</section>
+<section class="rn" id="run" hidden>
+<header class="rn-h"><button type="button" id="rnStop">এখন থামব</button><span id="rnNm"></span><b id="rnNo"></b></header>
+<div class="rn-bub" id="rnBub" role="img" aria-label=""></div>
+<p class="rn-old" id="rnOld" hidden></p>
+<div class="rn-b" id="rnBody">
+<span class="rn-src" id="rnSrc" hidden></span>
+<h2 class="rn-qt" id="rnQ" tabindex="-1"></h2>
+<div class="rn-o" role="group" aria-label="উত্তর" id="rnO"></div>
+<p class="rn-rule" id="rnRule">OMR-এর মতো: একবার দাগালে উত্তর আর বদলানো যায় না।</p>
+<div id="rnA" hidden><p class="rn-v" id="rnV" role="status"></p><div class="rn-e" id="rnE"></div><button type="button" class="rn-pri rn-navy" id="rnN"></button></div>
+</div>
+<p class="rn-err" id="rnErr" hidden>প্রশ্ন আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।</p>
+</section>
+<section class="rn" id="fin" hidden>
+<header class="rn-h"><span id="fnNm"></span></header>
+<div class="rn-b">
+<h1 id="fnH" tabindex="-1"></h1>
+<div class="rn-bub" id="fnBub" aria-hidden="true"></div>
+<p class="rn-ask" id="fnP">আগে ভুলগুলো দেখবেন, নাকি পরের ১০টিতে যাবেন?</p>
+<a class="rn-pri" id="fnW" href="#wrong">ভুলগুলো দেখি</a>
+<a class="rn-sec" id="fnN" href="#round">পরের ১০টি প্রশ্ন</a>
+<p class="tp-note">ভুল হওয়া প্রশ্নগুলো কাল, ৩ দিন পরে আর ৭ দিন পরে আবার আসবে।</p>
+<a class="rn-ln" id="fnS" href="/subject/" hidden></a>
+<div class="rn-login" id="fnL" hidden><p>এই অগ্রগতি অন্য ফোনেও রাখতে চাইলে লগইন করুন।</p><a href="/account/">লগইন</a></div>
+<button type="button" class="rn-back" id="fnB">টপিকের পাতায় ফিরুন</button>
+</div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var bn=function(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var SUBJ=[['samprotik','সাম্প্রতিক বিষয়াবলি'],['science','সাধারণ বিজ্ঞান'],['bangla','বাংলা ভাষা ও সাহিত্য'],['english','ইংরেজি ভাষা ও সাহিত্য'],['bangladesh','বাংলাদেশ বিষয়াবলি'],['international','আন্তর্জাতিক বিষয়াবলি'],['geography','ভূগোল, পরিবেশ ও দুর্যোগ ব্যবস্থাপনা'],['ict','কম্পিউটার ও তথ্যপ্রযুক্তি'],['math','গাণিতিক যুক্তি'],['mental','মানসিক দক্ষতা'],['ethics','নৈতিকতা, মূল্যবোধ ও সুশাসন'],['law','আইন'],['economics','অর্থনীতি, ব্যাংকিং ও ব্যবসায়']];
+/* টপিক: ?t=<id> অথবা /topic/<id>/ */
+var TID=new URLSearchParams(location.search).get('t');
+if(!TID){var m=/^\/topic\/([a-z0-9-]+)\/?$/.exec(location.pathname);if(m)TID=m[1]}
+TID=TID&&/^[a-z0-9-]{2,80}$/.test(TID)?TID:null;
+var get=function(u){return fetch(u,{cache:'default'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})};
+var SRC_K='tp:src';
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+function miss(net){
+  $('pg').hidden=true;$('miss').hidden=false;$('bcC').hidden=true;$('bcC').previousElementSibling.hidden=true;
+  if(net){$('missH').textContent='প্রশ্ন আনা যায়নি।';$('missP').textContent='ইন্টারনেট দেখে আবার চেষ্টা করুন।'}
+  $('missL').innerHTML=SUBJ.map(function(s){return '<li><a href="/subject/'+s[0]+'/">'+esc(s[1])+'</a></li>'}).join('');
+  document.title=(net?'প্রশ্ন আনা যায়নি':'টপিক পাওয়া যায়নি')+' · লিয়ানা বুকস';
+}
+
+/* ❓-১ (PIASH, ২৯/১১): নতুনদের শিট, পুরোনোদের প্রশ্ন। নতুন = এই টপিকে একটাও প্রশ্ন হয়নি, আর হোমের ৩ প্রশ্নে
+   "পুরোটা একবার শেষ করেছি" বলেননি (localStorage 'ly:home' = {q3:<০|১|২>}, ২ = পুরোটা; খ-১ লিখবে)।
+   শিটের ঠিকানা জানা না থাকলে (এখনো সাইটে টপিক→শিটের খোলা তালিকা নেই) পাশের বোতাম থাকে না, বড় বোতাম প্রশ্ন। */
+function homeAll(){try{var h=JSON.parse(localStorage.getItem('ly:home')||'null');return !!(h&&h.q3===2)}catch(e){return false}}
+function sheetOf(tid){var S=window.LY_TSHEET&&window.LY_TSHEET[tid];return S&&/^\/read\/[a-z0-9-]+\/$/.test(S.u)?S:null}
+
+function render(T,I){
+  var LT=window.LT,p=LT.progress(T),W=LT.wrongs(T.id).length,prev=T.b+T.x;
+  document.title=T.name+' · '+I.name+' · লিয়ানা বুকস';
+  $('nm').textContent=T.name;
+  $('cnt').textContent=bn(T.n)+'টি প্রশ্ন। এর মধ্যে বিগত পরীক্ষার '+bn(prev)+'টি, বিসিএসের '+bn(T.b)+'টি।';
+  var bb=$('bub').children;for(var i=0;i<10;i++)bb[i].className=i<p.bubbles?'on':'';
+  $('bub').setAttribute('aria-label','দশ ভাগের '+bn(p.bubbles)+' ভাগ হয়েছে');
+  $('pr').textContent=p.started?bn(p.done)+'টি হয়েছে, এর মধ্যে '+bn(p.no)+'টি ভুল।':'এখনো শুরু করেননি।';
+  var complete=p.done>=T.n&&T.n>0,sh=sheetOf(T.id),fresh=!p.started&&!homeAll();
+  var big=$('big'),side=$('side'),bs=$('bigS'),ss=$('sideS');
+  side.hidden=true;bs.hidden=true;ss.hidden=true;big.href='#round';
+  if(complete){
+    $('done').hidden=false;
+    if(W){$('bigT').textContent='ভুলগুলো আবার';big.href='#wrong'}
+    else{$('bigT').textContent='টপিক টেস্ট';big.href=$('tsA').href}
+  }else if(fresh&&sh){
+    $('bigT').textContent='আগে শিট পড়ুন';big.href=sh.u;if(sh.min){bs.textContent=bn(sh.min)+' মিনিট';bs.hidden=false}
+    $('sideT').textContent='১০টি প্রশ্ন';side.href='#round';side.hidden=false;
+  }else{
+    $('bigT').textContent=p.started?'চালিয়ে যান':'শুরু করুন';
+    if(p.started){bs.textContent=bn(p.done+1)+' নম্বর প্রশ্ন থেকে';bs.hidden=false}
+    if(sh){$('sideT').textContent='শিট পড়ুন';side.href=sh.u;side.hidden=false;if(sh.min){ss.textContent=bn(sh.min)+' মিনিট';ss.hidden=false}}
+  }
+  $('wrRow').hidden=!W;$('wrN').textContent=bn(W)+'টি প্রশ্ন, ঠিক হলে ৩ আর ৭ দিন পরে আবার আসে';
+  $('tsA').href='/subject/q/?t='+encodeURIComponent(T.id)+'&s=test';
+  $('nAll').textContent=bn(T.n)+'টি';$('nB').textContent=bn(T.b)+'টি';$('nX').textContent=bn(T.x)+'টি';
+  var cur=store(SRC_K)||'all';if((cur==='b'&&!T.b)||(cur==='x'&&!T.x))cur='all';
+  [].forEach.call(document.querySelectorAll('.tp-src button'),function(b){
+    var k=b.getAttribute('data-src');b.disabled=(k==='b'&&!T.b)||(k==='x'&&!T.x);
+    b.setAttribute('aria-pressed',k===cur?'true':'false');
+    b.onclick=function(){if(b.disabled)return;store(SRC_K,k);[].forEach.call(document.querySelectorAll('.tp-src button'),function(o){o.setAttribute('aria-pressed',o===b?'true':'false')})};
+  });
+}
+
+/* অধ্যায় (পথের চিহ্ন) আর আগের-পরের টপিক: chapters.json-এর ক্রমে; না পেলে সূচির ক্রমে */
+function around(T,I,C){
+  var subj=I.id,order=[],chap=null,byId={};
+  I.t.forEach(function(t){byId[t.id]=t});
+  var L=C&&C.subjects&&C.subjects[subj];
+  if(L&&L.length){L.forEach(function(c){c.topics.forEach(function(id){if(byId[id]){order.push(id);if(id===T.id)chap=c}})})}
+  I.t.forEach(function(t){if(order.indexOf(t.id)<0)order.push(t.id)});
+  $('bcS').textContent=I.name;$('bcS').href='/subject/'+subj+'/';
+  $('bcC').textContent=chap?chap.name:T.name;
+  var k=order.indexOf(T.id),a=order[k-1]&&byId[order[k-1]],b=order[k+1]&&byId[order[k+1]],h='';
+  if(a)h+='<a href="/topic/?t='+encodeURIComponent(a.id)+'">আগের টপিক: '+esc(a.name)+'</a>';
+  if(b)h+='<a class="r" href="/topic/?t='+encodeURIComponent(b.id)+'">পরের টপিক: '+esc(b.name)+'</a>';
+  $('nx').innerHTML=h;
+}
+
+/* ---- ১০টির রাউন্ড (ক-৬) ---- */
+var K=['ক','খ','গ','ঘ','ঙ','চ'],CT=null,CI=null,R=null,OLD=0,WR_K='tp:wr',LI_K='tp:li';
+function sget(k){try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){return null}}
+function sput(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function curSrc(T){var c=store(SRC_K)||'all';if((c==='b'&&!T.b)||(c==='x'&&!T.x))c='all';return c}
+function go(h){try{history.replaceState(null,'',location.pathname+location.search+(h||''))}catch(e){location.hash=h||''}route()}
+function view(v){
+  $('pg').hidden=v!=='pg';$('run').hidden=v!=='run';$('fin').hidden=v!=='fin';
+  document.body.classList.toggle('tp-on',v!=='pg');
+  if(window.LS)LS.tab(v==='pg'?null:false);
+  window.scrollTo(0,0);
+}
+function bubs(el,size,res,cur){
+  var h='';for(var k=0;k<size;k++){var m=res[k],c=m===1?'ok':m===0?'no':k===cur?'cur':'';h+='<i class="'+c+'">'+bn(k+1)+'</i>'}
+  el.innerHTML=h;
+}
+function srcTag(q){return q.t==='l'?'সম্ভাব্য প্রশ্ন':(q.s||'')}
+function draw(){
+  var q=R.qs[R.k];$('rnErr').hidden=true;$('rnBody').hidden=false;
+  if(!q){finish();return}
+  $('rnNm').textContent=CT.name;$('rnNo').textContent='প্রশ্ন '+bn(R.k+1)+' / '+bn(R.size);
+  bubs($('rnBub'),R.size,R.res,R.k);$('rnBub').setAttribute('aria-label',bn(R.size)+'টি প্রশ্নের '+bn(R.k+1)+' নম্বরে আছেন');
+  var tag=srcTag(q);$('rnSrc').textContent=tag;$('rnSrc').hidden=!tag;
+  $('rnQ').innerHTML=q.q;$('rnA').hidden=true;$('rnRule').hidden=false;
+  var o=$('rnO');o.innerHTML='';
+  (q.o||[]).forEach(function(t,j){
+    var b=document.createElement('button');b.type='button';b.className='rn-op';b.setAttribute('aria-pressed','false');
+    b.innerHTML='<span class="rn-k" aria-hidden="true">'+K[j]+'</span><span class="rn-t">'+t+'</span><span class="rn-m"></span>';
+    b.onclick=function(){pick(q,j)};o.appendChild(b);
+  });
+  try{$('rnQ').focus({preventScroll:true})}catch(e){}
+}
+function pick(q,j){
+  if(R.lock)return;R.lock=1;
+  var good=j===q.a,bs=$('rnO').children;
+  [].forEach.call(bs,function(b,k){b.disabled=true;
+    if(k===q.a){b.classList.add('right');b.lastChild.textContent='ঠিক উত্তর'}
+    else if(k===j){b.classList.add('mine');b.lastChild.textContent='আপনার উত্তর'}
+    else b.classList.add('dim');
+    if(k===j)b.setAttribute('aria-pressed','true');
+  });
+  q._u=j;if(R.mode==='r')LT.answer(CT,q,good);else{if(window.LR)LR.review(q,good,undefined,j);R.res.push(good?1:0);sput(WR_K,{t:CT.id,ids:R.ids,res:R.res})}
+  if(R.mode==='r')R.res.push(good?1:0);
+  bubs($('rnBub'),R.size,R.res,-1);
+  $('rnV').textContent=good?'ঠিক হয়েছে।':'ভুল হয়েছে। এই প্রশ্নটা ভুলের খাতায় গেল, কাল আবার আসবে।';
+  $('rnV').className='rn-v '+(good?'ok':'no');
+  $('rnE').innerHTML=q.e||'';$('rnRule').hidden=true;$('rnA').hidden=false;
+  var last=R.res.length>=R.size;$('rnN').textContent=last?'ফল দেখুন':'পরের প্রশ্ন';
+  $('rnN').onclick=function(){if(last){R.done=1;go('#fin')}else{R.k++;R.lock=0;draw();window.scrollTo(0,0)}};
+}
+function fail(){$('rnBody').hidden=true;$('rnErr').hidden=false}
+function openRound(){
+  var r=LT.round(CT,curSrc(CT));
+  if(!r){go('');return}
+  view('run');$('rnNm').textContent=CT.name;$('rnBody').hidden=true;
+  $('rnOld').hidden=!OLD;if(OLD)$('rnOld').textContent='এই পুরোনো সেটটা এখন “'+CT.name+'” টপিকের অংশ। সেখান থেকেই প্রশ্ন খুলছে।';
+  R={mode:'r',qs:[],k:r.res.length,res:r.res.slice(),size:r.size};var me=R;
+  LT.load(CT,LT.roundSegs(CT,r),get).then(function(qs){if(R!==me)return;R.qs=qs;draw()},function(){if(R===me)fail()});
+}
+function openWrong(){
+  OLD=0;$('rnOld').hidden=true;
+  var B=LT.store.get('subj:w',{}),S=sget(WR_K);
+  if(!S||S.t!==CT.id||S.res.length>=S.ids.length){
+    var L=LT.wrongs(CT.id);
+    if(window.LR)L.sort(function(a,b){var x=LR.due(a),y=LR.due(b);return x<y?-1:x>y?1:0});
+    S={t:CT.id,ids:L.slice(0,10).map(function(q){return q.id}),res:[]};
+  }
+  var qs=S.ids.map(function(id){return B[id]||null});
+  if(!S.ids.length){go('');return}
+  sput(WR_K,S);view('run');
+  R={mode:'w',ids:S.ids,qs:qs.map(function(q,k){return q||{q:'',o:[],a:-1,_gone:1}}),k:S.res.length,res:S.res.slice(),size:S.ids.length};
+  while(R.qs[R.k]&&R.qs[R.k]._gone){R.res.push(1);R.k++}
+  draw();
+}
+function finish(){if(R)R.done=1;go('#fin')}
+function openFin(){
+  var res,size,mode;
+  if(R&&R.done){res=R.res;size=R.size;mode=R.mode}
+  else{var t=(LT.state().t[CT.id]||{}).last;if(!t){go('');return}res=t.res;size=t.size;mode='r'}
+  view('fin');
+  var ok=res.filter(function(x){return x===1}).length,bad=size-ok;
+  $('fnNm').textContent=CT.name;
+  $('fnH').textContent=bn(size)+'টির মধ্যে '+bn(ok)+'টি ঠিক হয়েছে।';
+  bubs($('fnBub'),size,res,-1);
+  var more=LT.plan(CT,curSrc(CT)).length>0,W=LT.wrongs(CT.id).length;
+  $('fnW').hidden=!(mode==='r'&&bad&&W);$('fnP').hidden=$('fnW').hidden||!more;
+  $('fnN').hidden=!more;$('fnN').className=$('fnW').hidden?'rn-pri':'rn-sec';
+  var sh=sheetOf(CT.id);$('fnS').hidden=!(sh&&sh.part&&bad);if(sh&&sh.part){$('fnS').href=sh.u;$('fnS').textContent='শিটের এই অংশটা পড়ুন: '+sh.part}
+  var me=window.LBA&&LBA.user&&LBA.user();$('fnL').hidden=true;
+  if(mode==='r'&&!me&&!store(LI_K)){$('fnL').hidden=false;store(LI_K,'1')}
+  try{$('fnH').focus({preventScroll:true})}catch(e){}
+}
+function route(){
+  if(!CT)return;var h=location.hash;if(!(h==='#fin'&&R&&R.done))R=null;
+  if(h==='#round')openRound();else if(h==='#wrong')openWrong();else if(h==='#fin')openFin();
+  else{R=null;OLD=0;view('pg');render(CT,CI)}
+}
+$('rnStop').onclick=function(){go('')};$('fnB').onclick=function(){go('')};
+
+function start(){
+  var subj=window.LT&&TID&&LT.subjectOf(TID);
+  if(!subj){miss(false);return}
+  get('/subject/idx/'+subj+'.json').then(function(I){
+    var T=I.t.filter(function(t){return t.id===TID})[0];
+    if(!T){miss(false);return}
+    CT=T;CI=I;
+    /* খ-৯: পুরোনো সেটের লিংক (/subject/q/?t=<বিষয়>-all&s=<সেট>) এখানে আসে ?from=<সেট>#round হয়ে; সেই সেটের প্রথম প্রশ্ন থেকে, ওপরে T-22 */
+    var FR=new URLSearchParams(location.search).get('from');
+    if(FR&&/^[a-z0-9-]{1,20}$/.test(FR)){
+      var fs=curSrc(T);if(!LT.seek(T,fs,FR)&&fs!=='all'){fs='all';store(SRC_K,'all');LT.seek(T,'all',FR)}
+      if((LT.state().t[T.id]||{c:{}}).c[fs]){OLD=1;try{history.replaceState(null,'',location.pathname+'?t='+encodeURIComponent(T.id)+'#round')}catch(e){}}
+    }
+    render(T,I);around(T,I,null);
+    window.addEventListener('hashchange',route);
+    if(location.hash)route();
+    window.addEventListener('pageshow',function(e){if(e.persisted&&!location.hash)render(T,I)});
+    get('/subject/idx/chapters.json').then(function(C){around(T,I,C)},function(){});
+  },function(){miss(true)});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+/* নতুন খোলস (মাথা, সকল সেবা মেনু, নিচের পটি)। শুধু html.ly-shell থাকলে কাজ করে; js/shell.js বসায়।
+   নকশা: claude/site-redesign/design/FinalMenu, FinalSubject (মাথা ও পটি)। */
+html.ly-shell .sitebar,html.ly-shell body>.bar,html.ly-shell header.hdr{display:none!important}
+html.ly-shell body.lys-tab{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.lys-h{position:relative;z-index:40;height:56px;display:flex;align-items:center;gap:12px;padding:0 16px 0 10px;border-bottom:1px solid #e2dccf;background:#f8f5ee;font-family:'Noto Sans Bengali',sans-serif;box-sizing:border-box}
+.lys-mb{flex:none;height:44px;padding:0 12px;border:0;border-radius:3px;background:#13294b;color:#fff;display:flex;align-items:center;gap:6px;font:700 14px 'Noto Sans Bengali',sans-serif;cursor:pointer}
+.lys-mb svg{flex:none}
+.lys-nm{min-height:44px;display:flex;align-items:center;font-family:'Tiro Bangla',serif;font-size:20px;color:#13294b!important;text-decoration:none!important}
+.lys-bc{min-height:44px;padding:0 16px;display:flex;align-items:center;flex-wrap:wrap;column-gap:6px;font:13.5px/1.4 'Noto Sans Bengali',sans-serif;color:#5b5f66;background:#f8f5ee}
+.lys-bc[hidden]{display:none}
+.lys-bc a{min-height:44px;display:flex;align-items:center;color:#13294b}
+.lys-bc span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60vw}
+.lys-h a:focus-visible,.lys-h button:focus-visible,.lys-m a:focus-visible,.lys-m button:focus-visible,.lys-m input:focus-visible,.lys-t a:focus-visible{outline:2px solid #c8326a;outline-offset:2px}
+
+/* মেনু */
+.lys-ov{position:fixed;inset:0;z-index:90;font-family:'Noto Sans Bengali',sans-serif;color:#1d1f21}
+.lys-ov[hidden]{display:none}
+.lys-dim{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;background:rgba(19,41,75,.5);cursor:pointer}
+.lys-m{position:absolute;left:0;top:0;bottom:0;width:min(324px,calc(100% - 66px));background:#f8f5ee;overflow-y:auto;box-shadow:4px 0 18px rgba(0,0,0,.2);overscroll-behavior:contain}
+.lys-mh{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;background:#13294b;color:#fff}
+.lys-mh h2{margin:0;font:400 20px 'Tiro Bangla',serif;color:#fff}
+.lys-x{width:44px;height:44px;border:0;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lys-s{margin:12px 14px 0;display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;background:#fff;border:1px solid #d9d2c3;border-radius:3px;box-sizing:border-box}
+.lys-s input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;font:15px 'Noto Sans Bengali',sans-serif;color:#1d1f21;padding:0}
+.lys-me{margin:10px 14px 0;min-height:56px;padding:0 12px;background:#fffdf8;border:1px solid #13294b;border-radius:3px;text-decoration:none!important;display:flex;align-items:center;gap:10px;color:#1d1f21!important}
+.lys-me b{display:block;font-size:15.5px;color:#13294b}
+.lys-me small,.lys-g small{display:block;font-size:13px;color:#5b5f66;font-weight:400}
+.lys-me>span{flex:1}
+.lys-gs{margin-top:10px;border-top:1px solid #d9d2c3}
+.lys-g{border-bottom:1px solid #d9d2c3}
+.lys-g>button{width:100%;min-height:58px;padding:6px 14px;border:0;background:none;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;font-family:inherit}
+.lys-n{flex:none;width:22px;height:22px;box-sizing:border-box;border:1.4px solid #8a6116;color:#8a6116;display:flex;align-items:center;justify-content:center;font-size:13px}
+.lys-g>button>span:nth-child(2){flex:1;min-width:0}
+.lys-g b{display:block;font-size:16px;color:#13294b}
+.lys-g>button svg{flex:none;transition:transform .15s}
+.lys-g>button[aria-expanded="true"] svg{transform:rotate(180deg)}
+.lys-g ul{list-style:none;margin:0;padding:0 14px 8px 48px}
+.lys-g ul[hidden]{display:none}
+.lys-g li a{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:#1d1f21!important;text-decoration:none!important}
+.lys-live{flex:none;font-size:12.5px;font-weight:700;color:#c8326a}
+.lys-none{margin:12px 14px 0;font-size:14px;color:#5b5f66}
+.lys-f{padding:6px 14px 20px;display:flex;flex-wrap:wrap;column-gap:18px}
+.lys-f a{min-height:44px;min-width:44px;display:flex;align-items:center;font-size:14px;color:#3d4148!important}
+html.lys-lock,html.lys-lock body{overflow:hidden}
+
+/* নিচের পটি */
+.lys-t{position:fixed;left:0;right:0;bottom:0;z-index:50;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:#fffdf8;border-top:1px solid #d9d2c3;box-shadow:0 -3px 10px rgba(19,41,75,.08);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-family:'Noto Sans Bengali',sans-serif}
+.lys-t[hidden]{display:none}
+.lys-t a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none!important;color:#5b5f66!important;font-size:13px;font-weight:600;border-top:3px solid transparent;min-height:44px}
+.lys-t a[aria-current="page"]{color:#13294b!important;font-weight:700;border-top-color:#c8326a}
+@media (min-width:900px){.lys-t{left:50%;right:auto;width:520px;transform:translateX(-50%);border:1px solid #d9d2c3;border-bottom:0}.lys-h{padding-left:max(10px,calc((100% - 1000px)/2))}.lys-bc{padding-left:max(16px,calc((100% - 1000px)/2 + 6px))}}
+@media (prefers-reduced-motion:reduce){.lys-g>button svg{transition:none}}
+@media print{.lys-h,.lys-bc,.lys-t,.lys-ov{display:none!important}}
+/* হোমের মাথা: নামের নিচে ছোট লাইন (H-00) */
+.lys-h.lys-hs{height:60px;border-bottom:0}
+.lys-hs .lys-nm{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.25;min-width:0}
+.lys-hs .lys-nm small{font:13px 'Noto Sans Bengali',sans-serif;color:#5b5f66}

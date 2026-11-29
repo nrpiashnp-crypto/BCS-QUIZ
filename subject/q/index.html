@@ -121,6 +121,8 @@ fetch('/subject/data/'+(ISALL?'sets/':'')+SUBJ[sub]+'.json').then(r=>r.json()).t
   if(SET==='test'){document.title=T.name+': টপিক টেস্ট · লিয়ানা বুকস';
     return fetch('/subject/data/t/'+TP+'/test.json').then(r=>r.json()).then(pool=>test(pool,D,T,next))}
   const k=T.sets.findIndex(x=>x.id===SET),S=T.sets[k];if(!S)throw 0;
+  /* খ-৯: পুরোনো '-all' সেট এখন একটা টপিকের অংশ; টপিকের পাতায় সেই সেটের প্রথম প্রশ্ন থেকে খোলে (T-22)। টপিকের নিজের সেট আর টেস্ট আগের মতো। */
+  if(ALL&&/^[a-z0-9-]+$/.test(S.t+S.s))return location.replace('/topic/?t='+encodeURIComponent(S.t)+'&from='+encodeURIComponent(S.s)+'#round');
   const GL={b:'বিসিএসের প্রশ্ন',x:'অন্য পরীক্ষার প্রশ্ন',l:'সম্ভাব্য প্রশ্ন'};
   if(ALL)$('ttl').textContent=T.name;
   document.title=T.name+': '+(GL[S.kind]||S.label)+' সেট '+bn(S.k)+' · লিয়ানা বুকস';

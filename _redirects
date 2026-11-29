@@ -11,3 +11,5 @@
 /running/petrobangla  /pilot/petrobangla-1/  302
 # /read/<শিট>/ আর /read/<শিট>/<অংশ> পড়ার পাতা (লেখা আসে /api/read থেকে, D1-এ থাকে)
 /read/*  /read/  200
+# /topic/<টপিক>/ নতুন টপিকের পাতা (একই পাতা, টপিক চেনে ঠিকানা থেকে)
+/topic/:id/  /topic/  200

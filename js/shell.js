@@ -1,0 +1,107 @@
+/* নতুন খোলস: মাথা (সকল সেবা + লিয়ানা বুকস), পথের চিহ্ন, সকল সেবা মেনু, নিচের পটি।
+   সবার জন্য চালু (খ-১০; js/omr.js ডাকে); পুরোনো মাথা চাইলে ?shell=0 (ফোনে মনে থাকে), আবার ?shell=1। js/omr.js ডাকে।
+   প্রশ্ন বা পরীক্ষা চলার সময় পটি থাকে না (#exam, #prac, #run দেখা গেলে, বা /subject/q/, /game/play/)।
+   পাতা নিজে চাইলে: LS.tab(false) পটি লুকায়, LS.tab(true) দেখায়, LS.tab(null) আবার নিজে ঠিক করে। LS.open()/LS.close() মেনু।
+   লেখা: copy-final.md (M-01, M-01ক, M-02, M-03, M-04, M-05, N-01, N-02, H-21…H-31, H-37)। */
+(function(){
+if(window.LS)return;
+var d=document,H=d.documentElement,B=d.body;if(!B)return;
+H.classList.add('ly-shell');
+var bn=function(n){return String(n).replace(/[0-9]/g,function(x){return '০১২৩৪৫৬৭৮৯'[x]})};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var P=location.pathname;
+/* [নাম, ছোট লেখা, [[লেখা, ঠিকানা, চলছে?]…]] */
+var G=[
+ ['রুটিন','প্রতিদিনের পড়া ঠিক করে দেওয়া',[['বিসিএস প্রিলি (৫০, ১০০ বা ১৫০ দিন)','/plan/bcsf/'],['পেট্রোবাংলা','/petrobangla/',1],['সাব-রেজিস্ট্রার','/running/sub-registrar/',1],['প্রস্তুতি যাচাই: আমি কোথায় আছি?','/plan/']]],
+ ['বিষয়ভিত্তিক প্রস্তুতি','বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন',[['সব বিষয় (১৩টি)','/subject/'],['ভুলের খাতা','/account/mistakes/'],['চাকরির বিজ্ঞান','/job-science/'],['আইটি প্রস্তুতি','/it/']]],
+ ['বিগত বছরের প্রশ্ন ও পরীক্ষা','পুরো প্রশ্নপত্র, জব সলিউশন',[['বিসিএস (১০ম–৫০তম)','/bcs/'],['ব্যাংক','/exams/?g=bank'],['প্রাথমিক শিক্ষক','/exams/?g=primary'],['অন্য সরকারি চাকরি','/exams/?g=other'],['আজকের প্রশ্ন','/today/'],['দলের পরীক্ষা','/group/'],['মুখোমুখি','/challenge/'],['চাকরির গেম','/game/']]],
+ ['খবর ও নিয়োগ','দিনের খবর আর চলমান নিয়োগ',[['আজকের গুরুত্বপূর্ণ সংবাদ','/news/'],['নিয়োগ বিজ্ঞপ্তি','/circular/'],['আমার চাকরি','/myjobs/']]],
+ ['লিয়ানা বই ও লেখক','বই, ফ্রি অধ্যায়, লেখককে প্রশ্ন',[['লিয়ানা বিজ্ঞান','/book/'],['লিয়ানা আন্তর্জাতিক বিষয়াবলি','/sample/international/'],['ফ্রি অধ্যায়','/sample/sound/'],['লেখক পরিচিতি','/home-old/#author'],['লেখককে প্রশ্ন করুন','/home-old/#author']]]
+];
+var FOOT=[['সাধারণ জিজ্ঞাসা','/home-old/#faq'],['যোগাযোগ','/home-old/#contact'],['অ্যাপ বসান','/app/'],['গোপনীয়তা','/privacy/']];
+/* পথের চিহ্নের দরজা: ঠিকানার শুরু → [দরজা, দরজার ঠিকানা] */
+var SCI='sound light heat electricity magnet matter acid air water earth food plants biology genetics human-body disease measure metals modern polymer make science'.split(' ');
+var DOOR=[
+ [/^\/(plan|running|petrobangla|prep|pilot)\//,'রুটিন','/plan/bcsf/'],
+ [/^\/(subject|topic|job-science|it)\//,'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
+ [new RegExp('^/('+SCI.join('|')+')/'),'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
+ [/^\/(exams|bcs|jobs|today|group|challenge|c|game|questions)\//,'বিগত বছরের প্রশ্ন ও পরীক্ষা','/exams/'],
+ [/^\/(news|circular|myjobs)\//,'খবর ও নিয়োগ','/news/'],
+ [/^\/(book|sample)\//,'লিয়ানা বই ও লেখক','/book/'],
+ [/^\/account\//,'আমার পাতা','/account/']
+];
+var TAB=[['হোম','/','<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'],
+ ['বিষয়ভিত্তিক','/subject/','<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/>'],
+ ['বিগত প্রশ্ন','/exams/','<rect x="5" y="3" width="14" height="18" rx="1.5"/><circle cx="9.5" cy="9" r="1.4"/><circle cx="14.5" cy="9" r="1.4" fill="currentColor"/><circle cx="9.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="14.5" cy="14.5" r="1.4"/>'],
+ ['আমার পাতা','/account/','<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>']];
+var ICO=function(p,w,c,sw){return '<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="'+(sw||2)+'" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'};
+var door=null;for(var i=0;i<DOOR.length;i++)if(DOOR[i][0].test(P)){door=DOOR[i];break}
+
+/* মাথা */
+var h=d.createElement('header');h.className='lys-h';
+h.innerHTML='<button type="button" class="lys-mb" aria-haspopup="dialog" aria-expanded="false" aria-controls="lys-ov" aria-label="সকল সেবার মেনু খুলুন">'+ICO('<path d="M4 7h16M4 12h16M4 17h10"/>',18,'#e0b45c',2.2)+'সকল সেবা</button><a class="lys-nm" href="/" aria-label="লিয়ানা বুকস, হোমে যান">লিয়ানা বুকস</a>';
+/* হোমে নামের নিচে এক লাইন (H-00): <body data-shell-sub="…"> */
+var sub=B.getAttribute('data-shell-sub');if(sub){h.classList.add('lys-hs');h.lastChild.innerHTML='<span>লিয়ানা বুকস</span><small>'+esc(sub)+'</small>'}
+B.insertBefore(h,B.firstChild);
+var bc=null;
+function crumb(){if(!door||d.querySelector('nav[data-crumb],nav.crumb'))return;var t=(d.title||'').split(/\s[·|]\s/)[0].trim();
+ /* দরজার নিজের পাতায় পথের চিহ্ন নয় (মাথার নিচে একই নাম দুবার না দেখাতে) */
+ if(!t||t===door[1]||P===door[2]){if(bc)bc.hidden=true;return}
+ if(!bc){bc=d.createElement('nav');bc.className='lys-bc';bc.setAttribute('aria-label','আপনি কোথায়');h.insertAdjacentElement('afterend',bc)}
+ bc.hidden=false;
+ var x='<a href="'+door[2]+'">'+esc(door[1])+'</a><span aria-hidden="true">›</span><span>'+esc(t)+'</span>';if(bc.innerHTML!==x)bc.innerHTML=x}
+crumb();
+
+/* মেনু */
+var ov=d.createElement('div');ov.className='lys-ov';ov.id='lys-ov';ov.hidden=true;
+var gs='';G.forEach(function(g,k){var id='lys-g'+k;
+ gs+='<div class="lys-g"><button type="button" aria-expanded="false" aria-controls="'+id+'"><span class="lys-n" aria-hidden="true">'+bn(k+1)+'</span><span><b>'+g[0]+'</b><small>'+g[1]+'</small></span>'+ICO('<path d="M6 9l6 6 6-6"/>',18,'#13294b',2.2)+'</button><ul id="'+id+'" hidden>'+
+ g[2].map(function(it){return '<li><a href="'+it[1]+'"><span>'+it[0]+'</span>'+(it[2]?'<span class="lys-live">চলছে</span>':'')+'</a></li>'}).join('')+'</ul></div>'});
+ov.innerHTML='<button type="button" class="lys-dim" tabindex="-1" aria-label="মেনু বন্ধ করুন"></button><nav class="lys-m" role="dialog" aria-modal="true" aria-label="সকল সেবা">'+
+ '<div class="lys-mh"><h2>সকল সেবা</h2><button type="button" class="lys-x" aria-label="মেনু বন্ধ করুন">'+ICO('<path d="M6 6l12 12M18 6L6 18"/>',20,'#e0b45c',2.4)+'</button></div>'+
+ '<label class="lys-s">'+ICO('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',18,'#5b5f66')+'<input type="search" aria-label="খুঁজুন" placeholder="পরীক্ষা, বিষয় বা টপিক খুঁজুন" autocomplete="off"></label>'+
+ '<a class="lys-me" href="/account/">'+ICO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',24,'#13294b')+'<span><b>আমার পাতা</b><small>অগ্রগতি, ভুলের খাতা, লগইন</small></span>'+ICO('<path d="M9 6l6 6-6 6"/>',18,'#8a8f98')+'</a>'+
+ '<div class="lys-gs">'+gs+'</div><p class="lys-none" hidden>মেনুতে এই নামে কিছু পাইনি।</p>'+
+ '<div class="lys-f">'+FOOT.map(function(f){return '<a href="'+f[1]+'">'+f[0]+'</a>'}).join('')+'</div></nav>';
+B.appendChild(ov);
+var mb=h.querySelector('.lys-mb'),nav=ov.querySelector('.lys-m'),inp=ov.querySelector('input'),none=ov.querySelector('.lys-none'),groups=[].slice.call(ov.querySelectorAll('.lys-g'));
+function setG(g,on){g.firstChild.setAttribute('aria-expanded',on?'true':'false');g.lastChild.hidden=!on}
+/* যে দলে এখনকার পাতা, সেটা খোলা; নইলে প্রথমটা */
+var cur=-1;groups.forEach(function(g,k){[].forEach.call(g.querySelectorAll('a'),function(a){var u=a.getAttribute('href').split('#')[0];if(u!=='/'&&P.indexOf(u)===0&&cur<0)cur=k})});
+groups.forEach(function(g,k){setG(g,k===(cur<0?0:cur));g.firstChild.addEventListener('click',function(){var on=g.firstChild.getAttribute('aria-expanded')!=='true';groups.forEach(function(x){setG(x,false)});setG(g,on)})});
+function norm(s){return s.toLowerCase().replace(/\s+/g,' ').trim()}
+inp.addEventListener('input',function(){var q=norm(inp.value),any=0;
+ groups.forEach(function(g,k){var hit=0,gm=q&&norm(g.querySelector('b').textContent).indexOf(q)>=0;
+  [].forEach.call(g.querySelectorAll('li'),function(li){var m=!q||gm||norm(li.textContent).indexOf(q)>=0;li.hidden=!m;if(m)hit++});
+  g.hidden=q&&!hit;if(q&&hit){setG(g,true);any=1}});
+ if(!q){groups.forEach(function(g,k){g.hidden=false;[].forEach.call(g.querySelectorAll('li'),function(li){li.hidden=false});setG(g,k===(cur<0?0:cur))});any=1}
+ none.hidden=!!any});
+var last=null;
+function focusables(){return [].filter.call(nav.querySelectorAll('a[href],button,input'),function(e){return e.offsetParent!==null})}
+function open(){if(!ov.hidden)return;last=d.activeElement;ov.hidden=false;H.classList.add('lys-lock');mb.setAttribute('aria-expanded','true');ov.querySelector('.lys-x').focus()}
+function close(){if(ov.hidden)return;ov.hidden=true;H.classList.remove('lys-lock');mb.setAttribute('aria-expanded','false');(last&&last.focus?last:mb).focus()}
+mb.addEventListener('click',open);
+ov.querySelector('.lys-x').addEventListener('click',close);ov.querySelector('.lys-dim').addEventListener('click',close);
+ov.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a)setTimeout(close,0)});
+d.addEventListener('keydown',function(e){if(ov.hidden)return;
+ if(e.key==='Escape'){e.preventDefault();close();return}
+ if(e.key==='Tab'){var f=focusables();if(!f.length)return;var a=f[0],z=f[f.length-1];
+  if(e.shiftKey&&d.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&d.activeElement===z){e.preventDefault();a.focus()}}});
+
+/* নিচের পটি */
+var t=d.createElement('nav');t.className='lys-t';t.setAttribute('aria-label','নিচের বোতাম-পটি');
+var on=-1;TAB.forEach(function(x,k){if(x[1]==='/'?P==='/'||P==='/index.html':P.indexOf(x[1])===0)on=k});
+if(on<0&&door){if(door[2]==='/subject/')on=1;else if(door[2]==='/exams/')on=2;else if(door[2]==='/account/')on=3}
+t.innerHTML=TAB.map(function(x,k){return '<a href="'+x[1]+'"'+(k===on?' aria-current="page"':'')+'>'+ICO(x[2],22,'currentColor')+x[0]+'</a>'}).join('');
+B.appendChild(t);
+var force=null,NOTAB=/^\/(subject\/q|game\/play)\//;
+function vis(id){var e=d.getElementById(id);return !!(e&&!e.hidden&&e.offsetParent!==null)}
+function tabCheck(){var show=force!==null?force:!(NOTAB.test(P)||vis('exam')||vis('prac')||vis('run'));
+ if(t.hidden!==!show)t.hidden=!show;B.classList.toggle('lys-tab',show)}
+var q=0;function later(){if(!q){q=1;requestAnimationFrame(function(){q=0;tabCheck();crumb()})}}
+tabCheck();
+if('MutationObserver' in window)new MutationObserver(later).observe(B,{subtree:true,attributes:true,attributeFilter:['hidden','class','style']});
+addEventListener('hashchange',later);
+var tt=d.querySelector('title');if(tt&&'MutationObserver' in window)new MutationObserver(later).observe(tt,{childList:true,characterData:true,subtree:true});
+window.LS={open:open,close:close,tab:function(v){force=(v===true||v===false)?v:null;tabCheck()}};
+})();
