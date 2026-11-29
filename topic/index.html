@@ -138,7 +138,7 @@ function render(T,I){
     if(p.started){bs.textContent=bn(p.done+1)+' নম্বর প্রশ্ন থেকে';bs.hidden=false}
     if(sh){$('sideT').textContent='শিট পড়ুন';side.href=sh.u;side.hidden=false;if(sh.min){ss.textContent=bn(sh.min)+' মিনিট';ss.hidden=false}}
   }
-  $('wrRow').hidden=!W;$('wrN').textContent=bn(W)+'টি প্রশ্ন, ঠিক হলে খাতা থেকে বাদ যায়';
+  $('wrRow').hidden=!W;$('wrN').textContent=bn(W)+'টি প্রশ্ন, ঠিক হলে ৩ আর ৭ দিন পরে আবার আসে';
   $('tsA').href='/subject/q/?t='+encodeURIComponent(T.id)+'&s=test';
   $('nAll').textContent=bn(T.n)+'টি';$('nB').textContent=bn(T.b)+'টি';$('nX').textContent=bn(T.x)+'টি';
   var cur=store(SRC_K)||'all';if((cur==='b'&&!T.b)||(cur==='x'&&!T.x))cur='all';
