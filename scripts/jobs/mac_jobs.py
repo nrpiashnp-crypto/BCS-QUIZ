@@ -99,6 +99,23 @@ def process(c: dict, st: dict, today: dt.date) -> tuple[str, dict | None, list[s
     return ("held" if bad else "ok"), r, bad
 
 
+def save_notices(notices: list[dict], folder: Path | None = None) -> int:
+    """পরীক্ষা-ফল-প্রবেশপত্রের নতুন নোটিশ circular/data/notices/-এ (দৈনিক লিয়ানা দ-১১)। আগে থাকলে ছোঁয় না।
+    ফল: কয়টা নতুন লেখা হলো।"""
+    folder = folder or DATA_DIR / "notices"
+    n = 0
+    for x in notices:
+        p = folder / f"{x['id']}.json"
+        if p.exists():
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(x, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        n += 1
+    if n:
+        log(f"নতুন নোটিশ (ফল/প্রবেশপত্র/সময়সূচি): {n}টা")
+    return n
+
+
 def review_page(st: dict, hints: list[dict]) -> None:
     e = html.escape
     held = [read_json(p) for p in sorted(HELD.glob("*.json"))]
@@ -119,7 +136,9 @@ def review_page(st: dict, hints: list[dict]) -> None:
 
 
 def run_slot(st: dict, today: dt.date) -> tuple[int, int]:
-    cands, hints, health = collect(today)
+    notices: list[dict] = []
+    cands, hints, health = collect(today, notices=notices)
+    new_notices = save_notices(notices)
     st["health"] = health
     log(f"প্রার্থী {len(cands)}, ইঙ্গিত {len(hints)}, উৎস চলে {sum(h['ok'] for h in health)}/{len(health)}")
     seen = st.setdefault("seen", {})
@@ -154,9 +173,9 @@ def run_slot(st: dict, today: dt.date) -> tuple[int, int]:
     recs.update({r["id"]: r for r in new_ok})
     recs = list(recs.values())
     changed = build_all(recs)
-    if changed:
+    if changed or new_notices:
         M.sh("git", "add", "circular", cwd=REPO)
-        M.sh("git", "commit", "-q", "-m", f"circular: নিয়োগ বিজ্ঞপ্তি {today} (নতুন {len(new_ok)}টা, নিজে থেকে, Mac থেকে)",
+        M.sh("git", "commit", "-q", "-m", f"circular: নিয়োগ বিজ্ঞপ্তি {today} (নতুন {len(new_ok)}টা, নোটিশ {new_notices}টা, নিজে থেকে, Mac থেকে)",
              cwd=REPO, check=False)
     review_page(st, hints)
     return len(new_ok), new_held

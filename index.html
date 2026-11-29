@@ -105,7 +105,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-ak p.hm-note{margin-top:6px}
 .hm-ft{margin-top:18px;display:flex;flex-wrap:wrap;column-gap:20px}
 .hm-ft a{min-height:44px;min-width:44px;display:flex;align-items:center;font-size:14px;color:#3d4148}
-.hb-on .hm-c,.hb-on .hm-rt,.hb-on .hm-down{display:none}
+.hb-on .hm-c,.hb-on .hm-down{display:none}
 .hb-hi{margin-top:6px;display:flex;gap:12px;align-items:flex-start}
 .hb-hi img{flex:none;width:46px;height:46px;border-radius:50%;box-sizing:border-box;border:2px solid #e0b45c;object-fit:cover;display:block}
 .hb-dt{font-size:13px;font-weight:600;color:#8a6116}
@@ -152,15 +152,38 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-fr i{flex:none;font-style:normal;background:#c8326a;color:#fff;font-weight:700;font-size:15px;padding:4px 10px;border-radius:3px}
 .hm-fr b{display:block;font-size:16.5px;line-height:1.35}
 .hm-fr small{display:block;margin-top:2px;font-size:12.5px;color:#dfe5ee;line-height:1.45}
-.hm-fr+.hm-sv{margin-top:8px}
-.hm-cp{margin-top:8px;min-height:64px;padding:10px 12px;display:flex;align-items:center;gap:12px;background:#fbe9f0;border:1.5px solid #c8326a;border-radius:3px;text-decoration:none!important;color:#13294b}
-.hm-cpi{flex:none;width:42px;height:42px;border-radius:50%;background:#c8326a;color:#fff;display:flex;align-items:center;justify-content:center}
-.hm-cp .hm-t b{font-size:16px}.hm-cp .hm-t small{color:#3d4148}
-.hm-cpa{flex:none;color:#c8326a;font-size:18px;font-weight:700}
+.hm-cp{margin-top:10px;padding:14px 14px 12px;display:block;background:#fff;border:2px solid #c8326a;border-radius:6px;text-decoration:none!important;color:#13294b;box-shadow:0 6px 18px rgba(200,50,106,.14)}
+.hm-cph{display:flex;align-items:flex-start;gap:12px}
+.hm-cpi{flex:none;width:48px;height:48px;border-radius:50%;background:#c8326a;color:#fff;display:flex;align-items:center;justify-content:center}
+.hm-cp .hm-t{display:block;min-width:0}
+.hm-new{display:inline-block;font-size:11.5px;font-weight:700;color:#c8326a;background:#fbe9f0;border-radius:3px;padding:1px 7px;margin-bottom:3px}
+.hm-cp .hm-t b{display:block;font-size:19px;line-height:1.3}.hm-cp .hm-t small{display:block;margin-top:3px;font-size:13px;line-height:1.5;color:#3d4148}
+.hm-steps{margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.hm-steps i{font-style:normal;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 6px;border:1px solid #e2dccf;border-radius:4px;background:#fffdf8;font-size:11.5px;font-weight:600;line-height:1.25;text-align:center;animation:hmStep 6s infinite}
+.hm-steps em{font-style:normal;width:22px;height:22px;border-radius:50%;border:1.5px solid #c8326a;color:#c8326a;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#fff}
+.hm-steps i:nth-child(2){animation-delay:1.5s}.hm-steps i:nth-child(3){animation-delay:3s}.hm-steps i:nth-child(4){animation-delay:4.5s}
+.hm-steps .hm-out{background:#eef6f0;border-color:#9cc9a8}.hm-out em{border-color:#2e7d4f;color:#2e7d4f}
+@keyframes hmStep{0%,22%{border-color:#c8326a;box-shadow:0 0 0 2px #f6cddb;transform:translateY(-2px)}28%,100%{box-shadow:none;transform:none}}
+.hm-tags{margin-top:10px;display:flex;flex-wrap:wrap;gap:5px}
+.hm-tags i{font-style:normal;font-size:12px;line-height:1.3;padding:3px 8px;border:1px solid #13294b;border-radius:999px;color:#13294b;background:#fff}
+.hm-cpb{margin-top:12px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;background:#c8326a;color:#fff;border-radius:4px;font-size:16px;font-weight:700}
 .hm-cp:focus-visible{outline:2px solid #13294b;outline-offset:2px}
+.hm-cp:active .hm-cpb{background:#a8285a}
+.hm-rn{margin-top:14px;background:#13294b;border-radius:6px;padding:12px 12px 10px;color:#fff}
+.hm-rn h2{margin:0;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#fff}
+.hm-dot{width:10px;height:10px;border-radius:50%;background:#ff5c8f;box-shadow:0 0 0 0 rgba(255,92,143,.7);animation:hmPulse 1.8s infinite}
+@keyframes hmPulse{0%{box-shadow:0 0 0 0 rgba(255,92,143,.7)}70%{box-shadow:0 0 0 9px rgba(255,92,143,0)}100%{box-shadow:0 0 0 0 rgba(255,92,143,0)}}
+.hm-rnl{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hm-rnl a{display:flex;flex-direction:column;gap:3px;min-height:92px;padding:10px;background:#fff;border-radius:4px;color:#13294b;text-decoration:none!important}
+.hm-rnl b{font-size:16px;line-height:1.3}.hm-rnl small{font-size:12px;line-height:1.4;color:#5b5f66}
+.hm-rnl span{margin-top:auto;font-size:13px;font-weight:700;color:#c8326a}
+.hm-rna{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:4px;color:#fff!important;font-size:14px;font-weight:600;text-decoration:underline}
+.hm-rn a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.hm-steps i,.hm-dot{animation:none}}
+.hm-rn+.hm-sv{margin-top:14px}
 @media (min-width:900px){
 .hm-w{max-width:1160px;padding:0 20px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;align-items:start;
- grid-template-areas:"fr fr" "sv c" "cp c" "ak rt" "ak ly" "ft ft"}
+ grid-template-areas:"fr fr" "cp rn" "sv c" "ak c" "ak ly" "ft ft"}
 .hm-fr{grid-area:fr;margin-top:24px;padding:26px 28px;gap:20px}
 .hm-fr i{font-size:20px;padding:8px 16px}
 .hm-fr b{font-size:28px;font-family:'Tiro Bangla',serif;font-weight:400}
@@ -176,11 +199,12 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-sv small{display:block!important;margin-top:3px;font-size:12.5px;line-height:1.4;color:#5b5f66;font-weight:400}
 .hm-sv em{display:block!important;min-width:0}
 .hm-sv a:hover span{background:#c8326a;color:#fff}
-.hm-cp{grid-area:cp;margin-top:14px;min-height:78px;padding:12px 18px}
-.hm-cp:hover{background:#f8dbe6}
+.hm-cp{grid-area:cp;margin-top:20px;padding:18px 20px 16px}
+.hm-cp:hover .hm-cpb{background:#a8285a}
+.hm-rn{grid-area:rn;margin-top:20px!important;padding:18px 18px 12px}
+.hm-rnl a:hover{box-shadow:0 0 0 2px #ff5c8f}
 #bk,.hm-c{grid-area:c;margin-top:24px!important}
 .hm-c{padding:22px 24px}
-.hm-rt{grid-area:rt;margin-top:20px}
 .hm-free{display:none}
 .hm-ak{grid-area:ak;margin-top:18px}
 .hm-ly{grid-area:ly;margin-top:16px}
@@ -195,7 +219,7 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 .hm-sv b{font-size:12.5px;font-weight:600;line-height:1.3}
 .hm-sv a:focus-visible{outline:2px solid #13294b;outline-offset:-2px}
 .hm-sv a:active span{background:#c8326a;color:#fff}
-.hm-cp+#bk .hb-hi,.hm-sv+#bk .hb-hi,.hm-sv~.hm-c{margin-top:12px}
+.hm-sv+#bk .hb-hi,.hm-sv~.hm-c{margin-top:12px}
 </style>
 <link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
 <link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
@@ -205,6 +229,20 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 <body class="hm" data-shell-sub="বিসিএস ও সরকারি চাকরির ফ্রি প্রস্তুতি">
 <main class="hm-w">
 <section class="hm-fr" aria-label="সব ফ্রি"><i>ফ্রি</i><div><b>এখানে সব কিছু সম্পূর্ণ ফ্রি</b><small>প্রশ্ন, ব্যাখ্যা, রুটিন, ভুলের খাতা, PDF; লগইনও লাগে না</small></div></section>
+<a class="hm-cp" href="/custom/">
+<span class="hm-cph"><span class="hm-cpi" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><span class="hm-t"><span class="hm-new">যেকোনো পরীক্ষার জন্য</span><b>নিজের মতো প্রস্তুতি সাজান</b><small>৩টা জিনিস বেছে দিন, রোজ কোন টপিক পড়বেন আর কতগুলো প্রশ্ন করবেন সাইট সাজিয়ে দেবে</small></span></span>
+<span class="hm-steps" aria-hidden="true"><i><em>১</em>পরীক্ষা বা বিষয়</i><i><em>২</em>হাতে কত দিন</i><i><em>৩</em>দিনে কত সময়</i><i class="hm-out"><em>✓</em>রোজের রুটিন</i></span>
+<span class="hm-tags"><i>বিসিএস প্রিলি</i><i>ব্যাংক</i><i>প্রাথমিক শিক্ষক</i><i>৯-১৩ গ্রেড</i><i>১৪-২০ গ্রেড</i><i>এনটিআরসিএ</i><i>যেকোনো এক বিষয়</i></span>
+<span class="hm-cpb">আমার প্রস্তুতি সাজাই <span aria-hidden="true">→</span></span>
+</a>
+<section class="hm-rn" aria-labelledby="rnH">
+<h2 id="rnH"><span class="hm-dot" aria-hidden="true"></span>চলমান নিয়োগের প্রস্তুতি</h2>
+<div class="hm-rnl">
+<a href="/petrobangla/"><b>পেট্রোবাংলা</b><small>সহকারী ব্যবস্থাপক · রোজের পরীক্ষা, রুটিন, শিট</small><span>প্রস্তুতি শুরু →</span></a>
+<a href="/running/sub-registrar/"><b>সাব-রেজিস্ট্রার</b><small>আইন ও বিচার বিভাগ · ৫০ টাস্ক</small><span>প্রস্তুতি শুরু →</span></a>
+</div>
+<a class="hm-rna" href="/running/">সব চলমান নিয়োগ দেখুন →</a>
+</section>
 <nav class="hm-sv" aria-label="সেবাগুলো">
 <h2 class="hm-svh">সব সেবা</h2>
 <a href="/subject/"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M9 9h6M9 13h6"/></svg></span><em><b>বিষয়ভিত্তিক</b><small>১৩ বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন</small></em></a>
@@ -220,7 +258,6 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 <a href="/game/"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="11" rx="3"/><path d="M8 11v5M5.5 13.5h5"/><circle cx="15.5" cy="12.5" r=".9"/><circle cx="17.5" cy="15" r=".9"/><path d="M12 8V5"/></svg></span><em><b>চাকরির গেম</b><small>খেলতে খেলতে প্রস্তুতি</small></em></a>
 <a href="/book/"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5c3-1.3 6-1.3 9 .5 3-1.8 6-1.8 9-.5V19c-3-1.3-6-1.3-9 .5-3-1.8-6-1.8-9-.5z"/><path d="M12 6v13.5"/></svg></span><em><b>লিয়ানা বই</b><small>একটি করে অধ্যায় ফ্রি</small></em></a>
 </nav>
-<a class="hm-cp" href="/custom/"><span class="hm-cpi" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><span class="hm-t"><b>নিজের মতো প্রস্তুতি সাজান</b><small>পরীক্ষা বা বিষয় বাছুন, দিন আর সময় দিন; রোজের টপিক সাইট ঠিক করে দেবে</small></span><span aria-hidden="true" class="hm-cpa">→</span></a>
 <div id="bk" hidden>
 <section class="hb-hi" aria-label="লেখকের আজকের কথা"><picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="46" height="46" alt="লেখকের ছবি" decoding="async"></picture>
 <div><div class="hb-dt" id="bDt"></div><p id="bHi"></p></div></section>
@@ -273,11 +310,6 @@ body.hm{margin:0;background:#f8f5ee;color:#1d1f21;font-family:'Noto Sans Bengali
 <p class="hm-note">তিনটা উত্তর দেখে এটা প্রাথমিক পরামর্শ। পুরো ছবি পাবেন প্রস্তুতি যাচাইয়ে।</p>
 <div class="hm-row"><a class="hm-ln" href="/plan/">প্রস্তুতি যাচাই দিন</a><button type="button" class="hm-ln" id="again">উত্তর বদলান</button></div>
 </div>
-</section>
-
-<section class="hm-rt" aria-labelledby="rtH">
-<h2 id="rtH">চলমান নিয়োগের রুটিন</h2>
-<div><a href="/petrobangla/">পেট্রোবাংলা</a><a href="/running/sub-registrar/">সাব-রেজিস্ট্রার</a></div>
 </section>
 
 <p class="hm-free">ভুল হওয়া প্রশ্ন নিজে থেকেই আবার ফিরে আসে।</p>
