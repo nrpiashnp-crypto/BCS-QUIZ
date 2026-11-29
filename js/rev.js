@@ -1,4 +1,4 @@
-/* রিভিশনের হিসাব (পর্দা ছাড়া)। ভুলের খাতা 'subj:w' = {<id>: প্রশ্ন + tp, wd, lv, nd}।
+/* রিভিশনের হিসাব (পর্দা ছাড়া)। ভুলের খাতা 'subj:w' = {<id>: প্রশ্ন + tp, wd, lv, nd, u (দাগানো বিকল্প), wn (কতবার ভুল)}।
    ভুল হলে পরের দিন (lv 0); রিভিশনে ঠিক হলে ৩ দিন পরে (lv 1), আবার ঠিক হলে ৭ দিন পরে (lv 2), তারপর খাতা থেকে বাদ
    ("শিখে ফেলেছেন" গোনা হয় 'subj:wl'-এ)। মাঝে ভুল হলে আবার ১ দিন। ফাঁক ১, ৩, ৭ দিন (PIASH ২৯/১১)।
    তারিখহীন পুরোনো ভুল (wd নেই) আজই রিভিশনে আসে।
@@ -36,9 +36,9 @@
   }
 
   /* রিভিশনে একটা উত্তর */
-  function review(q, good, now) {
+  function review(q, good, now, pick) {
     var B = store.get(W, {}), x = B[q.id] || Object.assign({}, q), d = today(now);
-    if (!good) { x.lv = 0; x.wd = d; x.nd = addDays(d, GAP[0]); B[q.id] = x; store.put(W, B); return x; }
+    if (!good) { x.wn = (x.wn || 1) + 1; if (typeof pick === 'number') x.u = pick; x.lv = 0; x.wd = d; x.nd = addDays(d, GAP[0]); B[q.id] = x; store.put(W, B); return x; }
     var lv = (x.lv || 0) + 1;
     if (lv >= GAP.length) {
       delete B[q.id]; store.put(W, B);

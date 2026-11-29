@@ -204,7 +204,7 @@ function pick(q,j){
     else b.classList.add('dim');
     if(k===j)b.setAttribute('aria-pressed','true');
   });
-  if(R.mode==='r')LT.answer(CT,q,good);else{if(window.LR)LR.review(q,good);R.res.push(good?1:0);sput(WR_K,{t:CT.id,ids:R.ids,res:R.res})}
+  q._u=j;if(R.mode==='r')LT.answer(CT,q,good);else{if(window.LR)LR.review(q,good,undefined,j);R.res.push(good?1:0);sput(WR_K,{t:CT.id,ids:R.ids,res:R.res})}
   if(R.mode==='r')R.res.push(good?1:0);
   bubs($('rnBub'),R.size,R.res,-1);
   $('rnV').textContent=good?'ঠিক হয়েছে।':'ভুল হয়েছে। এই প্রশ্নটা ভুলের খাতায় গেল, কাল আবার আসবে।';

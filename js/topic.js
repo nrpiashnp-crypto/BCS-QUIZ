@@ -182,9 +182,12 @@
   }
 
   function markWrong(q, tid, now) {
-    var B = store.get(W, {}), x = {};
+    var B = store.get(W, {}), x = {}, old = B[q.id];
     Object.keys(q).forEach(function (k) { if (k.charAt(0) !== '_') x[k] = q[k]; });
     x.tp = tid; x.wd = today(now); x.lv = 0;
+    /* ভুলের খাতার জন্য (খ-৫): u = দাগানো বিকল্প (পাতা q._u দিলে), wn = কতবার ভুল */
+    if (typeof q._u === 'number') x.u = q._u;
+    x.wn = (old ? (old.wn || 1) : 0) + 1;
     delete B[q.id]; B[q.id] = x;
     var ks = Object.keys(B);
     if (ks.length > WMAX) ks.slice(0, ks.length - WMAX).forEach(function (k) { delete B[k]; });
