@@ -44,7 +44,7 @@ export const TICKS = [
   ['aim', 'জামানত ২০০ টাকা। এর উদ্দেশ্য শুধু আমাকে রোজ পড়ায় রাখা, আয় নয়।'],
   ['att', 'কোর্সের দিনের পরীক্ষার অন্তত ৮০% আমাকে দিতে হবে।'],
   ['pass', 'মোট দিনের অর্ধেক পরীক্ষায় অন্তত ৫০% নম্বর পেতে হবে। প্রতিটি ভুলে ০.৫ নম্বর কাটা যায়।'],
-  ['back', 'দুই শর্ত পূরণ হলে কোর্স শেষে ১৯০ টাকা ফেরত পাব, যে বিকাশ নম্বর থেকে পাঠিয়েছি সেখানেই। ১০ টাকা টাকা পাঠানোর খরচ।'],
+  ['back', 'দুই শর্ত পূরণ হলে কোর্স শেষে ১৯০ টাকা ফেরত পাব, যে বিকাশ নম্বর থেকে পাঠিয়েছি সেখানেই। ১০ টাকা যায় টাকা পাঠানোর খরচে।'],
   ['miss', 'কোনো দিনের পরীক্ষা বাদ পড়লে নতুন তারিখে দেওয়া যায়, পুরো কোর্সে ১০টা পর্যন্ত।'],
   ['fast', 'সময়ের এক-তৃতীয়াংশ পার হওয়ার আগে জমা দেওয়া পরীক্ষা দেওয়া হিসেবে গোনা হয় না।'],
   ['lose', 'শর্ত পূরণ না হলে জামানত ফেরত হয় না।']
@@ -281,7 +281,8 @@ export async function handle(req, db, load, now = Date.now(), env = {}) {
     const t = past.find(x => x[0] === day), took = new Set(past.map(x => x[0])), rsd = new Map(RS.map(r => [r.day, r.at]));
     const missed = [];
     if (c.st === 'on' && c.od) for (let d = 1; d < Math.min(day, days + 1); d++) if (!took.has(d)) missed.push([d, rsd.get(d) || null]);
-    return json({rs: {used: RS.length, max: CFG.rs, today: RS.filter(r => r.at === tstr && !took.has(r.day)).map(r => r.day), missed},
+    const py = await db.prepare('SELECT st, why, ts FROM dep_pay WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
+    return json({pay: py ? {st: py.st, why: py.why || '', ts: py.ts} : null, until: c.st === 'wait' ? c.ts + HOLD : null, rs: {used: RS.length, max: CFG.rs, today: RS.filter(r => r.at === tstr && !took.has(r.day)).map(r => r.day), missed},
 st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
       today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : {done: null, ends: dayEnd(c.od, day)}) : null,
       att: past.filter(x => x[1] && x[1].cnt).length, past,

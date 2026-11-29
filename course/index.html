@@ -104,7 +104,7 @@ var MON=['জানুয়ারি','ফেব্রুয়ারি','ম�
 function bdate(s){var p=s.split('-');return bn(+p[2])+' '+MON[p[1]-1]+' '+bn(p[0])}
 var BAND={strong:'এগিয়ে আছেন',mid:'মাঝামাঝি',weak:'আরও সময় দিন'};
 var HOLD=3; // জামানত দেওয়ার দিন (পিয়াসের প্রস্তাব; বোর্ডে)
-var DEP_OPEN=false; // জামানতের পাতা (/course/jamanat/, কাজ গ-২) চালু না হওয়া পর্যন্ত: বোতাম নয়, ৩ দিনে ছেড়ে দেওয়াও নয়
+var DEP_OPEN=true; // জামানতের পাতা /course/jamanat/ (গ-২খ) আছে: বোতাম, ৩ দিন রাখা, মনে করানো চালু
 var KEY='lc_course';
 function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 /* ts বাড়ে শুধু আসল বদলে (কোর্স বানানো, উত্তর) — শুধু পাতা খুললে নয়, নইলে দ্বিতীয় ফোন খুলতেই পুরোনো অবস্থা "নতুন" হয়ে প্রথম ফোনের কাজ ঢেকে দিত */

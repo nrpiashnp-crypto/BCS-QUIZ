@@ -241,6 +241,8 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   const p4 = D.raw.prepare('SELECT txn, frm, amt, st FROM dep_pay WHERE uid = 4').get();
   assert.deepEqual({...p4}, {txn: 'AB12CD34EF', frm: '01300000001', amt: 200, st: 'sent'});
   assert.equal((await P()).b.error, 'sent');
+  const mw = await call('/api/dep/me?c=' + N, {tok: 'tokD', now: T(1, 12)});
+  assert.equal(mw.b.st, 'wait'); assert.equal(mw.b.pay.st, 'sent'); assert.equal(mw.b.until, t0 + 60e3 + HOLD); assert.equal(mw.b.day, null);
   assert.equal((await call('/api/dep/join', {tok: 'tokD', body: J(), now: T(1, 13)})).b.error, 'set'); // টাকার পরে কোর্স বদলায় না
   await call('/api/dep/join', {tok: 'tokE', body: J(), now: t0});
   assert.equal((await P({}, 'tokE')).b.error, 'dup'); // একই লেনদেন নম্বর অন্য জনের নয়

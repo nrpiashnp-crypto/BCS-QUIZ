@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>কোর্সের জামানত · লিয়ানা বুকস</title>
+<meta name="description" content="সাজানো কোর্সের জামানত: শর্তগুলো পড়ে টিক দিন, বিকাশে ২০০ টাকা পাঠিয়ে লেনদেন নম্বর দিন।">
+<link rel="canonical" href="https://lyannabooks.com/course/jamanat/">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* কোর্সের জামানত (কাজ গ-২খ)। কোর্সটা এই ফোনের lc_course থেকে (/course/ বানায়)।
+   সার্ভার functions/api/dep/[[path]].js: GET pay (টিক-লাইন, কোন বিকাশে) · GET me · POST join (সব টিক) · POST paid (লেনদেন নম্বর)।
+   টাকা নেওয়ার বিকাশ নম্বর রিপোতে নয়, অ্যাডমিন D1-এ বসান (/admin/dep/)। মিললে অ্যাডমিন চালু করেন, তখন এখানে দিন ১-এর তারিখ। */
+:root{--paper:#f8f5ee;--ink:#1d1f21;--muted:#5d5a55;--rule:#e6d3d9;--card:#fffdf7;--navy:#13294b;--pink:#c8326a;--ok:#1f6b3a;--bad:#a3333d;
+  --body:'Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+a{color:var(--navy)}
+.wrap{max-width:640px;margin:0 auto;padding:14px 16px 72px}
+h1{font:600 22px/1.35 'Tiro Bangla',serif;margin:4px 0 10px;color:var(--navy)}
+h2{font:600 17px/1.4 var(--body);margin:22px 0 6px;color:var(--navy)}
+.note{color:var(--muted);font-size:14px;margin:8px 0 0}
+.tk{display:grid;gap:8px;margin:12px 0 0}
+.tk label{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:10px 12px;border:1.4px solid var(--rule);border-radius:3px;background:var(--card);cursor:pointer}
+.tk label:has(input:checked){border-color:var(--navy)}
+.tk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--navy);flex:none}
+.go{display:block;width:100%;min-height:52px;margin:18px 0 0;border:0;border-radius:3px;background:var(--navy);color:#fff;font:600 18px/52px var(--body);text-align:center;text-decoration:none;cursor:pointer}
+.go:disabled{background:#8c93a0;cursor:not-allowed}
+.box{border:1.4px solid var(--navy);border-radius:3px;background:var(--card);padding:12px 14px;margin:16px 0 0}
+.box p{margin:6px 0}
+.num{font:700 22px/1.3 var(--body);letter-spacing:.5px;color:var(--navy)}
+label.f{display:block;font-weight:600;margin:16px 0 6px}
+input.t{width:100%;height:50px;border:1.4px solid var(--pink);border-radius:3px;background:var(--card);font:18px var(--body);padding:0 12px;color:var(--ink)}
+.err{color:var(--bad);margin:10px 0 0}
+.warn{background:#fff6e0;border-left:3px solid #b7791f;padding:8px 12px;margin:12px 0 0}
+.okb{background:#eaf4ec;border-left:3px solid var(--ok);padding:10px 12px;margin:12px 0 0}
+.alt{display:inline-flex;align-items:center;min-height:48px;margin:6px 0 0}
+ol.st{padding-left:22px;margin:6px 0}ol.st li{margin:4px 0}
+</style>
+<link rel="stylesheet" href="/css/omr.css">
+</head>
+<body>
+<main class="wrap" id="app"><h1>কোর্সের জামানত</h1><p class="note">একটু অপেক্ষা করুন…</p></main>
+<script>
+(function(){
+var A=document.getElementById('app'),Q=new URLSearchParams(location.search),CID=Q.get('c')||'';
+function load(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function keep(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function bn(x){return String(x).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function bdate(x){var d=typeof x==='number'?new Date(x+6*36e5):new Date(x+'T00:00:00Z');return bn(d.getUTCDate())+' '+MON[d.getUTCMonth()]}
+function btime(x){var d=new Date(x+6*36e5),h=d.getUTCHours();return bdate(x)+', '+(h<12?'সকাল ':h<16?'দুপুর ':h<18?'বিকেল ':'রাত ')+bn(h%12||12)+'টা'}
+function api(p,b){return fetch('/api/dep/'+p,{method:b?'POST':'GET',credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined})
+  .then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})})}
+function page(h){A.innerHTML='<h1>কোর্সের জামানত</h1>'+h;scrollTo(0,0)}
+var NAME={bcs:'বিসিএস প্রিলি'},lc=load('lc_course'),st=lc&&lc.st;
+
+if(!st||!CID||st.id!==CID){page('<p>এই কোর্সটা এই ফোনে পাওয়া যায়নি। যে ফোনে কোর্স বানিয়েছেন সেখান থেকে খুলুন, বা নতুন করে বানান।</p><a class="go" href="/course/?new=1">কোর্স বানান</a>');return}
+if(!load('lb:u')){page('<p>জামানতের কোর্সে রোজের পরীক্ষার হিসাব আপনার নামে রাখতে হয়, তাই আগে <b>Google দিয়ে লগইন</b> করতে হবে। লগইন করে এই পাতায় ফিরে আসুন।</p><a class="go" href="/account/">লগইন করুন</a><a class="alt" href="/course/">← নিজের কোর্সে ফিরুন</a>');return}
+
+var P;
+Promise.all([api('pay'),api('me?c='+encodeURIComponent(CID))]).then(function(r){
+  P=r[0];var me=r[1];
+  if(P._s===401||me._s===401){try{localStorage.removeItem('lb:u')}catch(e){}location.reload();return}
+  if(P._s!==200){page('<p class="err">এখন সার্ভারে পৌঁছানো যাচ্ছে না। একটু পরে আবার খুলুন।</p>');return}
+  if(me._s===404)return ticks();
+  if(me.st==='on')return live(me);
+  if(me.st==='wait'){if(me.pay&&me.pay.st==='sent')return sent(me);return payForm(me)}
+  page('<p>এই কোর্সটা শেষ বা বন্ধ। নতুন কোর্স বানাতে পারেন।</p><a class="go" href="/course/?new=1">কোর্স বানান</a>');
+}).catch(function(){page('<p class="err">ইন্টারনেট নেই মনে হয়। সংযোগ দেখে পাতাটা আবার খুলুন।</p>')});
+
+/* ধাপ ১: প্রতিটা শর্তে আলাদা টিক; সবগুলোয় টিক দিলে বোতাম */
+function ticks(){
+  page('<p><b>'+esc(NAME[st.g]||'আপনার')+' কোর্স, '+bn(st.days)+' দিন।</b> জামানত দেওয়ার আগে নিচের কথাগুলো পড়ে প্রতিটায় টিক দিন।</p>'+
+  '<div class="tk">'+P.ticks.map(function(t){return '<label><input type="checkbox" value="'+esc(t[0])+'"><span>'+esc(t[1])+'</span></label>'}).join('')+'</div>'+
+  '<button class="go" id="ag" disabled>সব পড়েছি, মেনে নিচ্ছি</button><p class="err" id="er" hidden></p>'+
+  '<a class="alt" href="/course/">← নিজের কোর্সে ফিরুন</a>');
+  var bx=[].slice.call(A.querySelectorAll('.tk input')),b=document.getElementById('ag');
+  bx.forEach(function(x){x.onchange=function(){b.disabled=!bx.every(function(y){return y.checked})}});
+  b.onclick=function(){b.disabled=true;b.textContent='রাখা হচ্ছে…';
+    api('join',{c:CID,g:st.g,subj:st.subj||null,days:st.days,tv:P.tv,ticks:bx.map(function(x){return x.value})}).then(function(j){
+      if(j._s===200)return payForm({until:j.until});
+      var e=document.getElementById('er');e.hidden=false;b.disabled=false;b.textContent='সব পড়েছি, মেনে নিচ্ছি';
+      e.textContent=j.error==='has'?'আপনার আরেকটা কোর্স এখন চালু আছে। একসঙ্গে একটাই জামানতের কোর্স চলে।':j.error==='set'?'এই কোর্সের টাকা আগেই পাঠানো হয়েছে।':'রাখা গেল না। পাতাটা আবার খুলে চেষ্টা করুন।';
+    }).catch(function(){b.disabled=false;b.textContent='সব পড়েছি, মেনে নিচ্ছি'})};
+}
+
+/* ধাপ ২: বিকাশে টাকা পাঠিয়ে লেনদেন নম্বর */
+function payForm(me){
+  var bad=me.pay&&me.pay.st==='bad';
+  if(!P.to){page('<div class="okb">শর্তগুলো মেনে নেওয়া হয়েছে, কোর্সটা আপনার নামে রাখা আছে।</div><p>জামানত নেওয়া কয়েক দিনের মধ্যে চালু হবে। চালু হলে এই পাতায় বিকাশ নম্বর দেখাবে।</p><a class="alt" href="/course/">← নিজের কোর্সে ফিরুন</a>');return}
+  page((bad?'<div class="warn">আগের লেনদেনটা মেলেনি'+(me.pay.why?': '+esc(me.pay.why):'')+'। আবার দেখে নম্বরটা দিন।</div>':'')+
+  '<ol class="st"><li>বিকাশ অ্যাপে <b>Send Money</b> চাপুন।</li><li>এই নম্বরে <b>'+bn(P.dep)+' টাকা</b> পাঠান:<div class="num">'+bn(P.to)+'</div></li>'+
+  '<li>পাঠানোর পরে বিকাশ একটা <b>লেনদেন নম্বর (TrxID)</b> দেয়। সেটা আর যে নম্বর থেকে পাঠালেন, নিচে লিখুন।</li></ol>'+
+  (me.until?'<p class="note">কোর্সটা <b>'+bdate(me.until)+'</b> পর্যন্ত আপনার নামে রাখা থাকবে।</p>':'')+
+  '<label class="f" for="tx">লেনদেন নম্বর (TrxID)</label><input class="t" id="tx" autocomplete="off" autocapitalize="characters" placeholder="যেমন 9AB1CDE2FG" maxlength="14">'+
+  '<label class="f" for="fr">যে বিকাশ নম্বর থেকে পাঠালেন</label><input class="t" id="fr" inputmode="tel" autocomplete="tel" placeholder="০১…" maxlength="16">'+
+  '<p class="note">ফেরতের ১৯০ টাকা এই নম্বরেই যাবে।</p>'+
+  '<button class="go" id="sd">জমা দিন</button><p class="err" id="er" hidden></p>'+
+  '<a class="alt" href="/course/">← নিজের কোর্সে ফিরুন</a>');
+  var b=document.getElementById('sd');
+  b.onclick=function(){var e=document.getElementById('er');e.hidden=true;b.disabled=true;
+    api('paid',{c:CID,txn:document.getElementById('tx').value,from:document.getElementById('fr').value}).then(function(j){
+      b.disabled=false;
+      if(j._s===200)return sent({pay:{st:'sent',ts:Date.now()}});
+      e.hidden=false;e.textContent={txn:'লেনদেন নম্বরটা ঠিক নেই। বিকাশের বার্তায় TrxID দেখে আবার লিখুন।',from:'বিকাশ নম্বরটা ঠিক নেই (১১ অঙ্ক, ০১ দিয়ে শুরু)।',
+        dup:'এই লেনদেন নম্বর আগেই অন্য কোর্সে দেওয়া হয়েছে।',sent:'লেনদেন নম্বর আগেই জমা পড়েছে।',expired:'রাখার ৩ দিন পেরিয়ে গেছে। নতুন করে কোর্স বানান।',
+        nopay:'জামানত নেওয়া এখন বন্ধ। একটু পরে চেষ্টা করুন।'}[j.error]||'জমা হলো না। আবার চেষ্টা করুন।'}).catch(function(){b.disabled=false})};
+}
+
+/* ধাপ ৩: মেলানোর অপেক্ষা */
+function sent(me){
+  page('<div class="okb"><b>লেনদেন নম্বর জমা হয়েছে।</b> '+(me.pay&&me.pay.ts?btime(me.pay.ts)+'।':'')+'</div>'+
+  '<p>টাকাটা মিলিয়ে কোর্স চালু করা হবে। চালু হলে এই পাতায় আর নিজের কোর্সের পাতায় দিন ১-এর তারিখ দেখাবে।</p>'+
+  '<p class="note">এর মধ্যে টপিক ধরে অনুশীলন, বিগত প্রশ্ন আর খোঁজা আগের মতোই খোলা।</p><a class="go" href="/course/">নিজের কোর্সে ফিরুন</a>');
+}
+
+/* চালু: ফোনের কোর্সেও চালুর দিন বসে (od, on) */
+function live(me){
+  if(lc&&(!lc.on||lc.od!==me.od)){lc.on=1;lc.od=me.od;lc.ts=Date.now();keep('lc_course',lc)}
+  page('<div class="okb"><b>কোর্স চালু হয়েছে।</b> দিন ১: '+bdate(me.od)+'।</div>'+
+  '<p>রোজের পরীক্ষা সেদিনের ঢাকার তারিখে খোলা থাকে (রাত ১২টা পর্যন্ত)। ফেরতের পথে: <b>'+bn(me.goal.att[0])+'/'+bn(me.goal.att[1])+'</b> পরীক্ষা, <b>'+bn(me.goal.pass[0])+'/'+bn(me.goal.pass[1])+'</b> পাশ।</p>'+
+  '<a class="go" href="/course/">আজকের কাজ দেখুন</a>');
+}
+})();
+</script>
+<script src="/js/omr.js" defer></script>
+</body>
+</html>
