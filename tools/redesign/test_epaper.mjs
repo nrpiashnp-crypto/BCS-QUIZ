@@ -43,10 +43,10 @@ const shot = async (p, name) => { if (OUT) await p.screenshot({path: join(OUT, '
 // ১. ২৮/১১ (৩ খবর): ৩ পাতা, নামফলক, প্রথম পাতা
 let {c, p, errs} = await open('/epaper/?d=2026-11-28');
 let s = await info(p);
-assert.equal(s.ed, 'ঢাকা · শনিবার, ২৮ নভেম্বর ২০২৬ · ১৩ অগ্রহায়ণ ১৪৩৩ · সংখ্যা ২৫৭');
+assert.match(s.ed, /^ঢাকা · শনিবার, ২৮ নভেম্বর ২০২৬ · ১৩ অগ্রহায়ণ ১৪৩৩ · সংখ্যা [০-৯]+$/); // সংখ্যা = news/index.json-এ দিনের ক্রম, বট পুরোনো দিন যোগ করলে বদলায়
 assert.deepEqual(s.pages, ['প্রথম পাতা', 'ফ্যাক্ট চেক', 'পরীক্ষার পাতা']);
 assert.equal(s.where, 'পাতা ১ / ৩ · প্রথম পাতা'); assert.equal(s.sw, 390);
-check(s, errs, '২৮ প্রথম'); ok('২৮/১১: নামফলক (বঙ্গাব্দ, সংখ্যা ২৫৭), ৩ পাতা (খালি ভাগ বাদ), চাপার জিনিস ' + s.own);
+check(s, errs, '২৮ প্রথম'); ok('২৮/১১: নামফলক (বঙ্গাব্দ, সংখ্যা), ৩ পাতা (খালি ভাগ বাদ), চাপার জিনিস ' + s.own);
 await shot(p, '28-p1');
 // পরের পাতা বোতামে, তারপর টেনে
 await p.click('#next'); await p.waitForTimeout(700); s = await info(p);
@@ -92,7 +92,7 @@ await c.close();
 
 // ৫. ভুল দিন → সর্বশেষ; JS বন্ধে বার্তা আর /news/ লিংক
 ({c, p, errs} = await open('/epaper/?d=1999-01-01')); s = await info(p);
-assert.match(s.ed, /২৮ নভেম্বর ২০২৬/); ok('অজানা দিন → সর্বশেষ সংখ্যা'); await c.close();
+{ const L = JSON.parse(readFileSync(join(ROOT, 'news', 'index.json'), 'utf8')).latest; const dd = +String(L).slice(8, 10); assert.ok(s.ed.includes(' ' + String(dd).replace(/[0-9]/g, x => '০১২৩৪৫৬৭৮৯'[x]) + ' '), s.ed); } ok('অজানা দিন → সর্বশেষ সংখ্যা'); await c.close();
 ({c, p, errs} = await open('/epaper/', {js: false}));
 const nos = await p.evaluate(() => document.body.innerText); assert.match(nos, /অনলাইনে পড়ুন/); assert.match(nos, /দৈনিক লিয়ানা/);
 await shot(p, 'nojs'); ok('JS বন্ধে নামফলক + "অনলাইনে পড়ুন" (/news/)'); await c.close();
