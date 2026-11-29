@@ -456,6 +456,10 @@ def issue_body(data: dict) -> str:
             rows += (f'<a class="rw" href="{esc(p["href"])}"><span><b>{esc(p["exam"])}</b><br><span class="mt">{sub}</span></span>'
                      '<span class="g">প্রস্তুতি →</span></a>')
         R.append(f'<section class="bx pp" id="prep"><h2>চলমান নিয়োগের প্রস্তুতি</h2>{rows}</section>\n')
+    if data.get("lyanna_today"):               # লিয়ানায় আজ (দ-৩২খ): সাইটের নিজের কাজের প্রচার, বিজ্ঞাপন নয়
+        rows = "".join(f'<a class="rw" href="{esc(x["href"])}"><span>{esc(x["text"])}</span><span class="g">→</span></a>'
+                       for x in data["lyanna_today"])
+        R.append(f'<section class="bx" id="lyanna"><h2>লিয়ানায় আজ</h2>{rows}</section>\n')
     older = [d for d in ISSUES if d < date][:1]
     shelf = ([f'<a href="{issue_path(older[0])}">আগের সংখ্যা ({_short(older[0])})</a>'] if older else []) \
         + [f'<a href="{day_path(nd)}">{_short(nd)}-এর পূর্ণ পাতা</a>'] \

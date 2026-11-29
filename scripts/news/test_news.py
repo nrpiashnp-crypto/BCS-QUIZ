@@ -831,6 +831,20 @@ class IssueTest(unittest.TestCase):
             self.assertTrue(all(len(x.encode()) <= 75 for x in cal.split("\r\n")))
             self.assertEqual(cal, ics.calendar(ics.deadlines(root, "2026-11-27")))                    # একই ডেটা → একই ফাইল
 
+    def test_lyanna_today(self):
+        """দ-৩২খ: data/lyanna-today.json থেকে তারিখ মিলিয়ে; বাইরের লিংক বা অচেনা ধরন বাদ; ফাইল না থাকলে খালি।"""
+        import issue
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.assertEqual(issue.section_lyanna_today("2026-12-01", root), [])
+            common.write_json(root / "data" / "lyanna-today.json", {"items": [
+                {"kind": "sheet", "text": "নতুন শিট: বাংলা সাহিত্য-১", "href": "/sheets/x/", "from": "2026-12-01", "to": "2026-12-03"},
+                {"kind": "live", "text": "পুরোনো ক্লাস", "href": "/live/", "from": "2026-11-01", "to": "2026-11-02"},
+                {"kind": "sheet", "text": "বাইরের লিংক", "href": "https://x.com/"},
+                {"kind": "ad", "text": "অচেনা", "href": "/a/"}]})
+            got = issue.section_lyanna_today("2026-12-02", root)
+            self.assertEqual([x["text"] for x in got], ["নতুন শিট: বাংলা সাহিত্য-১"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

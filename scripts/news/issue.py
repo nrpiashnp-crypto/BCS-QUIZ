@@ -3,7 +3,7 @@
 
     python3 scripts/news/issue.py 2026-11-28          # সেই তারিখের সংখ্যা দেখায় (--write দিলে ফাইলে লেখে)
 
-বিষয়ের প্রশ্ন questions.py থেকে (দ-২২), প্রস্তুতি prep.py থেকে (দ-৩১)। এখনো খালি থাকে: লিয়ানায় আজ (দ-৩২), যাচাই (দ-৫২)।
+বিষয়ের প্রশ্ন questions.py থেকে (দ-২২), প্রস্তুতি prep.py থেকে (দ-৩১)। লিয়ানায় আজ `data/lyanna-today.json` থেকে (দ-৩২খ; ফাইলটা LY Sites-এর)। এখনো খালি: যাচাই (দ-৫২)।
 পাতা বানাবে build_pages.py (দ-১৩); Mac-এর বট `ensure()` ডাকবে (দ-১৪)।
 """
 from __future__ import annotations
@@ -150,6 +150,27 @@ def section_subjects(items: list[dict], date: str, issue_date: str | None = None
     return out
 
 
+TODAY_MAX = 3
+TODAY_KINDS = ("live", "sheet", "book", "course", "quiz")
+
+
+def section_lyanna_today(date: str, root: Path) -> list[dict]:
+    """লিয়ানায় আজ (দ-৩২খ): সাইটের নিজের ছোট তালিকা `data/lyanna-today.json` (LY Sites/LY Course লেখে; এখানে শুধু পড়া)।
+    গড়ন: {"items": [{"kind", "text", "href", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD"}]}; সংখ্যার তারিখ from-to-র মধ্যে
+    হলে দেখায়। লিংক সাইটের ভেতরের হতে হবে (/…)। ফাইল না থাকলে খালি, বাক্স লুকানো।"""
+    data = _read(root / "data" / "lyanna-today.json") or {}
+    out = []
+    for x in data.get("items", []) if isinstance(data, dict) else []:
+        if not isinstance(x, dict) or x.get("kind") not in TODAY_KINDS or not x.get("text"):
+            continue
+        href = str(x.get("href") or "")
+        if not href.startswith("/") or href.startswith("//"):
+            continue
+        if str(x.get("from") or "0000")[:10] <= date <= str(x.get("to") or "9999")[:10]:
+            out.append({"kind": x["kind"], "text": str(x["text"])[:90], "href": href})
+    return out[:TODAY_MAX]
+
+
 def section_glance(jobs: dict, notices: list[dict], prep: list[dict], top: list[dict]) -> list[dict]:
     g = []
     if jobs["new"]:
@@ -244,7 +265,7 @@ def build(date: str, news_dir: Path | None = None, root: Path | None = None, gen
         "notices": section_notices(notice_files(rt), date, news_date),
         "subjects": section_subjects(items, news_date, date, rt, _read(nd / "issue" / "used.json") or {}),
         "prep": section_prep(date, rt),
-        "lyanna_today": [],
+        "lyanna_today": section_lyanna_today(date, rt),
     }
     skipped = []
     for k in list(parts):
