@@ -68,6 +68,20 @@ summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weig
 .td-ch small{color:var(--muted);font-size:14px;white-space:nowrap}
 .rn-tag{display:inline-block;font-size:13px;color:var(--muted);margin:0 0 4px}
 .td-gs{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin:8px 0 0;border:0;background:none;color:var(--navy);font:15px var(--body);text-decoration:underline;cursor:pointer}
+/* অগ্রগতি (ক-৫, পরিকল্পনা §৪.৫): দেখা শেষ %, পাকা, বিষয় ধরে, ৭ দিনের বাবল */
+.pg-big{font:700 34px/1.2 var(--body);color:var(--navy);margin:6px 0 0}
+.pg-big small{font:400 15px var(--body);color:var(--muted);margin-left:6px}
+.pg-bar{height:10px;background:var(--rule);border-radius:5px;overflow:hidden;margin:8px 0 0}
+.pg-bar i{display:block;height:100%;background:var(--navy)}
+.pg-sj{margin:6px 0 0;padding:0;list-style:none}
+.pg-sj li{padding:8px 0;border-bottom:1px solid var(--rule)}
+.pg-sj .r{display:flex;justify-content:space-between;gap:10px}
+.pg-sj small{color:var(--muted);font-size:14px;white-space:nowrap}
+.pg-sj .pg-bar{height:6px;margin:4px 0 0}
+.pg-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0 0;padding:0;list-style:none;text-align:center}
+.pg-wk b{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:0 auto;border:1.4px solid var(--rule);border-radius:50%;font-size:14px;color:var(--muted);background:var(--card)}
+.pg-wk li.on b{background:var(--navy);border-color:var(--navy);color:#fff}
+.pg-wk small{display:block;font-size:12px;color:var(--muted);margin:2px 0 0}
 </style>
 <link rel="stylesheet" href="/css/topic.css">
 <link rel="stylesheet" href="/css/omr.css">
@@ -206,9 +220,32 @@ function todayHome(){
       '<button class="go" id="st">'+(done?'চালিয়ে যান: খণ্ড '+bn(cur+1):'খণ্ড ১ শুরু করুন')+'</button>'+
       '<p class="note">OMR-এর মতো: একবার দাগালে উত্তর আর বদলানো যায় না। মাঝপথে থামলে পরে এখান থেকেই শুরু।</p>';
   }
-  h+='<p class="note">'+esc(G.name)+' কোর্স শেষ হবে <b>'+bdate(LC.endDate(st,T.date))+'</b></p>';
+  h+='<p class="note">'+esc(G.name)+' কোর্স শেষ হবে <b>'+bdate(LC.endDate(st,T.date))+'</b></p>'+
+    '<a class="alt" href="#prog">আপনার অগ্রগতি দেখুন</a>';
   V.innerHTML=h;var b=document.getElementById('st');if(b)b.onclick=function(){run(cur)};scrollTo(0,0);
 }
+/* ৪. অগ্রগতি (#prog): সৎ সংখ্যা — দেখা শেষ (শুধু নতুন), পাকা (২১ দিন পরেও ঠিক), বিষয় ধরে, ৭ দিন। দিন বাদ গেলে শূন্যে নামে না, শুধু তারিখ পিছায়। */
+var WD=['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'];
+function prog(){
+  var c=load(KEY);if(!c||!c.st||!c.on)return mine();
+  var st=c.st,date=LC.today(),r=LC.progress(st,date),G=P.groups[st.g]||{name:'',subj:[]},nm={};
+  G.subj.forEach(function(s){nm[s[0]]=s[1]});
+  var act=r.week.filter(function(w){return w[1]}).length;
+  function bar(a,b){return '<div class="pg-bar" aria-hidden="true"><i style="width:'+(b?Math.min(100,a*100/b):0).toFixed(1)+'%"></i></div>'}
+  V.innerHTML='<h1>আপনার অগ্রগতি</h1><p class="note">'+esc(G.name)+' কোর্স, দিন '+bn(dayNo(c,st))+'</p>'+
+    '<p class="pg-big">দেখা শেষ '+bn(r.pct)+'%<small>'+num(r.seen)+' / '+num(r.tot)+'টি প্রশ্ন</small></p>'+bar(r.seen,r.tot)+
+    '<p>পাকা হয়েছে <b>'+num(r.mastered)+'টি</b> <span class="note">(২১ দিন পরে আবার এসেও ঠিক)</span></p>'+
+    (r.due?'<p class="note">আজ ফিরে দেখার পালায় '+num(r.due)+'টি আগের প্রশ্ন।</p>':'')+
+    '<h2>গত ৭ দিন</h2><ol class="pg-wk">'+r.week.map(function(w){var d=new Date(LC.dnum(w[0])*864e5);
+      return '<li'+(w[1]?' class="on"':'')+'><b aria-label="'+bdate(w[0])+': '+(w[1]?bn(w[1])+'টি উত্তর':'কাজ হয়নি')+'">'+(w[1]?bn(w[1]):'')+'</b><small>'+WD[d.getUTCDay()]+'</small></li>'}).join('')+'</ol>'+
+    '<p class="note">'+(act>=7?'টানা ৭ দিন কাজ করেছেন।':'৭ দিনের '+bn(act)+' দিন কাজ হয়েছে।')+' দিন বাদ গেলে কিছু মোছে না, শুধু শেষের তারিখ পিছায়। এখনকার হিসাবে শেষ হবে <b>'+bdate(r.end)+'</b>।</p>'+
+    '<h2>বিষয় ধরে</h2><ul class="pg-sj">'+r.subj.map(function(s){var a=s[3]+s[4];
+      return '<li><div class="r"><span>'+esc(nm[s[0]]||s[0])+'</span><small>'+num(s[1])+' / '+num(s[2])+(a?' · ঠিক '+bn(Math.round(s[3]*100/a))+'%':'')+'</small></div>'+bar(s[1],s[2])+'</li>'}).join('')+'</ul>'+
+    '<a class="go" href="#">আজকের কাজে ফিরুন</a>';
+  scrollTo(0,0);
+}
+function route(){var c=load(KEY);if(!(c&&c.on))return;if(location.hash==='#prog')prog();else today()}
+addEventListener('hashchange',route);
 function run(ci){
   var pl=T.pl,r=chunks(pl)[ci],ks=[];for(var k=r[0];k<r[1];k++)if(pl.it[k][3]!==3)ks.push(k);
   var pos=0;while(pos<ks.length&&pl.it[ks[pos]][3])pos++;
@@ -253,7 +290,7 @@ function run(ci){
 }
 
 getJSON('/courses/pool.json').then(function(j){P=j;var c=load(KEY);
-  if(c&&c.on&&!qp.get('new'))today();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()},
+  if(c&&c.on&&!qp.get('new'))(location.hash==='#prog'?prog:today)();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()},
   function(){V.innerHTML='<h1>নিজের কোর্স বানান</h1><p>কোর্সের তালিকা আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p>'});
 })();
 </script>
