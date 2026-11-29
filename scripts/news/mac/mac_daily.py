@@ -63,6 +63,8 @@ ARCHIVE_ENV = {"NEWS_PICK_MODEL": "gemma-4-31b*", "NEWS_WRITE_MODEL": "gemma-4-3
 SHIP_EVERY_H = 20            # জমা থাকা পুরোনো দিন GitHub-এ পাঠানো অন্তত এতক্ষণ পরপর (মাসে ৫০০ বিল্ডের সীমা)
 LAST_SHIP = BOT / ".last-ship"
 LOOKBACK = 3                 # সাইটে না থাকা কত দিন পেছন পর্যন্ত খোঁজা (Mac বন্ধ বা বট আটকে থাকার দিন)
+if not os.environ.get("LYANNA_DATA") and (HOME / "Lyanna_data" / ".git").exists():
+    os.environ["LYANNA_DATA"] = str(HOME / "Lyanna_data")   # প্রস্তুতির বাক্স (prep.py) যৌথ রুটিন এখান থেকে শুধু পড়ে (দ-১৪)
 
 
 def log(*a):
@@ -328,6 +330,21 @@ def publish(ds: str, ship: bool = True) -> str:
         build.update_month(day)
         build.update_index(day)
         build.rebuild_all()                           # পুরোনো দিন বদলালেও সূচি আর মাস ঠিক থাকে
+        try:                                          # মাসিক লিয়ানা: আগের মাসের সংখ্যা (দ-৪১); ভাঙলে দিনের খবর আটকায় না
+            import masik  # noqa: E402
+            for f in masik.ensure_all(dt.datetime.now(DHAKA).date()):   # সব শেষ হওয়া মাস + ত্রৈমাসিক + বাৎসরিক (দ-৪২)
+                log(f"মাসিক/ত্রৈমাসিক/বাৎসরিক লিয়ানা: {f}")
+            import masik_pdf  # noqa: E402  (দ-৪১খ: Chrome দিয়ে PDF; JSON না বদলালে আবার নয়)
+            for f in masik_pdf.ensure(masik.prev_month(dt.datetime.now(DHAKA).date())):
+                log(f"মাসিক লিয়ানার PDF: {f}")
+        except Exception as e:  # noqa: BLE001
+            log(f"মাসিক লিয়ানা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
+        try:                                          # দৈনিক লিয়ানা: এই দিনের খবরের সংখ্যা = পরের দিনের তারিখে (দ-১২/১৩)
+            import issue  # noqa: E402
+            for f in issue.ensure(dt.date.fromisoformat(ds) + dt.timedelta(days=1)):
+                log(f"দৈনিক লিয়ানা: {f}")
+        except Exception as e:  # noqa: BLE001
+            log(f"দৈনিক লিয়ানার সংখ্যা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
         import build_pages  # noqa: E402
         build_pages.build_all()
         y, m, dd = ds.split("-")
@@ -436,6 +453,19 @@ def missing_alert(now: dt.datetime, state: dict) -> None:
     save_state(state)
 
 
+def morning_telegram(now: dt.datetime, state: dict) -> None:
+    """দৈনিক লিয়ানা (দ-১৪): সকাল ৭টার পরে চ্যানেলে ৫ লাইন, ৭:৩০-এও সংখ্যা না উঠলে সতর্কবার্তা।
+    ভাঙলে বাকি বট চলে।"""
+    try:
+        if str(REPO / "scripts/news") not in sys.path:
+            sys.path.insert(0, str(REPO / "scripts/news"))
+        import telegram  # noqa: E402  (রিপোর নিজের কোড)
+        if telegram.morning(REPO, state, now, log=log, notify=notify):
+            save_state(state)
+    except Exception as e:  # noqa: BLE001
+        log(f"টেলিগ্রামের ধাপ ভাঙল ({e.__class__.__name__}: {str(e)[:120]}); বাকি বট চলবে")
+
+
 def main() -> int:
     approving = "--approve" in sys.argv
     BOT.mkdir(parents=True, exist_ok=True)
@@ -493,6 +523,7 @@ def main() -> int:
             make_draft(ds, state, archive=True)
             save_state(state)
     missing_alert(now, state)
+    morning_telegram(now, state)
     pending = sorted(ds for ds, st in state.items()
                      if st.get("status") == "draft" and (DRAFTS / ds / "day.json").exists())
     if not pending:

@@ -57,6 +57,40 @@ def parse_bd_date(s: str) -> str | None:
         return None
 
 
+# পরীক্ষা, ফল ও প্রবেশপত্রের নোটিশ (দৈনিক লিয়ানা দ-১১; scripts/news/ISSUE.md §২.৪) — শুধু শিরোনাম দেখে, AI নয়।
+# নিয়োগপত্র/নিয়োগাদেশ/যোগদান ব্যক্তির কাগজ, দরপত্র-বদলি-পদোন্নতি চাকরিপ্রার্থীর কাজে লাগে না: সেগুলো নোটিশ নয়।
+NOTICE_NOT = re.compile(r"নিয়োগপত্র|নিয়োগাদেশ|যোগদান|দরপত্র|টেন্ডার|পদোন্নতি|বদলি|পদায়ন|গ্রেডেশন|"
+                        r"tender|promotion|transfer|appointment\s*letter", re.I)
+NOTICE_KINDS = [
+    ("admit", re.compile(r"প্রবেশপত্র|admit", re.I)),
+    ("result", re.compile(r"ফলাফল|ফল\s*প্রকাশ|চূড়ান্ত\s*ফল|উত্তীর্ণ|সুপারিশ|অপেক্ষমান|result", re.I)),
+    ("schedule", re.compile(r"সময়সূচি|আসন\s*বিন্যাস|মৌখিক|লিখিত\s*পরীক্ষা|ব্যবহারিক|ভাইভা|পরীক্ষা\s*গ্রহণ|"
+                            r"পরীক্ষার\s*(তারিখ|স্থান)|viva|seat\s*plan|exam\s*schedule", re.I)),
+]
+NOTICE_MAX_AGE = 14     # কত দিনের পুরোনো নোটিশ পর্যন্ত তোলা
+
+
+def notice_kind(title: str) -> str | None:
+    """'admit' | 'result' | 'schedule' | None (নোটিশ নয়)। একসঙ্গে দুটো থাকলে ওপরেরটা।"""
+    t = title or ""
+    if not t.strip() or NOTICE_NOT.search(t):
+        return None
+    return next((k for k, rx in NOTICE_KINDS if rx.search(t)), None)
+
+
+def notice_record(row: dict, src: dict, today: dt.date) -> dict | None:
+    """উৎসের তালিকার একটা সারি → নোটিশ-রেকর্ড (circular/data/notices/<id>.json), না হলে None।"""
+    kind = notice_kind(row.get("title"))
+    link = row.get("doc") or row.get("page")
+    date = row.get("published")
+    if not kind or not link or not date or date < (today - dt.timedelta(days=NOTICE_MAX_AGE)).isoformat():
+        return None
+    import hashlib
+    nid = f"{date}-{hashlib.sha1(link.encode()).hexdigest()[:6]}"
+    return {"id": nid, "org": src.get("org", ""), "title": " ".join(row["title"].split()), "kind": kind, "date": date,
+            "notice": link, "page": row.get("page") or link, "source": src.get("id", ""), "added": today.isoformat()}
+
+
 def is_new_circular(title: str) -> bool:
     return bool(WANT.search(title or "")) and not SKIP.search(title or "")
 

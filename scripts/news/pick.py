@@ -15,6 +15,9 @@ import os
 
 from common import CATEGORIES, SECTIONS, domain, gemini_json, log, page_text
 from quality import trusted
+from subjects import subject_of
+
+AI_SUBJECTS = {"bangladesh", "international", "science", "economy"}   # বাংলা ও ইংরেজিতে খবর যায় না
 
 # বাছাই: অনেক শিরোনাম, সহজ কাজ → ৫০০/দিনের মডেল আগে, তারপর Gemma (১৪,৪০০/দিন)।
 PICK_MODELS = [m for m in [os.environ.get("NEWS_PICK_MODEL"), "gemini-3.1-flash-lite", "gemma-4-31b*", "gemma-4-26b*",
@@ -101,10 +104,12 @@ WRITE_PROMPT = """তুমি বাংলাদেশের বিসিএস
   রাজনৈতিক টানাপোড়েন হলেও skip; রাজনীতির খবর লিখলে শুধু স্থায়ী তথ্য (আইন, ফল, পদ, তারিখ), কোনো দলের পক্ষ-বিপক্ষ নয়।
 - category: {cats} থেকে একটা id। score: ১-১০।
 - section: bd (বাংলাদেশ) | intl (আন্তর্জাতিক) | gk (সাধারণ জ্ঞান: রেকর্ড, প্রথমবার, সূচক, পুরস্কার, আবিষ্কার, মহাকাশ-বিজ্ঞান, দিবস, বড় খেলার ফল)।
+- subject (পরীক্ষার সিলেবাসের কোন বিষয়ে পড়ে): bangladesh (বাংলাদেশ বিষয়াবলি) | international (আন্তর্জাতিক বিষয়াবলি) |
+  science (বিজ্ঞান ও প্রযুক্তি, আইসিটি) | economy (অর্থনীতি, বাজেট, বাণিজ্য, সূচক)। দেশ নয়, বিষয় দেখে।
 - কোনো ঘটনার লেখাগুলো আসলে একই ঘটনা না হলে, বা পরীক্ষার কাজের না হলে: {{"event":k,"skip":true}}।
 
 শুধু JSON: {{"items":[{{"event":1,"title":"","short":"","detail":"","exam_point":"","category":"","score":0,
- "section":"bd|intl|gk","facts":[{{"label":"","value":"","evidence":[{{"src":0,"quote":""}}]}}]}}]}}
+ "section":"bd|intl|gk","subject":"bangladesh|international|science|economy","facts":[{{"label":"","value":"","evidence":[{{"src":0,"quote":""}}]}}]}}]}}
 
 ঘটনাগুলো:
 {texts}
@@ -165,6 +170,9 @@ def _fix(res: dict, group_: dict) -> dict:
         res["score"] = group_["score"]
     if res.get("section") not in SECTIONS:
         res["section"] = group_.get("section", "intl")
+    if res.get("subject") not in AI_SUBJECTS:          # দৈনিক লিয়ানার বিষয় (দ-২১); ভুল বা না দিলে স্ক্রিপ্টের ম্যাপ
+        res.pop("subject", None)
+        res["subject"] = subject_of(res)
     return res
 
 
