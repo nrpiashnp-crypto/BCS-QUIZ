@@ -55,3 +55,11 @@ html.lys-lock,html.lys-lock body{overflow:hidden}
 .lys-h.lys-hs{height:60px;border-bottom:0}
 .lys-hs .lys-nm{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.25;min-width:0}
 .lys-hs .lys-nm small{font:13px 'Noto Sans Bengali',sans-serif;color:#5b5f66}
+.lys-cp{margin:8px 14px 0;min-height:58px;padding:8px 12px;background:#c8326a;border-radius:3px;text-decoration:none!important;display:flex;align-items:center;gap:12px;color:#fff!important}
+.lys-cp svg{flex:none}.lys-cp b{display:block;font-size:15.5px;color:#fff}.lys-cp small{display:block;font-size:12.5px;color:#fde7ef}
+.lys-q{margin:10px 14px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px;background:#fffdf8;border:1px solid #d9d2c3;border-radius:3px;padding:8px 2px}
+.lys-q a{min-height:72px;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none!important;color:#13294b!important;font-size:12px;font-weight:600;line-height:1.25;text-align:center;padding:4px 1px}
+.lys-q i{width:38px;height:38px;border-radius:50%;background:#fbe9f0;color:#c8326a;display:flex;align-items:center;justify-content:center}
+.lys-q a:focus-visible,.lys-cp:focus-visible{outline:2px solid #13294b;outline-offset:1px}
+.lys-gh{margin:16px 14px 0;font:700 13px 'Noto Sans Bengali',sans-serif;color:#8a6116}
+.lys-cp[hidden],.lys-q[hidden],.lys-gh[hidden]{display:none}
