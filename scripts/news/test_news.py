@@ -1872,5 +1872,54 @@ class Advice(unittest.TestCase):
         self.assertIn("প্রকাশ্য পোস্ট নেই", buf.getvalue())
 
 
+class Pahara(unittest.TestCase):
+    """দ-১৩১: বট ২ ঘণ্টা না চললে একবার বার্তা, ফিরলে একবার; অনুমোদন-সারি বন্ধেও।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import pahara
+        self.p = pahara
+        self.td = tempfile.TemporaryDirectory()
+        self.root = Path(self.td.name)
+        self.sent = []
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def beat(self, when):
+        import os
+        hb = self.root / "logs" / "heartbeat"
+        hb.mkdir(parents=True, exist_ok=True)
+        (hb / "news").write_text("x")
+        os.utime(hb / "news", (when.timestamp(), when.timestamp()))
+
+    def run_at(self, now, port=True):
+        return self.p.check(self.root, now=now, notify=self.sent.append, port_check=lambda _p: port)
+
+    def test_stop_alert_once_then_recover(self):
+        t0 = dt.datetime(2026, 11, 30, 10, 0)
+        self.beat(t0)
+        self.assertEqual(self.run_at(t0 + dt.timedelta(minutes=90)), [])
+        self.assertEqual(len(self.run_at(t0 + dt.timedelta(hours=2, minutes=5))), 1)   # ২ ঘণ্টায় বার্তা
+        self.assertEqual(self.run_at(t0 + dt.timedelta(hours=3)), [])                   # একবারই
+        self.beat(t0 + dt.timedelta(hours=3, minutes=10))
+        back = self.run_at(t0 + dt.timedelta(hours=3, minutes=20))
+        self.assertEqual(len(back), 1)
+        self.assertIn("আবার চলছে", back[0])
+        self.assertTrue((self.root / "logs" / "heartbeat" / "pahara").exists())
+
+    def test_old_log_fallback_and_port(self):
+        import os
+        now = dt.datetime(2026, 11, 30, 12, 0)
+        log = self.root / "news-bot" / "news-bot.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("x")
+        os.utime(log, (now.timestamp() - 600, now.timestamp() - 600))
+        self.assertEqual(self.run_at(now), [])                 # হৃদস্পন্দন-ফাইল নেই, লগ নতুন → ঠিক
+        msgs = self.run_at(now, port=False)
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("অনুমোদন-সারি", msgs[0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
