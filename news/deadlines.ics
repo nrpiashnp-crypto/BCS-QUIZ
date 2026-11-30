@@ -597,6 +597,49 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-11-23-baf80d@lyannabooks.com
+DTSTAMP:20261130T000000Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:আবেদনের শেষ দিন: সমাজকল্য
+ াণ মন্ত্রণালয় · সাঁট-মুদ্রা
+ ক্ষরিক কাম কম্পিউটার অপারে
+ টর + আরও ৬টা পদ (৩৩ পদ)
+URL:https://lyannabooks.com/circular/2026-11-23-baf80d/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-23-baf80d/\nমূল নোটিশ: https://alljobs.teletalk.com
+ .bd/media/public/uploads/governments/jobs/advertisement-1796005218719.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: সমা
+ জকল্যাণ মন্ত্রণালয়
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-11-24-d85368@lyannabooks.com
+DTSTAMP:20261130T000000Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:আবেদনের শেষ দিন: কর কমিশন
+ ারের কার্যালয়\, কর আপিল অঞ্চ
+ ল-খুলনা · উচ্চমান সহকারী + আর
+ ও ৪টা পদ (১০ পদ)
+URL:https://lyannabooks.com/circular/2026-11-24-d85368/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-24-d85368/\nমূল নোটিশ: https://katax.teletalk.com.b
+ d/docs/20261124.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
+ মিশনারের কার্যালয়\, কর আপিল 
+ অঞ্চল-খুলনা
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-11-16-fb6c4e@lyannabooks.com
 DTSTAMP:20261119T000000Z
 DTSTART;VALUE=DATE:20261221
@@ -679,6 +722,27 @@ ACTION:DISPLAY
 DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
  মিশনারের কার্যালয়\, কর অঞ্চল
  -২৪\, ঢাকা
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-11-29-436fed@lyannabooks.com
+DTSTAMP:20261130T000000Z
+DTSTART;VALUE=DATE:20261221
+DTEND;VALUE=DATE:20261222
+SUMMARY:আবেদনের শেষ দিন: কর পরিদর
+ ্শন পরিদপ্তর · সাঁটলিপিকার 
+ কাম-কম্পিউটার অপারেটর + আরও 
+ ৬টা পদ (২১ পদ)
+URL:https://lyannabooks.com/circular/2026-11-29-436fed/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-29-436fed/\nমূল নোটিশ: https://dgi.teletalk.com.bd/
+ docs/DGI20261129.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কর প
+ রিদর্শন পরিদপ্তর
 TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
