@@ -62,6 +62,21 @@ summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weig
 .dep p{margin:0 0 6px}
 .warn{background:#fff6e0;border-left:3px solid #b7791f;padding:8px 12px;margin:0 0 12px}
 .alt{display:inline-flex;align-items:center;min-height:48px;margin:6px 0 0}
+/* জামানতের দিনের পরীক্ষা (গ-৩ক) */
+#depBox:empty{display:none}
+.dx{border:1.4px solid var(--navy);border-radius:3px;background:var(--card);padding:12px 14px;margin:12px 0 4px}
+.dx h2{margin:0 0 4px;font-size:17px}
+.dx p{margin:0 0 4px}
+.dx .go{margin:10px 0 0}
+.dx-g{font-size:14.5px;color:var(--muted);margin:8px 0 0!important}
+.dx-g b{color:var(--ink)}
+.dx-m{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0}
+.dx-m input{min-height:44px;padding:0 8px;border:1.4px solid var(--rule);border-radius:3px;font:16px var(--body)}
+.dx-m button{min-height:44px;padding:0 14px;border:1.4px solid var(--navy);background:#fff;color:var(--navy);border-radius:3px;font:600 15px var(--body);cursor:pointer}
+.dx-tm{font-variant-numeric:tabular-nums}
+.dx-tm.low{color:#b42318}
+.dx-r{border-top:1px solid var(--rule);padding:12px 0}
+.dx-r .rn-o{margin-top:8px}
 /* আজকের কাজ (ক-৪): প্রশ্নের চেহারা /topic/-এর রাউন্ড থেকে (css/topic.css, rn-*) */
 .td-ch{margin:12px 0 0;padding:0;list-style:none;border-top:1px solid var(--rule)}
 .td-ch li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--rule)}
@@ -228,7 +243,7 @@ function chunkAt(pl){var C=chunks(pl);for(var i=0;i<C.length;i++)for(var k=C[i][
 function todayHome(){
   var st=T.st,pl=T.pl,C=chunks(pl),cur=chunkAt(pl),nN=0,nO=0,done=0;
   pl.it.forEach(function(x){if(x[3]===3)return;if(x[2])nN++;else nO++;if(x[3])done++});
-  var G=P.groups[st.g],h='<h1>আজকের কাজ, দিন '+bn(dayNo(T.c,st))+'</h1>';
+  var G=P.groups[st.g],h='<h1>আজকের কাজ, দিন '+bn(dayNo(T.c,st))+'</h1>'+'<div id="depBox"></div>';
   if(cur<0){
     var g=st.lg[T.date]||[0,0];
     h+='<p><b>আজকের কাজ শেষ।</b> '+bn(g[0])+'টির মধ্যে '+bn(g[1])+'টি ঠিক।</p><p class="note">ভুলগুলো পরে আবার আসবে। কাল নতুন '+bn(st.per)+'টি।</p>'+
@@ -242,7 +257,7 @@ function todayHome(){
   }
   h+='<p class="note">'+esc(G.name)+' কোর্স শেষ হবে <b>'+bdate(LC.endDate(st,T.date))+'</b></p>'+
     '<a class="alt" href="#prog">আপনার অগ্রগতি দেখুন</a>';
-  V.innerHTML=h;var b=document.getElementById('st');if(b)b.onclick=function(){run(cur)};scrollTo(0,0);
+  V.innerHTML=h;var b=document.getElementById('st');if(b)b.onclick=function(){run(cur)};scrollTo(0,0);depBox();
 }
 /* ৪. অগ্রগতি (#prog): সৎ সংখ্যা — দেখা শেষ (শুধু নতুন), পাকা (২১ দিন পরেও ঠিক), বিষয় ধরে, ৭ দিন। দিন বাদ গেলে শূন্যে নামে না, শুধু তারিখ পিছায়। */
 var WD=['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'];
@@ -308,6 +323,88 @@ function run(ci){
   }
   draw();
 }
+
+/* জামানতের দিনের পরীক্ষা (গ-৩ক): চালু কোর্সে লগইন থাকলে আজকের কাজের মাথায়। সব হিসাব সার্ভারে (/api/dep/*, functions/api/dep/[[path]].js);
+   এখানে শুধু দেখানো। প্রথম দাগে লক, মাঝে ঠিক-ভুল নয়, জমার পরে নম্বর আর ব্যাখ্যা। বাদ পড়া দিনের পরীক্ষা নতুন তারিখে (পুরো কোর্সে ১০টা)। */
+function dep(p,b){var c=load(KEY),id=c&&c.st&&c.st.id;
+  return fetch('/api/dep/'+p+(b?'':(p.indexOf('?')<0?'?':'&')+'c='+encodeURIComponent(id)),b?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({c:id},b))}:{credentials:'same-origin',cache:'no-store'})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})})}
+function half(x){return bn(String(x).replace('.5','.৫').replace('-','−'))}
+function depBox(){var el=document.getElementById('depBox');if(!el||!logged())return;
+  dep('me').then(function(m){el=document.getElementById('depBox');if(!el||m._s!==200||m.st!=='on')return;
+    var g=m.goal,h='',t=m.today;
+    if(m.day&&t){
+      if(t.done===1){var r=t.r;h+='<h2>আজকের দিনের পরীক্ষা দেওয়া হয়েছে</h2><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b>'+(r.cnt?(r.pass?', ৫০% পেরিয়েছে।':', ৫০%-এর কম।'):'। সময়ের আগে জমা, তাই গোনা হয়নি।')+'</p><a href="#" class="alt" data-rv="'+m.day+'">উত্তর আর ব্যাখ্যা দেখুন</a>'}
+      else{h+='<h2>আজকের দিনের পরীক্ষা</h2><p>'+(t.done===0?'পরীক্ষা চলছে। সময় শেষ হওয়ার আগে ফিরে আসুন।':'সময় <b>'+bn(m.mins)+' মিনিট</b>, আজ রাত ১২টা পর্যন্ত দেওয়া যাবে। একবার শুরু করলে ঘড়ি চলতে থাকে।')+'</p>'+
+        '<button class="go" data-go="'+m.day+'">'+(t.done===0?'পরীক্ষা চালিয়ে যান':'পরীক্ষা শুরু করুন')+'</button>'}
+    }else if(m.day==null&&m.od&&LC.dnum(m.od)>LC.dnum(LC.today()))h+='<h2>দিনের পরীক্ষা শুরু '+bdate(m.od)+'</h2><p>সেদিন থেকে রোজ একটা করে।</p>';
+    (m.rs.today||[]).forEach(function(d){h+='<button class="go" data-go="'+d+'">দিন '+bn(d)+'-এর পরীক্ষা দিন (আজ নতুন তারিখ)</button>'});
+    var left=m.rs.max-m.rs.used,miss=(m.rs.missed||[]).filter(function(x){return !x[1]});
+    if(miss.length&&left>0){var d0=miss[0][0],mn=LC.today(),mx=LC.dstr(LC.dnum(mn)+7);
+      h+='<p class="dx-g" style="margin-top:12px!important">দিন '+bn(d0)+'-এর পরীক্ষা বাদ পড়েছে'+(miss.length>1?' (মোট '+bn(miss.length)+'টি)':'')+'। কবে দেবেন?</p>'+
+        '<div class="dx-m"><input type="date" id="dxAt" min="'+mn+'" max="'+mx+'" aria-label="নতুন তারিখ"><button type="button" id="dxRs" data-d="'+d0+'">এই দিনে দেব</button></div><p class="dx-g" id="dxRsM"></p>'}
+    h+='<p class="dx-g">ফেরতের পথে: হাজিরা <b>'+bn(g.att[0])+'/'+bn(g.att[1])+'</b> · ৫০% পাওয়া <b>'+bn(g.pass[0])+'/'+bn(g.pass[1])+'</b> · নতুন তারিখ বাকি <b>'+bn(left)+'/'+bn(m.rs.max)+'</b></p>';
+    el.className='dx';el.innerHTML=h;
+    [].forEach.call(el.querySelectorAll('[data-go]'),function(b){b.onclick=function(){depRun(+b.getAttribute('data-go'),m.day)}});
+    [].forEach.call(el.querySelectorAll('[data-rv]'),function(a){a.onclick=function(e){e.preventDefault();depReview(+a.getAttribute('data-rv'))}});
+    var rb=document.getElementById('dxRs');if(rb)rb.onclick=function(){var at=document.getElementById('dxAt').value,M=document.getElementById('dxRsM');
+      if(!at){M.textContent='আগে তারিখ বেছে নিন।';return}rb.disabled=true;
+      dep('rs',{day:+rb.getAttribute('data-d'),at:at}).then(function(j){if(j.ok){M.textContent='ঠিক হলো: দিন '+bn(j.day)+'-এর পরীক্ষা '+bdate(j.at)+'।';setTimeout(depBox,1200)}
+        else{rb.disabled=false;M.textContent={busy:'ওই তারিখে আরেকটা পরীক্ষা আছে। অন্য দিন বাছুন।',date:'আজ থেকে ৭ দিনের মধ্যে একটা তারিখ বাছুন।',max:'নতুন তারিখ আর বাকি নেই।'}[j.error]||'হলো না। আবার চেষ্টা করুন।'}})};
+  }).catch(function(){})}
+function depRun(day,today){
+  var body=day===today?{}:{day:day},Q=[],A={},pos=0,tm=null,end=0;
+  V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>প্রশ্ন আনা হচ্ছে…</p>';scrollTo(0,0);
+  dep('start',body).then(function(j){
+    if(j._s!==200){V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>'+({done:'এই পরীক্ষার সময় শেষ।',over:'কোর্সের দিন শেষ।',soon:'পরীক্ষা এখনো শুরু হয়নি।',login:'আগে লগইন করুন।'}[j.error]||'পরীক্ষা খোলা গেল না। নেট দেখে আবার চেষ্টা করুন।')+'</p><button class="go" id="bk">আজকের কাজে ফিরুন</button>';document.getElementById('bk').onclick=todayHome;return}
+    Q=j.qs;(j.done||[]).forEach(function(x){A[x[0]]=x[1]});end=Date.now()+j.left;
+    while(pos<Q.length&&A[Q[pos].id]!=null)pos++;if(pos>=Q.length)pos=0;
+    document.onvisibilitychange=function(){if(document.hidden&&end)dep('sw',body)};
+    tm=setInterval(tick,1000);draw();
+  });
+  function tick(){var e=document.getElementById('dxT');if(!e)return;var s=Math.max(0,Math.round((end-Date.now())/1e3));
+    e.textContent=bn(Math.floor(s/60))+':'+bn(String(s%60).padStart(2,'0'));e.className='dx-tm'+(s<120?' low':'');if(!s){clearInterval(tm);submit(true)}}
+  function nAns(){return Q.filter(function(q){return A[q.id]!=null}).length}
+  function draw(){var q=Q[pos];
+    V.innerHTML='<header class="rn-h"><span>দিন '+bn(day)+'</span><b class="dx-tm" id="dxT"></b><b>প্রশ্ন '+bn(pos+1)+' / '+bn(Q.length)+'</b></header>'+
+      '<div class="rn-b"><h2 class="rn-qt" id="rnQ" tabindex="-1">'+q.q+'</h2><div class="rn-o" role="group" aria-label="উত্তর" id="rnO">'+
+      q.o.map(function(t,j){var me=A[q.id]===j;return '<button type="button" class="rn-op'+(A[q.id]!=null?(me?' mine':' dim'):'')+'" aria-pressed="'+me+'"'+(A[q.id]!=null?' disabled':'')+'><span class="rn-k" aria-hidden="true">'+K[j]+'</span><span class="rn-t">'+t+'</span><span class="rn-m">'+(me?'আপনার উত্তর':'')+'</span></button>'}).join('')+'</div>'+
+      '<p class="note">উত্তর দাগালে আর বদলানো যায় না। ঠিক-ভুল জমার পরে।</p>'+
+      '<button type="button" class="rn-pri rn-navy" id="rnN">'+(pos+1<Q.length?'পরের প্রশ্ন':'শেষ প্রশ্ন')+'</button>'+
+      (pos?'<button type="button" class="td-gs" id="rnP">আগের প্রশ্ন</button>':'')+
+      '<button type="button" class="go" id="dxD">জমা দিন ('+bn(nAns())+'/'+bn(Q.length)+' দাগানো)</button></div>';
+    tick();
+    [].forEach.call(document.getElementById('rnO').children,function(b,j){b.onclick=function(){if(A[q.id]!=null)return;A[q.id]=j;dep('ans',Object.assign({qid:q.id,pick:j},body));
+      if(pos+1<Q.length){pos++;draw()}else draw()}});
+    document.getElementById('rnN').onclick=function(){if(pos+1<Q.length){pos++;draw()}};
+    var pv=document.getElementById('rnP');if(pv)pv.onclick=function(){pos--;draw()};
+    document.getElementById('dxD').onclick=function(){submit(false)};
+    try{document.getElementById('rnQ').focus({preventScroll:true})}catch(e){}scrollTo(0,0);
+  }
+  function submit(auto,sure){
+    var left=Q.length-nAns();
+    if(!auto&&!sure&&left&&!confirmLeft(left))return;
+    dep('done',Object.assign(sure?{sure:true}:{},body)).then(function(j){
+      if(j._s===409&&j.warn==='early'){V.innerHTML='<h1>এখনই জমা দেবেন?</h1><p>সময়ের এক-তৃতীয়াংশ (আরও <b>'+bn(Math.ceil(j.need/60e3))+' মিনিট</b>) পার হওয়ার আগে জমা দিলে পরীক্ষাটা <b>দেওয়া হিসেবে গোনা হয় না</b>।</p>'+
+        '<button class="go" id="bk">পরীক্ষায় ফিরে যান</button><a href="#" class="alt" id="sure">তবু জমা দেব</a>';
+        document.getElementById('bk').onclick=draw;document.getElementById('sure').onclick=function(e){e.preventDefault();submit(true,true)};return}
+      clearInterval(tm);end=0;document.onvisibilitychange=null;depReview(day);
+    })}
+  function confirmLeft(n){var b=document.getElementById('dxD');if(b.getAttribute('data-ask')){return true}
+    b.setAttribute('data-ask','1');b.textContent=bn(n)+'টি দাগানো বাকি। তবু জমা দিতে আবার চাপুন';return false}
+}
+function depReview(day){
+  V.innerHTML='<h1>দিন '+bn(day)+'-এর পরীক্ষা</h1><p>ফল আনা হচ্ছে…</p>';scrollTo(0,0);
+  dep('review?day='+day).then(function(j){
+    if(j._s!==200){V.innerHTML='<h1>দিন '+bn(day)+'-এর পরীক্ষা</h1><p>ফল আনা গেল না।</p><button class="go" id="bk">আজকের কাজে ফিরুন</button>';document.getElementById('bk').onclick=todayHome;return}
+    var r=j.r,h='<h1>দিন '+bn(day)+'-এর পরীক্ষার ফল</h1><div class="pv"><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b></p><p class="s">ঠিক '+bn(r.ok)+' · ভুল '+bn(r.no)+' (প্রতিটিতে ০.৫ কাটা) · দাগানো হয়নি '+bn(r.sk)+'</p><p class="s">'+
+      (r.cnt?(r.pass?'৫০% পেরিয়েছে। ফেরতের পথে এই দিন গোনা হলো।':'হাজিরা গোনা হলো, তবে ৫০%-এর কম।'):'সময়ের আগে জমা, তাই এই দিন গোনা হয়নি।')+'</p></div>'+
+      '<button class="go" id="bk">আজকের কাজে ফিরুন</button><h2 style="margin-top:22px">উত্তর আর ব্যাখ্যা</h2>';
+    j.qs.forEach(function(q,i){h+='<div class="dx-r"><b>'+bn(i+1)+'.</b> '+q.q+'<div class="rn-o">'+q.o.map(function(t,k){
+      return '<button type="button" disabled class="rn-op '+(k===q.a?'right':k===q.pick?'mine':'dim')+'"><span class="rn-k" aria-hidden="true">'+K[k]+'</span><span class="rn-t">'+t+'</span><span class="rn-m">'+(k===q.a?'ঠিক উত্তর':k===q.pick?'আপনার উত্তর':'')+'</span></button>'}).join('')+'</div>'+
+      (q.pick<0?'<p class="note">দাগানো হয়নি।</p>':'')+(q.e?'<div class="rn-e">'+q.e+'</div>':'')+'</div>'});
+    V.innerHTML=h;document.getElementById('bk').onclick=todayHome;
+  })}
 
 function start(){var c=load(KEY);
   if(c&&c.on&&!qp.get('new'))(location.hash==='#prog'?prog:today)();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()}
