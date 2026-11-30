@@ -2254,6 +2254,14 @@ class YouTube(unittest.TestCase):
         self.assertIsNone(self.y.corroborate(title, items[:1], tiers))
         self.assertIsNone(self.y.corroborate("লাইভ সংবাদ", items, tiers))
 
+    def test_corroborate_ignores_date_and_show_tail(self):
+        # ১/১২-এর আসল ভুল মিল: অনুষ্ঠানের লেজের তারিখ মিলে নাসার ছবির পাতা "মিলেছিল"
+        title = "নাশকতা: পোশাক শিল্প ও জাতীয় অর্থনীতির ভবিষ্যৎ? | মুক্তবাক | Muktobak | 30 November 2026 | Channel 24"
+        items = [{"src": "নাসা", "title": "APOD 2026 November 30: Supermoon before Star Cluster", "url": "n1"}]
+        self.assertIsNone(self.y.corroborate(title, items, {"নাসা": "ক"}))
+        self.assertEqual(self.y.words("৩০ নভেম্বর 2026 বিএনপি"), {"বিএনপি"})
+        self.assertEqual(self.y.headline("গিজারে জরিমানা#channel24 | BNP"), "গিজারে জরিমানা")
+
     def test_reporter_active_and_never_printed(self):
         reps = {r["id"]: r for r in json.loads((Path(__file__).parent / "reporters.json").read_text("utf-8"))["reporters"]}
         self.assertEqual(reps["tanvir"]["script"], "scripts/news/youtube.py")

@@ -37,6 +37,10 @@ WORD = re.compile(r"[0-9A-Za-zঀ-৿]+")
 STOP = {"এর", "ও", "না", "কি", "কী", "যে", "এই", "সেই", "থেকে", "জন্য", "করে", "হয়", "হলো", "নিয়ে", "সঙ্গে",
         "news", "the", "a", "an", "of", "in", "on", "to", "and", "for", "live", "update", "bangla", "tv",
         "লাইভ", "সংবাদ", "খবর", "আজকের", "শিরোনাম", "সর্বশেষ", "ব্রেকিং"}
+MONTHS = {"january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+          "november", "december", "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট",
+          "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"}
+DIGITS = re.compile(r"^[0-9০-৯]+$")
 MIN_SHARED = 3              # কমপক্ষে এতগুলো অর্থবহ শব্দ মিললে "মিলেছে"
 TIERS_OK = ("ক", "খ")
 
@@ -77,13 +81,24 @@ def resolve(ch: dict, cache: dict, get=http_get) -> str | None:
     return channel_id_from_page(html)
 
 
+def headline(title: str) -> str:
+    """ভিডিওর শিরোনামের আসল অংশ: প্রথম "|"-এর আগে, #ট্যাগ বাদ (অনুষ্ঠান-চ্যানেল-তারিখের লেজ মেলায় ধরা নয়)।"""
+    return re.sub(r"#\S+", " ", (title or "").split("|")[0]).strip()
+
+
 def words(title: str) -> set[str]:
-    return {w.lower() for w in WORD.findall(title or "") if len(w) > 1 and w.lower() not in STOP}
+    """অর্থবহ শব্দ: ছোট শব্দ, সাধারণ শব্দ, শুধু-সংখ্যা আর মাসের নাম বাদ (তারিখ মিলে ভুল মিল হতো, দ-১৩৮)।"""
+    out = set()
+    for w in WORD.findall(title or ""):
+        w = w.lower()
+        if len(w) > 1 and w not in STOP and w not in MONTHS and not DIGITS.match(w):
+            out.add(w)
+    return out
 
 
 def corroborate(title: str, items: list[dict], tier_of: dict, need: int = MIN_SHARED) -> dict | None:
     """ক/খ স্তরের মূল খবরের মধ্যে সবচেয়ে বেশি শব্দ-মেলা যেটা (≥need), নইলে None।"""
-    w = words(title)
+    w = words(headline(title))
     if len(w) < need:
         return None
     best, score = None, 0
