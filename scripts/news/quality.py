@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 import urllib.parse
 
 # ---------- বিশ্বস্ত পত্রিকা (PIASH, ২০২৬-১১-১০) ----------
@@ -27,6 +28,16 @@ TRUSTED_DOMAINS = {
     "dhakatribune.com",     # ঢাকা ট্রিবিউন
     "samakal.com",          # সমকাল
     "bssnews.net",          # বাসস (রাষ্ট্রীয় বার্তা সংস্থা)
+    # দ-১১৫ (৩০/১১, NEWSROOM-PLAN; পিয়াসের আপত্তি আসেনি): sources.json-এ স্তর "ক"
+    "unb.com.bd",           # ইউএনবি (বার্তা সংস্থা)
+    "tbsnews.net",          # দ্য বিজনেস স্ট্যান্ডার্ড
+    "thefinancialexpress.com.bd",  # দ্য ফাইন্যান্সিয়াল এক্সপ্রেস
+    "bdnews24.com",         # বিডিনিউজ২৪
+    "aljazeera.com",        # আল জাজিরা
+    "theguardian.com",      # দ্য গার্ডিয়ান
+    "dw.com",               # ডয়চে ভেলে (বাংলা ও ইংরেজি)
+    "un.org",               # জাতিসংঘ সংবাদ
+    "nasa.gov",             # নাসা
 }
 TRUSTED_SUFFIXES = (".gov.bd",)   # সরকারি সাইট (মন্ত্রণালয়, বিভাগ, পরিসংখ্যান ব্যুরো…)
 TRUSTED_EXTRA = {"bb.org.bd", "ec.org.bd"}   # বাংলাদেশ ব্যাংক, নির্বাচন কমিশন (.gov.bd নয়)
@@ -227,7 +238,7 @@ def item_problems(it: dict) -> list[str]:
         p.append(f"'যা পরীক্ষায় লাগে' ছকে {bn_digits(len(good))} সারি (চাই {bn_digits(FACTS_MIN)}-{bn_digits(FACTS_MAX)})")
     srcs = [s for s in it.get("sources") or [] if str(s.get("url", "")).startswith("http") and s.get("name")]
     doms = {_domain(s["url"]) for s in srcs}
-    if len(doms) < 2 and not any(trusted(d) for d in doms):
+    if len(doms) < 2 and not any(trusted(d) for d in doms) and not (it.get("approved") and doms):   # দ-১২১: পিয়াসের ✅
         p.append("দুটো আলাদা তথ্যসূত্র নেই (একটা হলে বিশ্বস্ত পত্রিকার হতে হবে)")
     word = excluded(it.get("title", ""), it.get("short", ""))
     if word:
@@ -239,7 +250,26 @@ def item_problems(it: dict) -> list[str]:
         p.append("বানান-ধাপ পার হয়নি: " + ", ".join(left[:5]))
     if any(ascii_digits_left(str(it.get(k, ""))) for k in TEXT_FIELDS):
         p.append("ইংরেজি অঙ্ক রয়ে গেছে (সংখ্যা বাংলায় চাই)")
+    odd = foreign_script(alltext)
+    if odd:
+        p.append("বাংলা-ইংরেজির বাইরের লিপির অক্ষর: " + " ".join(odd[:5]))
     return p
+
+
+def foreign_script(text: str) -> list[str]:
+    """বাংলা লেখায় বাংলা আর লাতিন (ইংরেজি, é ধাঁচের অক্ষরসহ) ছাড়া অন্য লিপির অক্ষর (২৭/১১-এর "বুндеসট্যাগ"-এ রুশ অক্ষর ছিল)।
+    অঙ্ক, যতিচিহ্ন, চিহ্ন (°, ৳, —) ধরা হয় না; শুধু অক্ষর আর কারচিহ্ন। ফেরত: আলাদা আলাদা অদ্ভুত অক্ষর।"""
+    out = []
+    for ch in text or "":
+        cat = unicodedata.category(ch)
+        if not (cat.startswith("L") or cat.startswith("M")):
+            continue
+        name = unicodedata.name(ch, "")
+        if name.startswith(("BENGALI", "LATIN", "COMBINING")):
+            continue
+        if ch not in out:
+            out.append(ch)
+    return out
 
 
 def check_day(day) -> list[str]:
