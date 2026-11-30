@@ -1,0 +1,257 @@
+{
+ "v": 1,
+ "date": "2026-12-01",
+ "news_date": "2026-11-30",
+ "weekday": 2,
+ "template": "daily",
+ "generated_at": "2026-11-30T18:11+06:00",
+ "method": "script",
+ "glance": [
+  {
+   "kind": "jobs_closing",
+   "text": "আবেদন শেষ ৩ দিনে: ৫টা বিজ্ঞপ্তি",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  }
+ ],
+ "top": [
+  {
+   "id": "2026-11-30-01",
+   "title": "স্পেনের সাধারণ নির্বাচনে ডানপন্থী পিপলস পার্টির জয়",
+   "subject": "international",
+   "href": "/news/2026/11/30/#2026-11-30-01"
+  },
+  {
+   "id": "2026-11-30-02",
+   "title": "সরকারি মাধ্যমিক বিদ্যালয়ে শিক্ষা মন্ত্রণালয়ের কোটা ছয় মাসের জন্য স্থগিত",
+   "subject": "bangladesh",
+   "href": "/news/2026/11/30/#2026-11-30-02"
+  },
+  {
+   "id": "2026-11-30-03",
+   "title": "ইউএনএফপিএর প্রতিবেদন: দেশে তরুণের সংখ্যা মোট জনসংখ্যার ২৮ শতাংশ",
+   "subject": "bangladesh",
+   "href": "/news/2026/11/30/#2026-11-30-03"
+  }
+ ],
+ "jobs": {
+  "new": [],
+  "closing": [
+   {
+    "id": "2026-11-10-037883",
+    "org": "বাংলাদেশ জাতীয় সংসদ সচিবালয়",
+    "post": "গাইড + আরও ২৭টা পদ",
+    "posts": 155,
+    "deadline": "2026-12-02",
+    "href": "/circular/2026-11-10-037883/",
+    "notice": "https://bps.teletalk.com.bd/docs/20261110.pdf"
+   },
+   {
+    "id": "2026-11-02-86e878",
+    "org": "বাংলাদেশ হাই-টেক পার্ক কর্তৃপক্ষ",
+    "post": "হিসাবরক্ষক + আরও ২টা পদ",
+    "posts": 33,
+    "deadline": "2026-12-02",
+    "href": "/circular/2026-11-02-86e878/",
+    "notice": "https://bhtpa.teletalk.com.bd/bhtpa2026V1/docs/bhtpa2026v1.pdf"
+   },
+   {
+    "id": "2026-11-08-718666",
+    "org": "ঢাকা দক্ষিণ সিটি কর্পোরেশন",
+    "post": "মেডিকেল অফিসার + আরও ৪টা পদ",
+    "posts": 22,
+    "deadline": "2026-12-02",
+    "href": "/circular/2026-11-08-718666/",
+    "notice": "https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1794285400714.pdf"
+   },
+   {
+    "id": "2026-11-08-8b025d",
+    "org": "জেলা প্রশাসকের কার্যালয়, খাগড়াছড়ি পার্বত্য জেলা",
+    "post": "নাজির কাম-ক্যাশিয়ার + আরও ৪টা পদ",
+    "posts": 16,
+    "deadline": "2026-12-02",
+    "href": "/circular/2026-11-08-8b025d/",
+    "notice": "http://dckc.teletalk.com.bd/dckc_2024_2026/docs/re_circular2026.pdf"
+   },
+   {
+    "id": "2026-11-08-8dd47a",
+    "org": "প্রতিরক্ষা মন্ত্রণালয়",
+    "post": "সাঁট-মুদ্রাক্ষরিক কাম কম্পিউটার অপারেটর + আরও ২টা পদ",
+    "posts": 10,
+    "deadline": "2026-12-03",
+    "href": "/circular/2026-11-08-8dd47a/",
+    "notice": "https://mod.teletalk.com.bd/mod_2026/docs/MOD20261108.pdf"
+   }
+  ],
+  "open_total": 28,
+  "new_posts": 0
+ },
+ "notices": [],
+ "subjects": [
+  {
+   "key": "bangladesh",
+   "name": "বাংলাদেশ বিষয়াবলি",
+   "news": [
+    {
+     "id": "2026-11-30-02",
+     "title": "সরকারি মাধ্যমিক বিদ্যালয়ে শিক্ষা মন্ত্রণালয়ের কোটা ছয় মাসের জন্য স্থগিত",
+     "href": "/news/2026/11/30/#2026-11-30-02"
+    },
+    {
+     "id": "2026-11-30-03",
+     "title": "ইউএনএফপিএর প্রতিবেদন: দেশে তরুণের সংখ্যা মোট জনসংখ্যার ২৮ শতাংশ",
+     "href": "/news/2026/11/30/#2026-11-30-03"
+    }
+   ],
+   "news_total": 2,
+   "questions": [
+    {
+     "ref": {
+      "t": "bda-pakistan-ayub",
+      "s": "x1",
+      "i": 0
+     },
+     "src": "এনটিআরসিএ, ১৩তম শিক্ষক নিবন্ধন (কলেজ পর্যায়) (২০১৬)"
+    },
+    {
+     "ref": {
+      "t": "bda-constitution-articles",
+      "s": "x3",
+      "i": 9
+     },
+     "src": "বাংলাদেশ জুডিশিয়াল সার্ভিস কমিশন, সহকারী জজ (১১তম বিজেএস প্রিলিমিনারি) (২০১৭)"
+    }
+   ],
+   "href": "/news/bishoy/bangladesh/"
+  },
+  {
+   "key": "international",
+   "name": "আন্তর্জাতিক",
+   "news": [
+    {
+     "id": "2026-11-30-01",
+     "title": "স্পেনের সাধারণ নির্বাচনে ডানপন্থী পিপলস পার্টির জয়",
+     "href": "/news/2026/11/30/#2026-11-30-01"
+    }
+   ],
+   "news_total": 1,
+   "questions": [
+    {
+     "ref": {
+      "t": "intl-history-cold-war",
+      "s": "x1",
+      "i": 4
+     },
+     "src": "বাংলাদেশ সরকারি কর্ম কমিশন, সহকারী পরিচালক (২০০৬)"
+    },
+    {
+     "ref": {
+      "t": "intl-history-cold-war",
+      "s": "x1",
+      "i": 10
+     },
+     "src": "বাংলাদেশ জুডিশিয়াল সার্ভিস কমিশন, বেঞ্চ সহকারী (২০২৬)"
+    }
+   ],
+   "href": "/news/bishoy/international/"
+  },
+  {
+   "key": "science",
+   "name": "বিজ্ঞান ও প্রযুক্তি",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "sci-plants",
+      "s": "b2",
+      "i": 3
+     },
+     "src": "১১তম বিসিএস"
+    },
+    {
+     "ref": {
+      "t": "sci-plants",
+      "s": "x8",
+      "i": 8
+     },
+     "src": "মেডিক্যাল ভর্তি ভর্তি, ২০২৩-২৪"
+    }
+   ],
+   "href": "/news/bishoy/science/"
+  },
+  {
+   "key": "economy",
+   "name": "অর্থনীতি",
+   "news": [
+    {
+     "id": "2026-11-30-04",
+     "title": "জ্বালানি তেলের বর্তমান পুনঃনির্ধারিত বিক্রয়মূল্য নির্ধারণ",
+     "href": "/news/2026/11/30/#2026-11-30-04"
+    }
+   ],
+   "news_total": 1,
+   "questions": [
+    {
+     "ref": {
+      "t": "econ-management",
+      "s": "x1",
+      "i": 11
+     },
+     "src": "বিসিক, প্রধান নিরীক্ষক (২০২১)"
+    },
+    {
+     "ref": {
+      "t": "econ-management",
+      "s": "x1",
+      "i": 6
+     },
+     "src": "পূবালী ব্যাংক, জুনিয়র অফিসার (২০২৩)"
+    }
+   ],
+   "href": "/news/bishoy/economy/"
+  },
+  {
+   "key": "bangla_english",
+   "name": "বাংলা ও ইংরেজি",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "eng-grammar-modals",
+      "s": "x3",
+      "i": 6
+     },
+     "src": "সম্মিলিত ৫ ব্যাংক ও আর্থিক প্রতিষ্ঠান, ক্যাশ (৬ নভেম্বর) (২০২১)"
+    },
+    {
+     "ref": {
+      "t": "eng-grammar-modals",
+      "s": "x8",
+      "i": 19
+     },
+     "src": "সম্মিলিত ২ ব্যাংক ও আর্থিক প্রতিষ্ঠান, অফিসার (১৩ ডিসেম্বর) (২০১৯)"
+    }
+   ],
+   "href": "/news/bishoy/bangla_english/"
+  }
+ ],
+ "prep": [],
+ "lyanna_today": [],
+ "checks": [],
+ "counts": {
+  "news": 4,
+  "jobs_new": 0,
+  "posts_new": 0,
+  "closing": 5,
+  "notices": 0,
+  "questions": 10
+ },
+ "skipped": [
+  {
+   "part": "notices",
+   "why": "খালি"
+  }
+ ]
+}
