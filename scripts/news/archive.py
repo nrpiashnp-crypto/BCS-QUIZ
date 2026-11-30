@@ -291,6 +291,13 @@ def collect_day(d: dt.date):
                        **({} if ok else {"error": how})})
         log(f"{'✓' if ok else '✗'} {site['name']} (আর্কাইভ): {n}টা — {how}")
     save_cache(cache)
+    try:                                           # দ-১৩৯: রিপোর্টার আবিরের খাতা
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "mac"))
+        import beat  # noqa: E402
+        beat.safe("abir", f"আর্কাইভ {d.isoformat()}", len(items), any(h["ok"] for h in health),
+                  f"{sum(1 for h in health if h['ok'])}/{len(health)}টা পত্রিকা")
+    except Exception:  # noqa: BLE001
+        pass
     return items, health
 
 

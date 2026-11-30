@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import datetime as dt
 import shutil
+import os
 import sys
 import tempfile
 from pathlib import Path
+
+os.environ["LYANNA_BEATS"] = "off"   # দ-১৩৭: পরীক্ষা আসল রিপোর্টার-খাতায় লেখে না
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 

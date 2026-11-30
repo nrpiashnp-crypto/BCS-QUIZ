@@ -1,9 +1,13 @@
 """ইন্টারনেট বা Gemini ছাড়া পুরো ধারার পরীক্ষা:  python3 scripts/news/test_news.py"""
 import datetime as dt
 import json
+import re
 import sys
 import subprocess
 import tempfile
+import os as _os
+_os.environ["LYANNA_BEATS"] = "off"   # দ-১৩৭: পরীক্ষা আসল রিপোর্টার-খাতায় লেখে না
+
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -831,6 +835,15 @@ class IssueTest(unittest.TestCase):
             self.assertNotIn("বিজ্ঞাপন", page)
             landing = (nd / "index.html").read_text(encoding="utf-8")
             self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", landing)                  # /news/ = সর্বশেষ সংখ্যা
+            # দ-১২৮: বড় মাস্টহেড (h1, লিংক নয়, তারিখ = সংখ্যার), প্রধান খবর এক নজরের আগে, প্রথম দুই বাক্সে ছোঁয়া ≤৮
+            self.assertIn('<header class="dz"><h1>দৈনিক লিয়ানা</h1><p>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ · ২৭ নভেম্বর ২০২৬</p>', landing)
+            self.assertNotIn('<h1><a', landing)
+            body = landing[landing.index('<div class="dg">'):]
+            if "এক নজরে" in body and "প্রধান খবর" in body:
+                self.assertLess(body.index("প্রধান খবর"), body.index("এক নজরে"))
+            first = body.split('<div class="r">')[0].split("বিষয় ধরে")[0]
+            self.assertLessEqual(first.count('class="rw"'), 8)
+            self.assertNotIn("সকাল ৭টা</small>", landing)
             # দ-১১১: আজকের (২৭/১১) দিন চলছে (`partial`) — /news/ তবুও দৈনিক লিয়ানা; দিনের পাতায় হালনাগাদ সময়
             d26 = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
             d27 = json.loads(json.dumps(d26).replace("2026-11-26", "2026-11-27"))
@@ -841,7 +854,13 @@ class IssueTest(unittest.TestCase):
             build_pages.build_all(nd, root)
             self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))
             p27 = (nd / "2026" / "11" / "27" / "index.html").read_text(encoding="utf-8")
-            self.assertIn("চলছে, হালনাগাদ বিকেল ৩:০০", p27)
+            self.assertIn('<p class="sub upd">হালনাগাদ: ২৭ নভেম্বর, সন্ধ্যা ৬টা</p>', p27)   # দ-১২৯: খেপের সময়, "চলছে" নয়
+            self.assertNotIn("চলছে", p27)
+            land = (nd / "index.html").read_text(encoding="utf-8")
+            if "সর্বশেষ" in land:                                                   # দ-১২৯: সর্বশেষ ফালি — একটা লিংক, আজকের পাতায়
+                self.assertIn('<a class="sl m" href="/news/2026/11/27/"><b>সর্বশেষ</b>', land)
+                self.assertIn("হালনাগাদ: ২৭ নভেম্বর, সন্ধ্যা ৬টা", land)
+            self.assertIn("দিনে ৫ বার হালনাগাদ", land)
             self.assertNotIn("হালনাগাদ", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # বন্ধ দিনে নয়
             d27.pop("partial")
             common.write_json(nd / "day" / "2026-11-27.json", d27)
@@ -852,6 +871,107 @@ class IssueTest(unittest.TestCase):
             build_pages.build_all(nd, root)
             self.assertNotIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))   # সংখ্যা নেই → আগের মতো
             self.assertNotIn(".bx{", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # নিজের CSS শুধু নিজের পাতায়
+
+    def test_latest_strip_and_slot(self):
+        """দ-১২৯: সর্বশেষ ফালি — প্রধান খবর বাদ, ২-এর কম হলে নেই, পুরোনো দিনে নেই; খেপের সময়ের লেখা।"""
+        L = build_pages.slot_label
+        self.assertEqual(L("2026-11-30T06:10+06:00"), "৩০ নভেম্বর, সকাল ৭টা")
+        self.assertEqual(L("2026-11-30T07:00+06:00"), "৩০ নভেম্বর, সকাল ৭টা")
+        self.assertEqual(L("2026-11-30T13:40+06:00"), "৩০ নভেম্বর, দুপুর ২টা")
+        self.assertEqual(L("2026-11-30T21:59+06:00"), "৩০ নভেম্বর, রাত ১০টা")
+        self.assertEqual(L("2026-11-30T23:30+06:00"), "১ ডিসেম্বর, সকাল ৭টা")
+        self.assertEqual(L(""), "")
+        data = {"news_date": "2026-11-29", "top": [{"title": "ক"}]}
+        it = lambda t: {"title": t, "id": t}
+        fresh = {"date": "2026-11-30", "top": [it("ক"), it("খ")], "more": [it("গ"), it("ঘ"), it("ঙ"), it("চ"), it("ছ")]}
+        h = build_pages.latest_block(data, fresh)
+        self.assertEqual(h.count("<span>"), 5)                       # ≤৫ (ফোনে CSS-এ ৩)
+        self.assertNotIn("<span>ক</span>", h)                        # প্রধান খবর বাদ
+        self.assertIn('href="/news/2026/11/30/"', h)
+        self.assertEqual(h.count("<a "), 1)                          # পুরো ব্লক একটাই লিংক
+        self.assertEqual(build_pages.latest_block(data, {"date": "2026-11-30", "top": [it("ক"), it("খ")]}), "")   # বাদের পরে ১
+        self.assertEqual(build_pages.latest_block(data, {**fresh, "date": "2026-11-29"}), "")   # একই দিন → নয়
+        self.assertEqual(build_pages.latest_block(data, None), "")
+
+    def test_epaper(self):
+        """দ-১৩৬: ই-পেপার — সংখ্যা থেকে পাতা, canonical দিনের পাতা, দরজা শুধু দিনের পাতায়, নমুনা-লেখায় বিল্ড ব্যর্থ, ড্রপ-ক্যাপ অক্ষরগুচ্ছ।"""
+        import issue, epaper
+        self.assertEqual(epaper.cluster("স্পেনের"), "স্পে")
+        self.assertEqual(epaper.cluster("জাতিসংঘ"), "জা")
+        self.assertEqual(epaper.cluster("ক্ষমতা"), "ক্ষ")
+        self.assertEqual(epaper.cluster("২০২৭ সালে"), "")             # সংখ্যা দিয়ে শুরু → ড্রপ-ক্যাপ নয়
+        self.assertEqual(epaper.cluster("“উদ্ধৃতি"), "")
+        self.assertEqual(epaper.cluster("UN"), "")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            dj = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
+            for x in dj["top"] + dj["more"]:
+                x["sources"] = [{"name": "প্রথম আলো", "url": "https://www.prothomalo.com/a"}]
+            dj["more"][0].pop("sources")                                       # সূত্র ছাড়া খবর ই-পেপারে নয়
+            common.write_json(nd / "day" / "2026-11-26.json", dj)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-26", "n": 4}], "latest": "2026-11-26"})
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            changed = build_pages.build_all(nd, root)
+            self.assertIn("news/epaper/2026-11-27/index.html", changed)
+            ep = (nd / "epaper" / "2026-11-27" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<link rel="canonical" href="https://lyannabooks.com/news/2026/11/26/">', ep)
+            self.assertIn("সংখ্যা ১", ep)
+            self.assertIn('href="/news/2026/11/26/">দিনের পাতায় ফিরুন', ep)
+            self.assertNotIn("PDF নামান", ep)                                  # PDF না থাকলে বোতাম নেই
+            for w in epaper.FORBIDDEN:
+                self.assertNotIn(w, ep)
+            self.assertNotIn("#c8326a;font-size:1", ep)                         # ছোট লেখায় গোলাপি নয় (Fable-৩ দফা ১)
+            self.assertEqual(ep.count('<article class="st lead"'), 1)
+            self.assertEqual(ep.count("<article "), 3)                          # ৪টার একটায় সূত্র নেই
+            self.assertIn("৩টি খবর", ep)
+            self.assertIn('<th scope="row">', ep)
+            day = (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/news/epaper/2026-11-27/">ই-পেপার রূপে →', day)
+            self.assertNotIn("epaper", (nd / "index.html").read_text(encoding="utf-8"))   # প্রথম পাতায় দরজা নয়
+            iss = json.loads((nd / "issue" / "2026-11-27.json").read_text(encoding="utf-8"))
+            d26 = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
+            d26["top"][0]["title"] = "বর্ষ ১ · সংখ্যা [ক্রম]"
+            with self.assertRaises(ValueError):
+                epaper.render(iss, d26, ["2026-11-27"], root)
+            (nd / "epaper" / "2026-11-27" / "dainik-lyanna-2026-11-27.pdf").write_bytes(b"%PDF")
+            build_pages.build_all(nd, root)
+            self.assertIn("PDF নামান", (nd / "epaper" / "2026-11-27" / "index.html").read_text(encoding="utf-8"))
+
+    def test_poramorsho_page(self):
+        """দ-১৩০: ✅ কার্ড ৩টার কম হলে পাতা-দরজা নেই; ৩টা হলে পাতা (নাম, ক্যাডার, সারাংশ, মূল পোস্ট নতুন ট্যাবে) আর দরজা।"""
+        import issue, advice
+        card = lambda i: {"id": f"fb-{i}", "speaker_name": f"নাম {i}", "speaker_role": "প্রশাসন ক্যাডার, ৪৩তম",
+                          "topic": "viva", "posted_on": f"2026-11-2{i}", "summary": "ভাইভায় শান্ত থাকুন আর নিজের জেলার খবর জানুন।",
+                          "url": f"https://www.facebook.com/groups/abc/posts/{i}00"}
+        bad = {**card(9), "url": "https://web.facebook.com/x?__cft__=1"}
+        self.assertEqual(len(advice.cards([card(1), bad, {**card(8), "summary": "শব্দ " * 70}])), 1)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-26", "n": 4}], "latest": "2026-11-26"})
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            out = nd / "poramorsho.json"
+            self.assertFalse(advice.export(None, out, approved=[card(1), card(2)]))     # ২টা → ফাইল নয়
+            self.assertFalse(out.exists())
+            build_pages.build_all(nd, root)
+            self.assertFalse((nd / "poramorsho" / "index.html").exists())
+            self.assertNotIn("ক্যাডারদের পরামর্শ", (nd / "index.html").read_text(encoding="utf-8"))
+            self.assertTrue(advice.export(None, out, approved=[card(1), card(2), card(3)]))
+            self.assertFalse(advice.export(None, out, approved=[card(1), card(2), card(3)]))   # একই → বদল নয়
+            build_pages.build_all(nd, root)
+            pg = (nd / "poramorsho" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("সারাংশ আমাদের ভাষায়; পুরো লেখা মূল পোস্টে", pg)
+            self.assertEqual(pg.count('target="_blank" rel="noopener nofollow">মূল পোস্ট →'), 3)
+            self.assertLess(pg.index("নাম 3"), pg.index("নাম 1"))                       # নতুন আগে
+            main = pg[pg.index("<h1>"):]
+            self.assertNotIn("<img", main)
+            self.assertNotIn("“", main)
+            self.assertNotIn("সংবাদগুলো আমাদের নিজের ভাষায়", main)
+            land = (nd / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/news/poramorsho/"', land)
+            self.assertLess(land.index("বিষয় ধরে"), land.index("ক্যাডারদের পরামর্শ"))      # বিষয়ের নিচে
+            self.assertNotIn(".ac{", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))
 
     def test_bishoy_page(self):
         """দ-২৩: সর্বশেষ সংখ্যার বিষয়ের পাতা — খবর, প্রশ্নব্যাংকের ২টা প্রশ্ন (বুদবুদ, ব্যাখ্যা লুকানো), পুরো কুইজের লিংক।"""
@@ -1720,6 +1840,43 @@ class EditorReport(unittest.TestCase):
             self.assertEqual(json.loads((out / "2026-11-30.json").read_text(encoding="utf-8"))["printed"], 3)
 
 
+class EpaperPdf(unittest.TestCase):
+    def test_ensure_once_and_hash(self):
+        """দ-১৩৬খ: পাতা থাকলে PDF একবার; পাতা না বদলালে আর নয়; "PDF নামান" বোতামে ছাপ বদলায় না; পাতা নেই → কিছু নয়।"""
+        import epaper_pdf
+        with tempfile.TemporaryDirectory() as td:
+            nd = Path(td) / "news"
+            calls = []
+
+            def fake(root, date, out):
+                calls.append((root, date))
+                out.write_bytes(b"%PDF" + b"x" * 2000)
+                return True
+            self.assertEqual(epaper_pdf.ensure(None, nd, fake), [])           # পাতা নেই
+            d = nd / "epaper" / "2026-12-01"
+            d.mkdir(parents=True)
+            page = "<html><head></head><body><nav><a href=\"/news/2026/11/30/\">ফিরুন</a></nav></body></html>"
+            (d / "index.html").write_text(page, encoding="utf-8")
+            got = epaper_pdf.ensure(None, nd, fake)
+            self.assertEqual(got, ["news/epaper/2026-12-01/dainik-lyanna-2026-12-01.pdf", "news/epaper/2026-12-01/pdf.json"])
+            self.assertEqual(calls, [(Path(td), "2026-12-01")])
+            meta = json.loads((d / "pdf.json").read_text(encoding="utf-8"))
+            self.assertEqual(meta["kb"], 1)
+            with_btn = page.replace("</nav>", '<a href="/news/epaper/2026-12-01/dainik-lyanna-2026-12-01.pdf" download>PDF নামান</a></nav>')
+            (d / "index.html").write_text(with_btn, encoding="utf-8")
+            self.assertEqual(epaper_pdf.ensure(None, nd, fake), [])           # শুধু বোতাম এল → আবার নয়
+            (d / "index.html").write_text(with_btn.replace("ফিরুন", "ফিরে যান"), encoding="utf-8")
+            self.assertEqual(len(epaper_pdf.ensure(None, nd, fake)), 2)      # পাতা বদলাল → আবার
+            self.assertEqual(len(calls), 2)
+            self.assertFalse(epaper_pdf.ensure(None, nd, lambda *a: False))  # Chrome নেই → কিছু নয়, ভাঙে না
+
+    def test_print_fonts_present(self):
+        """ছাপার স্থির ফন্ট (Type 3 এড়াতে) রিপোতে আছে, CSS-এ সব ফাইলের নাম ঠিক।"""
+        import epaper_pdf
+        for f in re.findall(r"/_pdf/([^)]+)\)", epaper_pdf.PDF_CSS):
+            self.assertTrue((epaper_pdf.FONTS / f).is_file(), f)
+
+
 class ReviewQueue(unittest.TestCase):
     """দ-১২০: অনুমোদন-সারি — শুধু 127.0.0.1, ✅/❌ খাতায়, চিহ্ন ছাড়া নয়, দিনে একবার বার্তা।"""
 
@@ -1797,6 +1954,238 @@ class ReviewQueue(unittest.TestCase):
         self.rs.decide(self.base, "poramorsho", "p1", "no")
         self.assertEqual(self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=dt.date(2026, 12, 2)), 0)
         self.assertEqual(len(sent), 1)
+
+
+class Advice(unittest.TestCase):
+    """দ-১২৭: পরামর্শের সারি — শুধু প্রকাশ্য, স্থায়ী লিংক, ≤৬০ শব্দ, টানা মিল <৮; বন্ধ গ্রুপ কখনো নয়; একবারই।"""
+
+    def setUp(self):
+        import advice
+        self.a = advice
+        self.td = tempfile.TemporaryDirectory()
+        self.base = Path(self.td.name)
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def row(self, **kw):
+        r = {"id": "a91c03e2b7d4", "public": True, "permalink": "https://www.facebook.com/groups/bcsprep/posts/1234567890",
+             "speaker_name": "নমুনা নাম", "speaker_role": "৪৩তম বিসিএস, প্রশাসন", "speaker_basis": "post",
+             "posted_on": "2026-11-28", "topic": "strategy", "summary": "প্রিলিতে আগে সিলেবাস ভাগ করে নিন।", "overlap8": 3}
+        r.update(kw)
+        return r
+
+    def ok_fetch(self, url):
+        return 200, url, '<meta property="og:description" content="x">'
+
+    def test_good_row_goes_once(self):
+        a = self.a
+        self.assertEqual(a.to_review([self.row(), self.row()], self.base, fetch=self.ok_fetch, log=lambda *_: None), 1)
+        self.assertEqual(a.to_review([self.row()], self.base, fetch=self.ok_fetch, log=lambda *_: None), 0)
+        rows = [json.loads(l) for l in (self.base / "poramorsho.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["url"], "https://www.facebook.com/groups/bcsprep/posts/1234567890")
+        self.assertIn("৪৩তম বিসিএস", rows[0]["title"])
+
+    def test_closed_or_private_never_queued(self):
+        a, q = self.a, lambda *_: None
+        bad = [self.row(id="1", public=False), self.row(id="2", group_privacy="private"),
+               self.row(id="3", group_privacy="unknown")]
+        self.assertEqual(a.to_review(bad, self.base, fetch=self.ok_fetch, log=q), 0)
+        login = lambda u: (200, "https://www.facebook.com/login/?next=x", "")
+        wall = lambda u: (200, u, "<html>This content isn't available right now</html>")
+        self.assertEqual(a.to_review([self.row(id="4")], self.base, fetch=login, log=q), 0)
+        self.assertEqual(a.to_review([self.row(id="5")], self.base, fetch=wall, log=q), 0)
+
+        def boom(u):
+            raise OSError("নেট নেই")
+        self.assertEqual(a.to_review([self.row(id="6")], self.base, fetch=boom, log=q), 0)
+        self.assertFalse((self.base / "poramorsho.jsonl").exists())
+
+    def test_link_words_overlap_rules(self):
+        a, q = self.a, lambda *_: None
+        bad = [self.row(id="l1", permalink="https://web.facebook.com/groups/x/posts/1"),
+               self.row(id="l2", permalink="https://www.facebook.com/groups/x/posts/1?__cft__=abc"),
+               self.row(id="l3", permalink="https://www.facebook.com/permalink.php?story_fbid=1"),
+               self.row(id="w", summary=" ".join(["শব্দ"] * 61)),
+               self.row(id="o1", overlap8=8), self.row(id="o2", overlap8=None),
+               self.row(id="n", speaker_role=""), self.row(id="b", speaker_basis="guess"),
+               self.row(id="t", topic="circular"), self.row(id="s", summary="")]
+        for r in bad:
+            self.assertTrue(a.problems(r), r["id"])
+        self.assertEqual(a.to_review(bad, self.base, fetch=self.ok_fetch, log=q), 0)
+        self.assertEqual(a.problems(self.row()), [])
+        self.assertEqual(a.longest_run("এক দুই তিন চার পাঁচ", "শূন্য দুই তিন চার ছয়"), 3)
+
+    def test_main_empty_says_no_posts(self):
+        import os
+        import io
+        import contextlib
+        with mock.patch.dict(os.environ, {"LYANNA_PORAMORSHO_DIR": str(self.base / "nai"),
+                                          "LYANNA_REVIEW_DIR": str(self.base)}):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(self.a.main([]), 0)
+        self.assertIn("প্রকাশ্য পোস্ট নেই", buf.getvalue())
+
+
+class Pahara(unittest.TestCase):
+    """দ-১৩১: বট ২ ঘণ্টা না চললে একবার বার্তা, ফিরলে একবার; অনুমোদন-সারি বন্ধেও।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import pahara
+        self.p = pahara
+        self.td = tempfile.TemporaryDirectory()
+        self.root = Path(self.td.name)
+        self.sent = []
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def beat(self, when):
+        import os
+        hb = self.root / "logs" / "heartbeat"
+        hb.mkdir(parents=True, exist_ok=True)
+        (hb / "news").write_text("x")
+        os.utime(hb / "news", (when.timestamp(), when.timestamp()))
+
+    def run_at(self, now, port=True):
+        return self.p.check(self.root, now=now, notify=self.sent.append, port_check=lambda _p: port)
+
+    def test_stop_alert_once_then_recover(self):
+        t0 = dt.datetime(2026, 11, 30, 10, 0)
+        self.beat(t0)
+        self.assertEqual(self.run_at(t0 + dt.timedelta(minutes=90)), [])
+        self.assertEqual(len(self.run_at(t0 + dt.timedelta(hours=2, minutes=5))), 1)   # ২ ঘণ্টায় বার্তা
+        self.assertEqual(self.run_at(t0 + dt.timedelta(hours=3)), [])                   # একবারই
+        self.beat(t0 + dt.timedelta(hours=3, minutes=10))
+        back = self.run_at(t0 + dt.timedelta(hours=3, minutes=20))
+        self.assertEqual(len(back), 1)
+        self.assertIn("আবার চলছে", back[0])
+        self.assertTrue((self.root / "logs" / "heartbeat" / "pahara").exists())
+
+    def test_old_log_fallback_and_port(self):
+        import os
+        now = dt.datetime(2026, 11, 30, 12, 0)
+        log = self.root / "news-bot" / "news-bot.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("x")
+        os.utime(log, (now.timestamp() - 600, now.timestamp() - 600))
+        self.assertEqual(self.run_at(now), [])                 # হৃদস্পন্দন-ফাইল নেই, লগ নতুন → ঠিক
+        msgs = self.run_at(now, port=False)
+        self.assertEqual(len(msgs), 1)
+        self.assertIn("অনুমোদন-সারি", msgs[0])
+
+
+class Beats(unittest.TestCase):
+    """দ-১৩৭: রিপোর্টার-খাতা — এক লাইন করে, লিংক/লম্বা লেখা নয়, অচেনা নাম নয়, আজকের মোট।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import beat
+        self.b = beat
+        self.td = tempfile.TemporaryDirectory()
+        self.path = Path(self.td.name) / "logs" / "beats.jsonl"
+        self.known = beat.reporters()
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_reporters_file(self):
+        ids = list(self.known)
+        self.assertEqual(len(ids), len(set(ids)))
+        for rid in ("rashed", "mitu", "jui", "tanvir", "nasrin", "abir", "sompadok", "prodhan", "prokashok"):
+            self.assertIn(rid, self.known)
+        repo = Path(__file__).resolve().parents[2]
+        for r in self.known.values():
+            for k in ("name", "role", "beat", "color", "kind"):
+                self.assertTrue(r.get(k), (r["id"], k))
+            if r.get("script"):
+                self.assertTrue((repo / r["script"]).exists(), r["script"])
+
+    def test_record_and_summary(self):
+        t = dt.datetime(2026, 12, 1, 9, 0, tzinfo=self.b.DHAKA)
+        row = self.b.record("rashed", "খবরের ফিড", 12, True, "দেখুন https://x.com/a " + "অ" * 200,
+                            now=t, path=self.path, known=self.known, started=t - dt.timedelta(seconds=40))
+        self.assertEqual(row["n"], 12)
+        self.assertEqual(row["sec"], 40)
+        self.assertNotIn("http", row["note"])
+        self.assertLessEqual(len(row["note"]), 80)
+        self.b.record("rashed", "খবরের ফিড", 3, True, now=t + dt.timedelta(hours=1), path=self.path, known=self.known)
+        self.b.record("mitu", "নোটিশ", 5, False, now=t, path=self.path, known=self.known)
+        self.b.record("rashed", "খবরের ফিড", 7, True, now=t - dt.timedelta(days=1), path=self.path, known=self.known)
+        rows = self.b.read(self.path)
+        self.assertEqual(len(rows), 4)
+        s = {x["id"]: x for x in self.b.summary(rows, self.known, "2026-12-01")}
+        self.assertEqual(s["rashed"]["today"], 15)        # গতকালেরটা গোনা নয়
+        self.assertEqual(s["mitu"]["today"], 0)           # ব্যর্থ চালানো গোনা নয়
+        self.assertFalse(s["mitu"]["ok"])
+        self.assertIsNone(s["abir"]["last"])
+        for x in s.values():                              # দ-১৪১-এর JSON-এ শুধু নিরাপদ ঘর
+            self.assertEqual(set(x), {"id", "name", "role", "kind", "active", "last", "where", "ok", "today"})
+
+    def test_unknown_and_no_place(self):
+        with self.assertRaises(ValueError):
+            self.b.record("keu-na", "x", 1, path=self.path, known=self.known)
+        self.b.safe("keu-na", "x", 1)                     # বটের ভেতরে: ভুলে থামে না
+        self.assertFalse(self.path.exists())
+        orig = self.b.ledger
+        self.b.ledger = lambda root=None: None
+        try:
+            self.assertIsNone(self.b.record("rashed", "x", 1, known=self.known))
+        finally:
+            self.b.ledger = orig
+
+    def test_split_nasrin(self):
+        """দ-১৩৯: সরকারি/আন্তর্জাতিক উৎস নাসরিনের, বাকি রাশেদের; নাসরিনের উৎস reporters.json-এর feeds-এ সত্যিই আছে।"""
+        per = self.b.split({"প্রথম আলো": 5, "বিশ্বব্যাংক": 2, "জাতিসংঘ সংবাদ": 1, "অজানা": 1}, self.known)
+        self.assertEqual(per, {"rashed": 6, "nasrin": 3})
+        self.assertEqual(self.b.split({}, self.known), {"rashed": 0})
+        names = {f["name"] for f in json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))["feeds"]}
+        for f in self.known["nasrin"]["feeds"]:
+            self.assertIn(f, names)
+
+    def _env(self):
+        old = _os.environ.get("LYANNA_BEATS")
+        _os.environ["LYANNA_BEATS"] = str(self.path)
+        self.addCleanup(lambda: _os.environ.__setitem__("LYANNA_BEATS", old or "off"))
+
+    def test_pool_counts_by_source(self):
+        import pool
+        db = pool.connect(Path(self.td.name) / "pool.sqlite")
+        now = dt.datetime(2026, 12, 1, 9, 0, tzinfo=self.b.DHAKA)
+        items = [{"id": "a", "src": "বিশ্বব্যাংক", "title": "এক", "url": "https://worldbank.org/n/1"},
+                 {"id": "b", "src": "প্রথম আলো", "title": "দুই", "url": "https://prothomalo.com/a/2"}]
+        by = {}
+        self.assertEqual(pool.ingest(db, items, [], now, by), 2)
+        self.assertEqual(by, {"বিশ্বব্যাংক": 1, "প্রথম আলো": 1})
+        by2 = {}
+        self.assertEqual(pool.ingest(db, items, [], now, by2), 0)   # নকল আর গোনা নয়
+        self.assertEqual(by2, {})
+        db.close()
+
+    def test_publisher_and_archive_write_beats(self):
+        self._env()
+        import slots
+        led = Path(self.td.name) / "ship-ledger.jsonl"
+        t = dt.datetime(2026, 12, 15, 7, 5, tzinfo=self.b.DHAKA)
+        slots.flush(t, lambda: True, lambda: "নকল", path=led, log=lambda *_: None)
+        slots.flush(t.replace(hour=9), lambda: True, lambda: (_ for _ in ()).throw(RuntimeError("x")), path=led, log=lambda *_: None)
+        slots.flush(t.replace(hour=8), lambda: True, lambda: "নকল", path=led, log=lambda *_: None)   # খেপ নয় → লাইন নয়
+        rows = [r for r in self.b.read(self.path) if r["id"] == "prokashok"]
+        self.assertEqual([(r["n"], r["ok"]) for r in rows], [(1, True), (0, False)])
+        import archive
+        orig = archive.SITES, archive.load_cache, archive.save_cache
+        archive.SITES, archive.load_cache, archive.save_cache = [], (lambda: {}), (lambda c: None)
+        try:
+            archive.collect_day(dt.date(2026, 11, 1))
+        finally:
+            archive.SITES, archive.load_cache, archive.save_cache = orig
+        ab = [r for r in self.b.read(self.path) if r["id"] == "abir"]
+        self.assertEqual(len(ab), 1)
+        self.assertEqual(ab[0]["n"], 0)
+        self.assertFalse(ab[0]["ok"])
 
 
 if __name__ == "__main__":

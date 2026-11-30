@@ -81,6 +81,11 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 - সকাল ৭টার পরের প্রথম খেপে `mac_daily` ডাকে (`--if-due`): গতকালের শিরোনাম (ভাণ্ডার), ছাপা (news/day), আটকে (khobor.jsonl), বন্ধ ফিড, খেপ (ship-ledger), এ মাসের push, AI-ডাক, SSD-র খালি জায়গা।
 - ফল শুধু Mac-এ: SSD-র `lyanna-news/logs/reports/<দিন>.html` + `.json`, সঙ্গে Mac-এর এক লাইনের বার্তা। হাতে: `python3 scripts/news/mac/editor_report.py 2026-11-30`।
 
+
+## পরামর্শের সারি (দ-১২৭, ৩০/১১/২০২৬; `advice.py`)
+- পড়ে LY Data-র `~/job-updates/out/poramorsho/<দিন>.jsonl` (শেষ ৩ দিন; ঘর `claude/dainik/ly-data-brief.md`); সারাংশ সেখানে Mac-এর Ollama-তে লেখা, মূল পোস্টের লেখা ফাইলে নয়।
+- শর্ত (স্ক্রিপ্টে, AI নয়): `public` সত্য, গ্রুপ বন্ধ/অজানা নয়, স্থায়ী `www.facebook.com/.../posts/<id>` লিংক, লগইন ছাড়া খুলে আবার দেখা, নাম + ক্যাডার + পরিচয়ের ভিত্তি, ≤৬০ শব্দ, `overlap8` < ৮।
+- পাস করলে অনুমোদন-সারির `review/poramorsho.jsonl`-এ একবার; নিজে কিছু ছাপে না। `mac_daily` প্রতি চালানোয় ডাকে; হাতে `python3 scripts/news/advice.py [--days 3] [--no-recheck]`।
 ## অনুমোদন-সারি (দ-১২০/১২১, ৩০/১১/২০২৬; `mac/review_server.py`)
 - Mac-এর ভেতরে http://127.0.0.1:8765 (launchd `com.lyanna.dainik-review`, plist রিপোর `scripts/news/mac/`-এ)। বাইরে থেকে খোলে না
   (শুধু 127.0.0.1, Host-শিরোনাম যাচাই, প্রতি চাপে চালুর সময়ের গোপন চিহ্ন)। তিন তালিকা: পরামর্শ, আটকে থাকা খবর, নিয়োগের সূত্র।
@@ -151,3 +156,11 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 - চাবি Mac-এ, রিপোর বাইরে: `~/.lyanna/telegram.token` (BotFather-এর টোকেন), `~/.lyanna/telegram.chat` (চ্যানেলের @নাম)। না থাকলে লগে দিনে এক লাইন, বাকি বট চলে।
 - প্রস্তুতির বাক্সের জন্য বট `~/Lyanna_data` থেকে যৌথ রুটিন শুধু পড়ে (`LYANNA_DATA`; না থাকলে বাক্স লুকানো)।
 - হাতে দেখা (কিছু পাঠায় না): `python3 scripts/news/telegram.py 2026-11-30`
+
+## সময়সূচি আর পাহারা (দ-১৩১, ৩০/১১/২০২৬; `mac/SCHEDULE.md`, `mac/pahara.py`)
+- সব launchd কাজের ছক `mac/SCHEDULE.md`-এ। `run.sh` প্রতি খেপে SSD-র `logs/heartbeat/news` লেখে।
+- `com.lyanna.dainik-pahara` ৩০ মিনিটে `pahara.py` চালায়: বট ২ ঘণ্টা না চললে বা অনুমোদন-সারি বন্ধ হলে Mac-এর বার্তা একবার, ফিরলে একবার।
+
+## রিপোর্টার-খাতা (দ-১৩৭)
+- `reporters.json`: বার্তাকক্ষের রিপোর্টার (কাল্পনিক নাম; বটের পরিচয়) আর ডেস্ক — id, নাম, ভূমিকা, সূত্র, স্ক্রিপ্ট, রং।
+- `mac/beat.py`: প্রতিটা বট চালানোর শেষে SSD-র `logs/beats.jsonl`-এ এক লাইন (কে, কখন, কোথায়, কত, ঠিক/ভুল; টীকা ≤৮০ অক্ষর, লিংক নয়)। এখন লেখে: রাশেদ (`pool.py collect`), মিতু আর জুঁই (`mac_jobs`), সম্পাদক (ঘণ্টার হালনাগাদ), প্রধান সম্পাদক (প্রতিবেদন)। `python3 mac/beat.py status` দেখায়। পরীক্ষায় `LYANNA_BEATS=off`।
