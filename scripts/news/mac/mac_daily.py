@@ -640,6 +640,12 @@ def main() -> int:
             save_state(state)
     missing_alert(now, state)
     morning_telegram(now, state)
+    try:                                                     # দ-১২২: সকাল ৭টার পরে গতকালের প্রধান সম্পাদকের প্রতিবেদন (শুধু Mac-এ)
+        r = sh(sys.executable, str(REPO / "scripts/news/mac/editor_report.py"), "--if-due", cwd=REPO, check=False, timeout=300)
+        if (r.stdout or "").strip():
+            log((r.stdout or "").strip().splitlines()[-1])
+    except Exception as e:  # noqa: BLE001
+        log(f"প্রতিবেদন লেখা গেল না: {e}")
     pending = sorted(ds for ds, st in state.items()
                      if st.get("status") == "draft" and (DRAFTS / ds / "day.json").exists())
     if not pending:

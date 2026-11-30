@@ -117,5 +117,52 @@ try:
 finally:
     shutil.rmtree(tmp)
 
+# দ-১২৪: ফেসবুকের নিয়োগ-সূত্র — শুধু নাম + গোনা, লেখা কখনো নয়; ২ গ্রুপের কম বাদ; out-ফাইল আগে
+import fb_leads as FL  # noqa: E402
+import json as _json  # noqa: E402
+import sqlite3 as _sq  # noqa: E402
+tmp = Path(tempfile.mkdtemp())
+try:
+    db = _sq.connect(tmp / "fb.db")
+    db.executescript("""CREATE TABLE posts (post_id TEXT, group_slug TEXT, url TEXT, author TEXT, full_text TEXT,
+      fetched_at TEXT, is_ad INTEGER, promo INTEGER, is_past_reference INTEGER, dup_of TEXT, topic TEXT);
+      CREATE TABLE post_entities (post_id TEXT, kind TEXT, canonical TEXT, alias TEXT, src TEXT);
+      CREATE TABLE gazetteer (kind TEXT, canonical TEXT, name TEXT, alias TEXT, source TEXT, approved INTEGER, added TEXT);""")
+    rows = [("p1", "g1", 0, 0, 0, None, "circular"), ("p2", "g2", 0, 0, 0, None, "circular"),
+            ("p3", "g3", 1, 0, 0, None, "circular"),           # বিজ্ঞাপন: গোনায় নয়
+            ("p4", "g4", 0, 0, 1, None, "circular"),           # পুরোনো সাল: নয়
+            ("p5", "g1", 0, 0, 0, None, "circular")]           # একা গ্রুপের প্রতিষ্ঠান
+    for pid, g, ad, pr, past, dup, tp in rows:
+        db.execute("INSERT INTO posts VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                   (pid, g, "https://facebook.com/x/" + pid, "গোপন লেখক", "গোপন লেখা ০১৭১১", "2026-11-30T10:00:00", ad, pr, past, dup, tp))
+    for pid, org in [("p1", "petrobangla"), ("p2", "petrobangla"), ("p3", "petrobangla"), ("p4", "petrobangla"), ("p5", "bcic")]:
+        db.execute("INSERT INTO post_entities VALUES (?,?,?,?,?)", (pid, "org", org, org, "rule"))
+    db.execute("INSERT INTO gazetteer VALUES ('org','petrobangla','পেট্রোবাংলা','petrobangla','tax',1,'')")
+    db.commit(); db.close()
+    src = tmp / "sources.json"
+    src.write_text(_json.dumps({"sources": [{"org": "বাংলাদেশ সরকারি কর্ম কমিশন"}]}, ensure_ascii=False), encoding="utf-8")
+    got = FL.leads(dt.date(2026, 11, 30), out_dir=tmp / "nai", db_path=tmp / "fb.db", sources=src)
+    ok([(x["org"], x["groups"]) for x in got] == [("petrobangla", 2)], "fb.db: ২ গ্রুপের প্রতিষ্ঠান, বিজ্ঞাপন/পুরোনো/একা বাদ")
+    ok(got and got[0]["org_name"] == "পেট্রোবাংলা" and not got[0]["in_sources"], "নাম gazetteer থেকে, উৎসে নেই")
+    blob = _json.dumps(got, ensure_ascii=False)
+    ok("গোপন" not in blob and "facebook" not in blob and "g1" not in blob, "সূত্রে লেখা, লেখক, গ্রুপ বা ফেসবুক-লিংক নেই")
+    out = tmp / "out"; out.mkdir()
+    (out / "2026-11-30.jsonl").write_text("\n".join(_json.dumps(r, ensure_ascii=False) for r in [
+        {"org": "bpsc", "org_name": "বাংলাদেশ সরকারি কর্ম কমিশন", "kind": "circular", "groups": 3,
+         "official_url": "https://bpsc.gov.bd/x", "text": "গোপন লেখা"},
+        {"org": "x", "org_name": "এক্স", "kind": "circular", "groups": 5, "official_url": "https://facebook.com/x"},
+        {"org": "old", "org_name": "পুরোনো", "kind": "circular", "groups": 9, "past_ref": True}]) + "\n", encoding="utf-8")
+    got2 = FL.leads(dt.date(2026, 11, 30), out_dir=out, db_path=tmp / "fb.db", sources=src)
+    ok([x["org"] for x in got2] == ["x", "bpsc"], "out-ফাইল আগে; পুরোনো বাদ; উৎসে নেইগুলো আগে")
+    ok(got2[1]["in_sources"] and got2[1]["official_url"] == "https://bpsc.gov.bd/x" and got2[0]["official_url"] is None,
+       "সরকারি লিংক থাকে, ফেসবুক-লিংক বাদ")
+    ok("গোপন" not in _json.dumps(got2, ensure_ascii=False), "out-ফাইলের বাড়তি লেখা নেওয়া হয় না")
+    rv = tmp / "review"
+    ok(FL.to_review(got2, rv, "2026-11-30") == 2 and FL.to_review(got2, rv, "2026-11-30") == 0, "অনুমোদন-সারিতে একবারই")
+    ok("গোপন" not in (rv / "niyog.jsonl").read_text(encoding="utf-8"), "সারিতেও লেখা নেই")
+    ok(FL.leads(dt.date(2026, 11, 30), out_dir=tmp / "nai", db_path=tmp / "nai.db", sources=src) == [], "কিছু না থাকলে খালি")
+finally:
+    shutil.rmtree(tmp)
+
 print(f"\n{'সব পাস' if not fails else f'{fails}টা ব্যর্থ'}")
 sys.exit(1 if fails else 0)

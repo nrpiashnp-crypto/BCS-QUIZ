@@ -5,6 +5,7 @@ import sys
 import subprocess
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -215,6 +216,18 @@ class Feeds(unittest.TestCase):
              b'</news:news></url></urlset>')
         r = collect.parse_feed(x)
         self.assertEqual((r[0]["title"], r[0]["url"]), ("T", "https://a.com/x"))
+
+    def test_plain_sitemap(self):
+        """নিউ এজের ধাঁচ: news-ট্যাগ নেই, শুধু loc + lastmod; বিভাগের পাতা আর lastmod-হীন সারি বাদ।"""
+        x = (b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+             b'<url><loc>https://n.net/post/europe/324779/duterte-pleads-not-guilty-at-icc</loc><lastmod>2026-11-30</lastmod></url>'
+             b'<url><loc>https://n.net/post/country/324774/president-urges-national-unity-today</loc><lastmod>2026-11-29</lastmod></url>'
+             b'<url><loc>https://n.net/national</loc><lastmod>2026-11-30</lastmod></url>'
+             b'<url><loc>https://n.net/post/x/1/no-lastmod-here-at-all</loc></url></urlset>')
+        r = collect.parse_feed(x)
+        self.assertEqual([i["title"] for i in r],
+                         ["Duterte pleads not guilty at icc", "President urges national unity today"])
+        self.assertEqual(r[0]["time"].date().isoformat(), "2026-11-30")
 
     def test_domain(self):
         self.assertEqual(common.domain("https://bangla.thedailystar.net/x"), "thedailystar.net")
@@ -452,6 +465,10 @@ class Quality(unittest.TestCase):
         self.assertEqual(quality.bn_digits("COP31 সম্মেলন (COP31) 2026"), "COP31 সম্মেলন (COP31) ২০২৬")
         self.assertEqual(quality.fix_spelling("পুরনো সূক্ষ্ম")[0], "পুরনো সূক্ষ্ম")      # ঠিক শব্দ বদলায় না
 
+    def test_foreign_script_in_item(self):
+        p = quality.item_problems(self.good(detail="জার্মান সংসদ বুндеসট্যাগ নতুন আইন পাস করেছে।"))
+        self.assertTrue(any("লিপির" in x for x in p), p)
+
     def test_check_day(self):
         self.assertEqual(quality.check_day({"date": "2026-11-09", "top": [self.good()], "more": []}), [])
         self.assertTrue(quality.check_day({"date": "2026-11-09", "top": [], "more": []}))
@@ -526,6 +543,23 @@ class ArchiveTest(unittest.TestCase):
         for d in ("dhakatribune.com", "samakal.com", "bssnews.net", "bbc.com", "mof.gov.bd", "bb.org.bd"):
             self.assertTrue(quality.trusted(d), d)
         self.assertFalse(quality.trusted("banglatribune.com"))
+
+    def test_source_tiers(self):
+        """দ-১১৫: প্রতিটা ফিডে স্তর; "ক" মানেই trusted(), আর trusted() ডোমেইনের ফিড "ক" ছাড়া নয়।"""
+        cfg = json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))
+        for f in cfg["feeds"]:
+            self.assertIn(f.get("tier"), ("ক", "খ", "গ"), f["name"])
+            site = f.get("site") or common.domain(f.get("home") or f["url"])
+            self.assertEqual(f["tier"] == "ক", quality.trusted(site), f"{f['name']} ({site})")
+        for d in ("unb.com.bd", "tbsnews.net", "dw.com", "un.org", "nasa.gov", "aljazeera.com"):
+            self.assertTrue(quality.trusted(d), d)
+
+    def test_foreign_script_blocked(self):
+        """২৭/১১-এর "বুндеসট্যাগ": বাংলা লেখায় রুশ/দেবনাগরী/কোরীয় অক্ষর আটকায়; é, ৳, ° চলে।"""
+        self.assertEqual(quality.foreign_script("জার্মান সংসদ বুндеসট্যাগ"), ["н", "д", "е"])
+        self.assertTrue(quality.foreign_script("বন্ধ됐다"))
+        self.assertTrue(quality.foreign_script("भारत"))
+        self.assertEqual(quality.foreign_script("Bundestag café ৳১০০ — ২০°সে. ‘উৎস’ ক্ষ্ম"), [])
 
 
 class PickerTest(unittest.TestCase):
@@ -848,8 +882,10 @@ class IssueTest(unittest.TestCase):
     def test_prep(self):
         """দ-৩১: LY Course-এর রুটিন শুধু পড়ে প্রস্তুতির সারি — শুরুর আগে গোনা, চলাকালে আজকের কাজ, শেষ হলে বাদ।"""
         import issue
+        import os
         import prep
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ):
+            os.environ.pop("LYANNA_DATA", None)        # Mac-এ আসল Lyanna_data-র রুটিন যেন না পড়ে (৩০/১১ রাতে এতে পড়েছিল)
             root = Path(td) / "BCS-QUIZ"
             rd = Path(td) / "Lyanna_data" / prep.ROUTINES
             common.write_json(rd / "merito-pb2.json", {"batch": "পেট্রোবাংলা-২", "start": "2026-12-05", "end": "2027-02-03",
@@ -1456,6 +1492,311 @@ class UpdateRun(unittest.TestCase):
             self.assertEqual(idx["days"][0]["n"], 2)
             ai_rows = (state / "ai-calls.jsonl").read_text().splitlines()
             self.assertEqual(len(ai_rows), len(calls))                # প্রতিটা AI-ডাক খাতায়
+
+    def test_held_goes_to_review_then_approved_prints(self):
+        """দ-১২১: এক উৎসের ঘটনা অনুমোদন-সারিতে; ✅ পেলে পরের ঘণ্টায় ছাপা (উদ্ধৃতি মেলানো তবুও); ❌ হলে নয়।"""
+        import os
+        import pool
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import review_server as rs
+        ev = self.EV["rem"]
+        pages = {ev["urls"][0]: ev["pages"][0]}
+
+        def fake_get(url, **kw):
+            if url in pages:
+                return pages[url].encode()
+            raise OSError("no")
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            db_path, state, rdir = tmp / "pool.sqlite", tmp / "state", tmp / "review"
+            t1 = dt.datetime(2026, 12, 2, 9, 5, tzinfo=common.DHAKA)
+
+            def run(at):
+                with mock.patch.dict(os.environ, {"LYANNA_POOL": str(db_path), "LYANNA_NEWS_STATE": str(state),
+                                                  "LYANNA_REVIEW_DIR": str(rdir)}), \
+                     mock.patch.object(common, "http_get", side_effect=fake_get), \
+                     mock.patch.object(pick, "gemini_json", side_effect=self._fake_gemini(calls)), \
+                     mock.patch.object(build, "NEWS_DIR", tmp), \
+                     mock.patch.object(run_daily, "NEWS_DIR", tmp), \
+                     mock.patch.object(run_daily, "build_pages"), \
+                     mock.patch.object(run_daily, "now_dhaka", return_value=at), \
+                     mock.patch.object(build, "now_dhaka", return_value=at), \
+                     mock.patch.object(sys, "argv", ["x", "--update", "--summary", str(tmp / "s.md")]):
+                    return run_daily.main()
+            db = pool.connect(db_path)
+            pool.ingest(db, [{"id": "r0", "src": "a.com", "kind": "news", "lang": "bn", "title": ev["titles"][0],
+                              "desc": "d", "url": ev["urls"][0], "time": (t1 - dt.timedelta(minutes=3)).isoformat()}], [],
+                        t1 - dt.timedelta(minutes=3))
+            db.close()
+            self.assertEqual(run(t1), 0)
+            self.assertFalse((tmp / "day/2026-12-02.json").exists())          # এক উৎস → ছাপা নয়
+            held = rs.pending(rdir, "khobor")
+            self.assertEqual(len(held), 1)
+            self.assertEqual(run(t1 + dt.timedelta(hours=1)), 0)               # আবার চালালে সারিতে নকল নয়
+            self.assertEqual(len(rs.items(rdir, "khobor")), 1)
+            rs.decide(rdir, "khobor", held[0]["id"], "yes")
+            self.assertEqual(run(t1 + dt.timedelta(hours=2)), 0)
+            day = json.loads((tmp / "day/2026-12-02.json").read_text())
+            self.assertEqual(len(day["top"]), 1)
+            self.assertIn("রেমিট্যান্স", day["top"][0]["title"])
+            self.assertTrue(day["top"][0]["facts"])                            # উদ্ধৃতি মিলে টিকে থাকা তথ্য
+            n = len(calls)
+            self.assertEqual(run(t1 + dt.timedelta(hours=3)), 0)               # একবারই
+            self.assertEqual(len(calls), n)
+
+
+class ChromeFetch(unittest.TestCase):
+    """দ-১১৯: ফিড না চললে Chrome-এ তালিকা-পাতা; robots.txt মানা; নিজস্ব প্রোফাইল; ফেসবুক কখনো নয়।"""
+    UNTIL = dt.datetime(2026, 11, 4, 22, 30, tzinfo=common.DHAKA)
+    PAGE = """<html><body><nav><a href="/national/123456/nav-link-should-be-skipped-here">নেভিগেশনের লম্বা একটা লিংক এখানে আছে</a></nav>
+      <a href="/national/2026/11/30/104512">ঢাকায় নতুন মেট্রোরেল লাইনের কাজ শুরু হলো আজ</a>
+      <a href="https://paper.bd/economy/104513">রপ্তানি আয় নভেম্বরে আগের মাসের চেয়ে বেড়েছে</a>
+      <a href="/economy/104513">রপ্তানি আয় নভেম্বরে আগের মাসের চেয়ে বেড়েছে</a>
+      <a href="/national">জাতীয় খবরের পুরো বিভাগ এখানে দেখুন সবাই</a>
+      <a href="/tag/metro-rail-dhaka-city-news">মেট্রোরেল নিয়ে সব খবরের তালিকা এখানে পাবেন</a>
+      <a href="/sports/104514">ছোট</a>
+      <a href="https://www.facebook.com/paper/posts/1234567">ফেসবুকে আমাদের পাতার পোস্টটি দেখুন এখানে</a>
+      <a href="https://other.com/n/999999">অন্য সাইটের একটা খবরের লিংক এখানে আছে</a>
+    </body></html>"""
+
+    def _fx(self, robots="User-agent: *\nAllow: /\n", profile="/Volumes/LyannaKaj/lyanna-news/chrome-profile"):
+        import chrome_fetch
+        opened = []
+
+        def dom(u):
+            opened.append(u)
+            return self.PAGE
+
+        def get(u, **kw):
+            return robots.encode()
+        fx = chrome_fetch.Fetcher(chrome="/x/chrome", profile=Path(profile), dom=dom,
+                                  robots=chrome_fetch.Robots(getter=get))
+        return fx, opened
+
+    def test_headlines_from_page(self):
+        import chrome_fetch
+        got = chrome_fetch.headlines(self.PAGE, "https://paper.bd/")
+        self.assertEqual([g["url"] for g in got], ["https://paper.bd/national/2026/11/30/104512",
+                                                   "https://paper.bd/economy/104513"])
+        self.assertTrue(all(g["time"] is None and g["desc"] == "" for g in got))
+        many = "".join(f'<a href="/news-flash/45190{i}">খবরের শিরোনাম নম্বর {i} এখানে আছে আজ</a>' for i in range(6))
+        many += '<a href="/news/climate-change-and-environment-news">জলবায়ু ও পরিবেশ বিভাগের সব খবর এখানে</a>'
+        got = chrome_fetch.headlines(many, "https://bss.bd/")
+        self.assertEqual(len(got), 6)                                         # id-ওয়ালা খবর থাকলে বিভাগের slug বাদ
+        self.assertTrue(chrome_fetch.looks_like_story("https://unb.com.bd/category/Bangladesh/pm-gifts-badminton-sets/203911"))
+        self.assertFalse(chrome_fetch.looks_like_story("https://unb.com.bd/subcategory/69/Artificial-Intelligence"))
+        self.assertFalse(chrome_fetch.looks_like_story("https://unb.com.bd/category/Bangladesh/all-news-of-this-section"))
+
+    def test_robots_disallow_means_no_open(self):
+        fx, opened = self._fx(robots="User-agent: LyannaNewsBot\nDisallow: /\n")
+        items, note = fx.fetch({"name": "প", "home": "https://paper.bd/", "chrome": True})
+        self.assertIsNone(items)
+        self.assertIn("robots", note)
+        self.assertEqual(opened, [])
+        fx, opened = self._fx(robots="User-agent: *\nDisallow: /national/\n")
+        items, _ = fx.fetch({"name": "প", "home": "https://paper.bd/", "chrome": True})
+        self.assertEqual([i["url"] for i in items], ["https://paper.bd/economy/104513"])   # নিষিদ্ধ পথের খবর বাদ
+
+    def test_robots_403_blocks_404_allows(self):
+        import chrome_fetch
+
+        def raiser(code):
+            def g(u, **kw):
+                e = OSError("x")
+                e.code = code
+                raise e
+            return g
+        self.assertFalse(chrome_fetch.Robots(getter=raiser(403)).allowed("https://a.bd/x"))
+        self.assertTrue(chrome_fetch.Robots(getter=raiser(404)).allowed("https://a.bd/x"))
+        self.assertFalse(chrome_fetch.Robots(getter=raiser(None)).allowed("https://a.bd/x"))   # পড়াই গেল না → নিষেধ
+
+    def test_never_facebook_or_personal_profile(self):
+        import chrome_fetch
+        for bad in ["/Users/p/Library/Application Support/Google/Chrome Beta/Default",
+                    "/Users/p/lyanna-fb-browser/chrome-profile", "/tmp/other"]:
+            self.assertFalse(chrome_fetch.safe_profile(Path(bad)), bad)
+            fx, opened = self._fx(profile=bad)
+            self.assertFalse(fx.ready)
+            self.assertEqual(fx.fetch({"name": "প", "home": "https://paper.bd/", "chrome": True})[0], None)
+            self.assertEqual(opened, [])
+        self.assertIsNone(chrome_fetch.dump_dom("https://www.facebook.com/x", "/x/chrome",
+                                                Path("/Volumes/LyannaKaj/lyanna-news/chrome-profile")))
+        fx, opened = self._fx()
+        self.assertIsNone(fx.fetch({"name": "ফ", "chrome": ["https://m.facebook.com/groups/1"]})[0])
+        self.assertEqual(opened, [])
+
+    def test_collect_uses_chrome_only_when_feeds_fail(self):
+        fx, opened = self._fx()
+        RSSX = RSS.format(t="ফিডের খবর", u="https://paper.bd/n/1", d="d", p="Wed, 04 Nov 2026 10:00:00 +0600")
+
+        def run(feed, site):
+            def fake_get(url, **kw):
+                if url in site:
+                    return site[url].encode()
+                e = OSError("no")
+                e.code = 404
+                raise e
+            with mock.patch.object(collect, "read_json", return_value={"feeds": [feed]}), \
+                 mock.patch.object(collect, "http_get", side_effect=fake_get), \
+                 mock.patch.object(collect, "_chrome", return_value=fx):
+                return collect.collect(self.UNTIL)
+        feed = {"name": "পত্রিকা", "url": "https://paper.bd/rss", "home": "https://paper.bd/", "lang": "bn", "kind": "news", "chrome": True}
+        items, health = run(feed, {"https://paper.bd/rss": RSSX})
+        self.assertEqual([i["title"] for i in items], ["ফিডের খবর"])
+        self.assertEqual(opened, [])                                          # ফিড চলে → Chrome খোলা হয়নি
+        items, health = run(feed, {})
+        self.assertEqual(len(items), 2)
+        self.assertTrue(health[0]["chrome"])
+        self.assertEqual(opened, ["https://paper.bd/"])
+        opened.clear()
+        items, health = run({**feed, "chrome": False}, {})
+        self.assertEqual((items, opened), ([], []))                          # চিহ্ন না থাকলে Chrome নয়
+        self.assertFalse(health[0]["ok"])
+
+    def test_sources_chrome_flags(self):
+        cfg = json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))
+        marked = [f["name"] for f in cfg["feeds"] if f.get("chrome")]
+        self.assertGreaterEqual(len(marked), 5)
+        import chrome_fetch
+        for f in cfg["feeds"]:
+            if f.get("chrome"):
+                self.assertTrue(chrome_fetch.Fetcher(chrome="", profile=None).pages_for(f), f["name"])
+
+
+class EditorReport(unittest.TestCase):
+    """দ-১২২: প্রধান সম্পাদকের প্রতিবেদন — সংখ্যা খাতার সঙ্গে মেলে, অন্য দিনের সারি গোনে না, ফাইল লেখে।"""
+
+    def test_report_matches_ledgers(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import editor_report as er
+        import pool
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            db = pool.connect(t / "pool.sqlite")
+            D = pool.DHAKA
+            day = dt.datetime(2026, 11, 30, 10, tzinfo=D)
+            items = [{"url": f"https://a.bd/{i}", "src": "প্রথম আলো", "title": f"খবর {i}"} for i in range(5)]
+            items += [{"url": "https://b.bd/1", "src": "বিবিসি বাংলা", "title": "অন্য"}]
+            pool.ingest(db, items, [{"name": "প্রথম আলো", "ok": True, "n": 5},
+                                    {"name": "বাসস", "ok": False, "error": "ফিড নয়"}], day)
+            pool.ingest(db, [{"url": "https://a.bd/next", "src": "প্রথম আলো", "title": "পরের দিন"}], [],
+                        day + dt.timedelta(days=1))
+            db.close()
+            repo = t / "repo"
+            (repo / "news" / "day").mkdir(parents=True)
+            (repo / "news" / "day" / "2026-11-30.json").write_text(json.dumps({"top": [{}, {}], "more": [{}]}), encoding="utf-8")
+            rev = t / "review"; rev.mkdir()
+            (rev / "khobor.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in [
+                {"id": "x", "date": "2026-11-30", "title": "আটকে ১"}, {"id": "y", "date": "2026-11-29", "title": "আগের"}]) + "\n",
+                encoding="utf-8")
+            logs = t / "logs"; logs.mkdir()
+            (logs / "ai-calls.jsonl").write_text('{"ts":"2026-11-30T09:00:00+06:00"}\n{"ts":"2026-11-30T14:00:00+06:00"}\n'
+                                                 '{"ts":"2026-11-29T22:00:00+06:00"}\n', encoding="utf-8")
+            led = t / "ship-ledger.jsonl"
+            led.write_text("\n".join(json.dumps(r) for r in [
+                {"ts": "2026-11-30T07:05:00+06:00", "slot": "2026-11-30@07", "month": "2026-11", "result": "push"},
+                {"ts": "2026-11-30T14:05:00+06:00", "slot": "2026-11-30@14", "month": "2026-11", "result": "fail"},
+                {"ts": "2026-11-30T18:05:00+06:00", "slot": "2026-11-30@18", "month": "2026-11", "result": "push"},
+                {"ts": "2026-11-29T22:05:00+06:00", "slot": "2026-11-29@22", "month": "2026-11", "result": "push"}]) + "\n")
+            r = er.gather("2026-11-30", pool_db=t / "pool.sqlite", repo=repo, logs=logs, review=rev, ledger=led,
+                          ssd_root=t, now=dt.datetime(2026, 12, 1, 7, 30, tzinfo=D))
+            self.assertEqual(r["headlines"], 6)
+            self.assertEqual(r["by_src"], {"প্রথম আলো": 5, "বিবিসি বাংলা": 1})
+            self.assertEqual(r["printed"], 3)
+            self.assertEqual(r["held"], 1)
+            self.assertEqual([f["name"] for f in r["feeds_down"]], ["বাসস"])
+            self.assertEqual((r["pushes"], r["push_fails"]), (2, 1))
+            self.assertEqual(r["ai_calls"], 2)
+            self.assertIsNotNone(r["ssd_free_gb"])
+            out = t / "reports"
+            self.assertEqual(er.due(dt.datetime(2026, 12, 1, 6, 59, tzinfo=D), out), None)
+            self.assertEqual(er.due(dt.datetime(2026, 12, 1, 7, 1, tzinfo=D), out), "2026-11-30")
+            p = er.write(r, out)
+            h = p.read_text(encoding="utf-8")
+            self.assertIn("৬", h)
+            self.assertIn("বাসস", h)
+            self.assertEqual(er.due(dt.datetime(2026, 12, 1, 9, tzinfo=D), out), None)   # দিনে একবারই
+            self.assertEqual(json.loads((out / "2026-11-30.json").read_text(encoding="utf-8"))["printed"], 3)
+
+
+class ReviewQueue(unittest.TestCase):
+    """দ-১২০: অনুমোদন-সারি — শুধু 127.0.0.1, ✅/❌ খাতায়, চিহ্ন ছাড়া নয়, দিনে একবার বার্তা।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import review_server
+        self.rs = review_server
+        self.td = tempfile.TemporaryDirectory()
+        self.base = Path(self.td.name)
+        rows = [{"id": "a1", "title": "আটকে থাকা খবর ১", "url": "https://x.bd/1", "note": "এক উৎসে"},
+                {"id": "a2", "title": "আটকে থাকা খবর ২", "url": "https://x.bd/2"}]
+        (self.base / "khobor.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+        (self.base / "poramorsho.jsonl").write_text(json.dumps({"id": "p1", "title": "পরামর্শ", "summary": "পুরোনো সার"}, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_decide_and_lists(self):
+        rs, b = self.rs, self.base
+        self.assertEqual(len(rs.pending(b, "khobor")), 2)
+        rs.decide(b, "khobor", "a1", "yes")
+        rs.decide(b, "khobor", "a2", "no")
+        rs.decide(b, "poramorsho", "p1", "yes", summary="  নতুন   সার ")
+        self.assertEqual(rs.pending(b, "khobor"), [])
+        self.assertEqual([r["id"] for r in rs.approved(b, "khobor")], ["a1"])
+        self.assertEqual(rs.rejected_ids(b, "khobor"), {"a2"})
+        self.assertEqual(rs.approved(b, "poramorsho")[0]["summary"], "নতুন সার")
+        self.assertEqual(len((b / "decisions.jsonl").read_text(encoding="utf-8").splitlines()), 3)   # শুধু যোগ
+        with self.assertRaises(ValueError):
+            rs.decide(b, "khobor", "nai", "yes")
+        with self.assertRaises(ValueError):
+            rs.decide(b, "onno", "a1", "yes")
+
+    def test_server_local_only_and_token(self):
+        import threading
+        import urllib.request
+        import urllib.error
+        rs = self.rs
+        with self.assertRaises(ValueError):
+            rs.serve(self.base, host="0.0.0.0", port=0)
+        srv = rs.serve(self.base, port=0)
+        self.assertEqual(srv.server_address[0], "127.0.0.1")
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        try:
+            html = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5).read().decode()
+            self.assertIn("আটকে থাকা খবর ১", html)
+            import re
+            tok = re.search(r"name=t value='([^']+)'", html).group(1)
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/", headers={"Host": "evil.example"})
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(e.exception.code, 403)
+            bad = urllib.parse.urlencode({"list": "khobor", "id": "a1", "verdict": "yes", "t": "x"}).encode()
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/decide", data=bad, timeout=5)
+            self.assertEqual(e.exception.code, 403)
+            self.assertFalse((self.base / "decisions.jsonl").exists())
+            ok = urllib.parse.urlencode({"list": "khobor", "id": "a1", "verdict": "yes", "t": tok}).encode()
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/decide", data=ok, timeout=5)
+            self.assertEqual([r["id"] for r in rs.approved(self.base, "khobor")], ["a1"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_notify_once_a_day(self):
+        sent = []
+        d = dt.date(2026, 12, 1)
+        self.assertEqual(self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=d), 3)
+        self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=d)
+        self.assertEqual(len(sent), 1)
+        for i in ("a1", "a2"):
+            self.rs.decide(self.base, "khobor", i, "no")
+        self.rs.decide(self.base, "poramorsho", "p1", "no")
+        self.assertEqual(self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=dt.date(2026, 12, 2)), 0)
+        self.assertEqual(len(sent), 1)
 
 
 if __name__ == "__main__":

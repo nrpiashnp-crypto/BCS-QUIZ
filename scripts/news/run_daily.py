@@ -283,6 +283,66 @@ def _state_dir() -> Path | None:
     return ssd.room("logs")
 
 
+def _review():
+    """অনুমোদন-সারি (mac/review_server.py) আর তার SSD-ঘর; না থাকলে (None, None)।"""
+    import os
+    try:
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import review_server  # noqa: E402
+        env = os.environ.get("LYANNA_REVIEW_DIR")
+        base = Path(env) if env else review_server.review_dir()
+    except Exception:  # noqa: BLE001
+        return None, None
+    return (review_server, base) if base is not None else (None, None)
+
+
+def group_id(g: dict) -> str:
+    import hashlib
+    keys = sorted(m.get("urlkey") or m.get("url", "") for m in g["members"])
+    return hashlib.sha1("|".join(keys).encode()).hexdigest()[:12]
+
+
+def queue_held(groups: list[dict], ds: str) -> int:
+    """দ-১২১: এক উৎসে আটকে থাকা দল অনুমোদন-সারির `khobor.jsonl`-এ (একবারই; আগে ❌ পাওয়া আর নয়)।"""
+    import json as _json
+    rs, base = _review()
+    if rs is None or not groups:
+        return 0
+    have = {str(r["id"]) for r in rs.items(base, "khobor")}
+    n = 0
+    base.mkdir(parents=True, exist_ok=True)
+    with open(base / "khobor.jsonl", "a", encoding="utf-8") as f:
+        for g in groups:
+            gid = group_id(g)
+            if gid in have:
+                continue
+            have.add(gid)
+            members = [{k: m.get(k) for k in ("src", "title", "desc", "url", "urlkey", "lang", "kind")} for m in g["members"][:4]]
+            f.write(_json.dumps({"id": gid, "date": ds, "title": g["topic"], "url": members[0]["url"],
+                                 "note": f"এক উৎসে · {members[0].get('src') or domain(members[0]['url'])} · মান {g['score']}",
+                                 "group": {"topic": g["topic"], "score": g["score"], "category": g.get("category"),
+                                           "section": g.get("section"), "members": members}},
+                                ensure_ascii=False) + "\n")
+            n += 1
+    return n
+
+
+def approved_groups(done: set) -> list[dict]:
+    """✅ পাওয়া, এখনো লেখা হয়নি এমন দল (done = আগে চেষ্টা করা id)।"""
+    rs, base = _review()
+    if rs is None:
+        return []
+    out = []
+    for r in rs.approved(base, "khobor"):
+        g = r.get("group")
+        if str(r["id"]) in done or not isinstance(g, dict) or not g.get("members"):
+            continue
+        members = [{**m, "desc": (m.get("desc") or "")[:400]} for m in g["members"] if m.get("url")]
+        if members:
+            out.append({**g, "members": members, "_rid": str(r["id"])})
+    return out
+
+
 def run_update(args) -> int:
     """দ-১০৯খ: ভাণ্ডার (pool.py) → আগে ছাপা/আগে দেখা বাদ → বাছাই → নতুন দল → লেখা → যাচাই → শেষে জোড়া।
     একই শিরোনাম দ্বিতীয়বার AI-তে যায় না (`update-<দিন>.json`-এর "tried"); AI-ডাক `update.Budget` মেনে।"""
@@ -327,23 +387,27 @@ def run_update(args) -> int:
         it["urlkey"] = it.get("urlkey") or pool.urlkey(it.get("url", ""))
     new = [it for it in items if it["urlkey"] not in tried]
     log(f"হালনাগাদ {ds}: ভাণ্ডারে আজকের অছাপা {len(items)}, নতুন {len(new)}")
-    if not new:
+    appr = approved_groups(set(state.get("approved_done") or []))
+    if not new and not appr:
         save()
         report(args.summary, ds, [], [], [], "নতুন শিরোনাম নেই — AI ডাকা হয়নি।")
         return 0
-    if not budget.take(now, "বাছাই"):
+    if new and not budget.take(now, "বাছাই"):
         log("AI-ডাকের সীমা শেষ — পরের ঘণ্টায়")
         report(args.summary, ds, [], [], [], "এই ঘণ্টার AI-ডাকের সীমা শেষ।")
         return 0
-    groups = group(items)
+    groups = group(items) if new else []
     tried |= {it["urlkey"] for it in items}
     newkeys = {it["urlkey"] for it in new}
     groups = [g for g in update.new_groups(groups, old)
               if any(m.get("urlkey") in newkeys for m in g["members"])
               and not excluded(g["topic"], *(m["title"] for m in g["members"][:3]))]
     multi = [g for g in groups if ok_sources(domain(m["url"]) for m in g["members"])]
+    held = [g for g in groups if g not in multi and g["score"] >= 7]
     review = [{"title": g["topic"], "score": g["score"], "why": ["মাত্র একটা উৎসে পাওয়া গেছে"],
-               "links": [m["url"] for m in g["members"]][:3]} for g in groups if g not in multi and g["score"] >= 7]
+               "links": [m["url"] for m in g["members"]][:3]} for g in held]
+    if not args.dry_run and (n := queue_held(held, ds)):
+        log(f"  অনুমোদন-সারিতে গেল {n}টা (এক উৎসের)")
     ready = []
     for g in multi[:BATCH]:                              # ঘণ্টায় এক খেপ লেখা (Budget: বাছাই + লেখা + বানান = ৩)
         texts = gather_texts(g["members"])
@@ -351,6 +415,15 @@ def run_update(args) -> int:
             ready.append((g, texts, [t["url"] for t in texts]))
     for g in multi[BATCH:]:                              # এ ঘণ্টায় লেখা হলো না: পরের ঘণ্টায় আবার
         tried -= {m.get("urlkey") for m in g["members"]}
+    done_ids = set(state.get("approved_done") or [])
+    for g in [a for a in appr if a["_rid"] not in done_ids][:max(0, BATCH - len(ready))]:   # দ-১২১: পিয়াস ✅ দিয়েছেন
+        texts = gather_texts(g["members"])
+        for t in texts:
+            t["approved"] = True
+        done_ids.add(g["_rid"])
+        if texts:
+            ready.append((g, texts, [t["url"] for t in texts]))
+    state["approved_done"] = sorted(done_ids)
     allow = {float(date.year), float(date.month), float(date.day)}
     published = []
     if ready and budget.take(now, "লেখা"):
@@ -365,6 +438,8 @@ def run_update(args) -> int:
             if not res:
                 continue
             res["sources"] = sources_of(res, texts)
+            if g.get("_rid"):
+                res["approved"] = True                  # দ-১২১: এক উৎস, পিয়াস ✅ দিয়েছেন (উদ্ধৃতি-যাচাই তবুও)
             if excluded(res.get("title", ""), res.get("short", "")):
                 continue
             ok, why = finish(res, texts, allow)

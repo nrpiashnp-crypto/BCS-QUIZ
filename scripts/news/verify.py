@@ -66,7 +66,8 @@ def check_item(item: dict, texts: list[dict], allow_numbers: set[float] = frozen
     """texts: [{"domain": ..., "text": ...}] — item["facts"][*]["evidence"][*]["src"] এই তালিকার সূচক।"""
     why = []
     doms = {t["domain"] for t in texts if t.get("text")}
-    if len(doms) < 2 and not any(trusted(d) for d in doms):
+    ok1 = {t["domain"] for t in texts if t.get("approved")}       # দ-১২১: পিয়াস ✅ দিয়েছেন → এক উৎসই চলে
+    if len(doms) < 2 and not any(trusted(d) or d in ok1 for d in doms):
         why.append("দুটো আলাদা উৎস নেই (একটা হলে বিশ্বস্ত পত্রিকার হতে হবে)")
 
     verified_nums: set[float] = set()
@@ -82,7 +83,7 @@ def check_item(item: dict, texts: list[dict], allow_numbers: set[float] = frozen
                 vnums = numbers(f.get("value", ""))
                 if all(_num_in(n, numbers(q)) for n in vnums):
                     good_doms.add(texts[i]["domain"])
-        if len(good_doms) >= 2 or any(trusted(d) for d in good_doms):
+        if len(good_doms) >= 2 or any(trusted(d) or d in ok1 for d in good_doms):
             verified_nums |= numbers(f.get("value", ""))
             kept.append(f)
         else:

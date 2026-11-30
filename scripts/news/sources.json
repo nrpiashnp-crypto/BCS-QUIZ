@@ -1,5 +1,5 @@
 {
- "_নোট": "কোন উৎস থেকে শিরোনাম তোলা হবে। নতুন উৎস যোগ করতে এখানে এক সারি। 'ok' প্রথম চালানোর পরে হালনাগাদ হবে (কাজ করে কি না)। ধরন: official = সরকার/সংস্থার নিজের সাইট, agency = সংবাদ সংস্থা, news = সংবাদপত্র। 'alt' = মূল ঠিকানা না চললে বা খবর না দিলে পরপর এগুলো চেষ্টা (প্রথম যেটায় খবর মেলে); পত্রিকার news-sitemap-ও পড়া যায়। 'home' = সাইটের হোমপাতা: ঠিকানাগুলো না চললে স্ক্রিপ্ট নিজে এখান থেকে RSS-লিংক আর robots.txt-এর sitemap খোঁজে; শুধু name, home, lang, kind দিলেই নতুন উৎস চলে। ফিড কেন বন্ধ: scripts/news/probe_feeds.py।",
+ "_নোট": "কোন উৎস থেকে শিরোনাম তোলা হবে। নতুন উৎস যোগ করতে এখানে এক সারি। 'ok' প্রথম চালানোর পরে হালনাগাদ হবে (কাজ করে কি না)। ধরন: official = সরকার/সংস্থার নিজের সাইট, agency = সংবাদ সংস্থা, news = সংবাদপত্র। 'alt' = মূল ঠিকানা না চললে বা খবর না দিলে পরপর এগুলো চেষ্টা (প্রথম যেটায় খবর মেলে); পত্রিকার news-sitemap-ও পড়া যায়। 'home' = সাইটের হোমপাতা: ঠিকানাগুলো না চললে স্ক্রিপ্ট নিজে এখান থেকে RSS-লিংক আর robots.txt-এর sitemap খোঁজে; শুধু name, home, lang, kind দিলেই নতুন উৎস চলে। ফিড কেন বন্ধ: scripts/news/probe_feeds.py। স্তর ('tier', দ-১১৫): ক = বড় উৎস, একটায় থাকলেই ছাপা চলে (ডোমেইন quality.TRUSTED_DOMAINS-এ থাকতেই হবে; পরীক্ষা মেলায়); খ = নির্ভরযোগ্য, তবে দ্বিতীয় আলাদা উৎসে মিললে তবেই; গ = শুধু খোঁজের সূত্র (ফেসবুক, ইউটিউব) — ছাপা কখনো নয়, ক/খ উৎসে মিললে তবেই খবর। 'site' = খবরের পাতার ডোমেইন, যখন ফিডের ঠিকানার ডোমেইন আলাদা (যেমন feeds.bbci.co.uk → bbc.com)। 'chrome' (দ-১১৯) = ফিড/sitemap কিছুই না চললে headless Chrome-এ হোমপাতা (true) বা দেওয়া তালিকা-পাতা (ঠিকানার তালিকা) খুলে শিরোনাম-লিংক তোলা, robots.txt মেনে; শুধু Mac-এ, SSD-র নিজস্ব প্রোফাইলে (scripts/news/chrome_fetch.py)।",
  "feeds": [
   {
    "name": "প্রথম আলো",
@@ -12,7 +12,8 @@
     "https://www.prothomalo.com/sitemap-news.xml",
     "https://www.prothomalo.com/sitemap/news.xml",
     "https://www.prothomalo.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "দ্য ডেইলি স্টার",
@@ -25,7 +26,8 @@
     "https://www.thedailystar.net/sitemap-news.xml",
     "https://www.thedailystar.net/sitemap/news.xml",
     "https://www.thedailystar.net/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "দ্য ডেইলি স্টার বাংলা",
@@ -38,13 +40,16 @@
     "https://bangla.thedailystar.net/sitemap-news.xml",
     "https://bangla.thedailystar.net/sitemap/news.xml",
     "https://bangla.thedailystar.net/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "বিবিসি বাংলা",
    "url": "https://feeds.bbci.co.uk/bengali/rss.xml",
    "lang": "bn",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক",
+   "site": "bbc.com"
   },
   {
    "name": "দ্য বিজনেস স্ট্যান্ডার্ড",
@@ -57,7 +62,8 @@
     "https://www.tbsnews.net/sitemap-news.xml",
     "https://www.tbsnews.net/sitemap/news.xml",
     "https://www.tbsnews.net/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "ঢাকা ট্রিবিউন",
@@ -71,7 +77,8 @@
     "https://www.dhakatribune.com/sitemap-news.xml",
     "https://www.dhakatribune.com/sitemap/news.xml",
     "https://www.dhakatribune.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "বাসস",
@@ -87,7 +94,9 @@
     "https://www.bssnews.net/sitemap-news.xml",
     "https://www.bssnews.net/sitemap/news.xml",
     "https://www.bssnews.net/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক",
+   "chrome": true
   },
   {
    "name": "জাগো নিউজ",
@@ -100,7 +109,8 @@
     "https://www.jagonews24.com/sitemap-news.xml",
     "https://www.jagonews24.com/sitemap/news.xml",
     "https://www.jagonews24.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "খ"
   },
   {
    "name": "কালের কণ্ঠ",
@@ -115,49 +125,59 @@
     "https://www.kalerkantho.com/sitemap-news.xml",
     "https://www.kalerkantho.com/sitemap/news.xml",
     "https://www.kalerkantho.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "খ",
+   "chrome": true
   },
   {
    "name": "জাতিসংঘ সংবাদ",
    "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
    "lang": "en",
-   "kind": "official"
+   "kind": "official",
+   "tier": "ক"
   },
   {
    "name": "বিবিসি ওয়ার্ল্ড",
    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক",
+   "site": "bbc.com"
   },
   {
    "name": "আল জাজিরা",
    "url": "https://www.aljazeera.com/xml/rss/all.xml",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক"
   },
   {
    "name": "দ্য গার্ডিয়ান",
    "url": "https://www.theguardian.com/world/rss",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক"
   },
   {
    "name": "নাসা",
    "url": "https://www.nasa.gov/news-release/feed/",
    "lang": "en",
-   "kind": "official"
+   "kind": "official",
+   "tier": "ক"
   },
   {
    "name": "সায়েন্স ডেইলি",
    "url": "https://www.sciencedaily.com/rss/top/science.xml",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "খ"
   },
   {
    "name": "ইএসপিএনক্রিকইনফো",
    "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "খ"
   },
   {
    "name": "আজকের পত্রিকা",
@@ -170,7 +190,8 @@
     "https://www.ajkerpatrika.com/sitemap-news.xml",
     "https://www.ajkerpatrika.com/sitemap/news.xml",
     "https://www.ajkerpatrika.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "খ"
   },
   {
    "name": "যুগান্তর",
@@ -185,7 +206,8 @@
     "https://www.jugantor.com/sitemap-news.xml",
     "https://www.jugantor.com/sitemap/news.xml",
     "https://www.jugantor.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "খ"
   },
   {
    "name": "সমকাল",
@@ -200,7 +222,8 @@
     "https://samakal.com/sitemap-news.xml",
     "https://samakal.com/sitemap/news.xml",
     "https://samakal.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "ইত্তেফাক",
@@ -214,7 +237,8 @@
     "https://www.ittefaq.com.bd/sitemap-news.xml",
     "https://www.ittefaq.com.bd/sitemap/news.xml",
     "https://www.ittefaq.com.bd/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "বাংলা ট্রিবিউন",
@@ -227,7 +251,8 @@
     "https://www.banglatribune.com/sitemap-news.xml",
     "https://www.banglatribune.com/sitemap/news.xml",
     "https://www.banglatribune.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "খ"
   },
   {
    "name": "ইউএনবি",
@@ -242,7 +267,9 @@
     "https://unb.com.bd/sitemap-news.xml",
     "https://unb.com.bd/sitemap/news.xml",
     "https://unb.com.bd/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক",
+   "chrome": true
   },
   {
    "name": "নিউ এজ",
@@ -251,13 +278,15 @@
    "lang": "en",
    "kind": "news",
    "alt": [
+    "https://www.newagebd.net/news-sitemap/1.xml",
     "https://www.newagebd.net/rss/rss.xml",
     "https://www.newagebd.net/feed",
     "https://www.newagebd.net/news-sitemap.xml",
     "https://www.newagebd.net/sitemap-news.xml",
     "https://www.newagebd.net/sitemap/news.xml",
     "https://www.newagebd.net/sitemap_news.xml"
-   ]
+   ],
+   "tier": "খ"
   },
   {
    "name": "ডয়চে ভেলে বাংলা",
@@ -266,13 +295,15 @@
    "kind": "news",
    "alt": [
     "https://rss.dw.com/xml/rss-ben-all"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "ডয়চে ভেলে ওয়ার্ল্ড",
    "url": "https://rss.dw.com/rdf/rss-en-world",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক"
   },
   {
    "name": "প্রথম আলো ইংরেজি",
@@ -285,31 +316,77 @@
     "https://en.prothomalo.com/sitemap-news.xml",
     "https://en.prothomalo.com/sitemap/news.xml",
     "https://en.prothomalo.com/sitemap_news.xml"
-   ]
+   ],
+   "tier": "ক"
   },
   {
    "name": "ঢাকা পোস্ট",
    "home": "https://www.dhakapost.com",
    "lang": "bn",
-   "kind": "news"
+   "kind": "news",
+   "tier": "খ",
+   "chrome": true
   },
   {
    "name": "বাংলানিউজ২৪",
    "home": "https://www.banglanews24.com",
    "lang": "bn",
-   "kind": "news"
+   "kind": "news",
+   "tier": "খ",
+   "chrome": true
   },
   {
    "name": "বিডিনিউজ২৪",
    "home": "https://bdnews24.com",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক"
   },
   {
    "name": "দ্য ফাইন্যান্সিয়াল এক্সপ্রেস",
    "home": "https://thefinancialexpress.com.bd",
    "lang": "en",
-   "kind": "news"
+   "kind": "news",
+   "tier": "ক",
+   "chrome": true
+  },
+  {
+   "name": "জাতিসংঘ সংবাদ এশিয়া",
+   "url": "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "ক"
+  },
+  {
+   "name": "জাতিসংঘ সংবাদ অর্থনীতি",
+   "url": "https://news.un.org/feed/subscribe/en/news/topic/economic-development/feed/rss.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "ক"
+  },
+  {
+   "name": "জাতিসংঘ সংবাদ জলবায়ু",
+   "url": "https://news.un.org/feed/subscribe/en/news/topic/climate-change/feed/rss.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "ক"
+  },
+  {
+   "name": "এডিবি",
+   "url": "https://feeds.feedburner.com/adb_news",
+   "lang": "en",
+   "kind": "news",
+   "tier": "খ"
+  },
+  {
+   "name": "বিশ্বব্যাংক",
+   "url": "https://www.worldbank.org/content/vdam/sitemap/www-worldbank-org/en-news-sitemap-1.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "খ",
+   "alt": [
+    "https://www.worldbank.org/content/vdam/sitemap/www-worldbank-org/en-news-sitemap-2.xml"
+   ]
   }
  ]
 }

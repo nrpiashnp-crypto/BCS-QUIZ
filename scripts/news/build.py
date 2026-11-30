@@ -28,6 +28,7 @@ def public_item(item: dict, n: int, date: str) -> dict:
         "score": item["score"],
         "facts": [{"label": f["label"], "value": f["value"]} for f in item.get("facts", [])],
         "sources": item["sources"],
+        **({"approved": True} if item.get("approved") else {}),       # দ-১২১: এক উৎস, পিয়াসের ✅
     }
 
 
