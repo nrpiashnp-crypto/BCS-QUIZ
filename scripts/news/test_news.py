@@ -940,5 +940,42 @@ class TelegramTest(unittest.TestCase):
         self.assertEqual(self.sent, [])
         self.assertEqual(sum("চাবি নেই" in x for x in self.logs), 1)
 
+class SsdTest(unittest.TestCase):
+    """দ-১০৩: SSD-র ঘর; SSD না থাকলে None আর দিনে একবার বার্তা, ভেতরের ডিস্কে বিকল্প নয়।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import ssd
+        self.ssd = ssd
+        self.td = Path(tempfile.mkdtemp())
+        self.sent, self.logs = [], []
+
+    def kw(self, path_line):
+        pf = self.td / "ssd.path"
+        pf.write_text(path_line + "\n", encoding="utf-8")
+        return dict(path_file=pf, log=self.logs.append, warn_file=self.td / "warned.txt",
+                    notify=lambda t, m: self.sent.append(m))
+
+    def test_rooms_made(self):
+        base = self.ssd.root(**self.kw(str(self.td / "lyanna-news")))
+        self.assertEqual(base, self.td / "lyanna-news")
+        for r in self.ssd.ROOMS:
+            self.assertTrue((base / r).is_dir())
+        self.assertEqual(self.ssd.room("pool", **self.kw(str(base))), base / "pool")
+        self.assertEqual(self.sent, [])
+
+    def test_missing_volume(self):
+        kw = self.kw("/Volumes/নেই-এমন-SSD-১২৩/lyanna-news")
+        self.assertIsNone(self.ssd.root(**kw))
+        self.assertIsNone(self.ssd.room("logs", **kw))
+        self.assertEqual(len(self.sent), 1)          # দিনে একবারই বার্তা
+        self.assertEqual(len(self.logs), 2)          # লগে প্রতিবার
+        self.assertFalse(Path("/Volumes/নেই-এমন-SSD-১২৩").exists())
+        self.assertEqual(self.ssd.volume_of(Path("/Volumes/X/a/b")), Path("/Volumes/X"))
+        self.assertIsNone(self.ssd.volume_of(Path("/Users/a")))
+        with self.assertRaises(ValueError):
+            self.ssd.room("অজানা", **kw)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
