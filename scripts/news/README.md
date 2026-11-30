@@ -69,6 +69,14 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 - দ-১০৭ থেকে সব push এই ফটক দিয়ে: `mac_daily.deploy_cloudflare()` আর সরাসরি তোলে না, শুধু Mac-এ জমা রাখে (`mac_jobs`-ও এটাই ডাকে); `lane.ship` শুধু `slots.py`-তে।
 - `run.sh` শেষে `slots.py flush` চালায় (`LYANNA_SLOTS_BY_RUNSH=1`), তাই একই চালানোর খবর + নিয়োগ এক push-এ। পুরোনো run.sh হলে `mac_daily` নিজেই শেষে ফটক চালায়।
 
+## Chrome দিয়ে তোলা (দ-১১৯, ৩০/১১/২০২৬; `chrome_fetch.py`)
+- যে উৎসের ফিড, alt আর নিজে-খোঁজা sitemap সব ব্যর্থ, আর `sources.json`-এ `"chrome": true` (হোমপাতা) বা `"chrome": [তালিকা-পাতা…]`,
+  শুধু তার পাতা headless Chrome-এ খুলে শিরোনাম-লিংক তোলা (সময় অজানা, বিবরণ খালি; শুধু বাছাইয়ের সূত্র)।
+- প্রতিটা পাতা আর প্রতিটা খবরের ঠিকানায় robots.txt (LyannaNewsBot / `*`) মানা; robots.txt 401/403 বা পড়াই না গেলে নিষেধ।
+- প্রোফাইল শুধু SSD-র `lyanna-news/chrome-profile/`; ফেসবুক-ইউটিউব আর পিয়াসের Chrome/Chrome Beta প্রোফাইল কখনো নয়। Chrome বা SSD না থাকলে কিছুই করে না।
+- ৩০/১১-এ Mac-এ: বাসস ৩৯টা, ইউএনবি চলে; ঢাকা পোস্ট robots.txt-এ নিষেধ (খোলা হয় না); কালের কণ্ঠ আর বাংলানিউজ২৪ যন্ত্র-যাচাইয়ের পাতা দেয় (০টা,
+  এড়ানোর চেষ্টা নয়); ফাইন্যান্সিয়াল এক্সপ্রেস ১২০ সেকেন্ডেও খোলে না। দেখা: `python3 scripts/news/chrome_fetch.py [নামের অংশ]`।
+
 ## বটের আলাদা রাস্তা (PIASH, ২০২৬-১১-১৫; `scripts/bot_lane.py`)
 - `news/` আর `circular/` শুধু বটের। বট GitHub-এর সর্বশেষ main-এর ওপর শুধু এই দুই ফোল্ডার বসিয়ে একটা কমিট push করে (rebase/merge নয়), তাই PR-এর সঙ্গে conflict হয় না, বট পুরোনো সাইটও তুলতে পারে না। PR নয়, তাই দিনের মার্জ-সীমায় গোনা হয় না।
 - কোনো PR এই দুই ফোল্ডারে হাত দিলে live-guard-এর `bot-lane` যাচাই লাল। মেনু/চেহারা বদলাতে `build_pages.py` বা `jobs/jbuild.py`-র ছাঁচ বদলান; `tools/seo_build.py` এই দুই ফোল্ডার ছোঁয় না (শুধু sitemap)।
