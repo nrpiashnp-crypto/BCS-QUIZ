@@ -977,5 +977,100 @@ class SsdTest(unittest.TestCase):
             self.ssd.room("অজানা", **kw)
 
 
+class Slots(unittest.TestCase):
+    """দ-১০৬: খেপ-ফটক (scripts/news/mac/slots.py)।"""
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import slots
+        self.s = slots
+        self.td = Path(tempfile.mkdtemp())
+        self.led = self.td / "ship-ledger.jsonl"
+
+    def day(self, pushes_before=0, pending=lambda: True):
+        if pushes_before:
+            rows = [{"slot": f"old{i}", "month": "2026-12", "result": "push"} for i in range(pushes_before)]
+            self.led.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+        shipped = []
+        start = dt.datetime(2026, 12, 15, 0, 5, tzinfo=self.s.DHAKA)
+        for h in range(24):                       # ২৪ ঘণ্টা, প্রতি ঘণ্টায় দুবার চালানো (নকল)
+            for m in (0, 40):
+                now = start + dt.timedelta(hours=h, minutes=m)
+                self.s.flush(now, pending, lambda: shipped.append(now) or "নকল", path=self.led, log=lambda *_: None)
+        return shipped
+
+    def test_five_a_day(self):
+        shipped = self.day()
+        self.assertEqual(len(shipped), 5)
+        self.assertEqual(sorted({t.hour for t in shipped}), [7, 9, 14, 18, 22])
+
+    def test_ladder(self):
+        self.assertLessEqual(len(self.day(350)), 3)
+
+    def test_ladder_420(self):
+        self.assertEqual(len(self.day(420)), 1)
+
+    def test_stop_470(self):
+        self.assertEqual(self.day(470), [])
+
+    def test_nothing_pending_keeps_slot(self):
+        state = {"n": 0}
+        def pending():
+            state["n"] += 1
+            return state["n"] > 1                  # প্রথম দেখায় জমা নেই, পরে আছে
+        shipped = []
+        t = dt.datetime(2026, 12, 15, 7, 5, tzinfo=self.s.DHAKA)
+        for now in (t, t + dt.timedelta(minutes=50), t + dt.timedelta(minutes=55)):
+            self.s.flush(now, pending, lambda: shipped.append(now) or "নকল", path=self.led, log=lambda *_: None)
+        self.assertEqual(len(shipped), 1)          # একই খেপে দ্বিতীয়বার নয়
+        self.assertEqual(shipped[0].minute, 55)
+
+    def test_fail_retries_same_slot(self):
+        calls = []
+        def ship():
+            calls.append(1)
+            if len(calls) == 1:
+                raise RuntimeError("নেট নেই")
+            return "নকল"
+        t = dt.datetime(2026, 12, 15, 9, 1, tzinfo=self.s.DHAKA)
+        for k in range(3):
+            self.s.flush(t + dt.timedelta(minutes=20 * k), lambda: True, ship, path=self.led, log=lambda *_: None)
+        self.assertEqual(len(calls), 2)            # ব্যর্থের পরে আবার, সফলের পরে আর নয়
+        rows = self.s.read_ledger(self.led)
+        self.assertEqual([r["result"] for r in rows], ["fail", "push"])
+
+    def test_month_boundary_and_bad_line(self):
+        self.led.write_text('{"slot":"x","month":"2026-11","result":"push"}\nভাঙা\n', encoding="utf-8")
+        rows = self.s.read_ledger(self.led)
+        self.assertEqual(self.s.ledger_pushes(rows, "2026-12"), 0)
+        self.assertEqual(self.s.ledger_pushes(rows, "2026-11"), 1)
+        self.assertIsNone(self.s.slot_of(dt.datetime(2026, 12, 1, 6, 59, tzinfo=self.s.DHAKA)))
+        self.assertEqual(self.s.slot_of(dt.datetime(2026, 12, 1, 23, 59, tzinfo=self.s.DHAKA)), "2026-12-01@22")
+        self.assertEqual(self.s.slot_of(dt.datetime(2026, 12, 1, 2, 0, tzinfo=dt.timezone.utc)), "2026-12-01@07")
+
+    def test_shallow_git_count(self):
+        import subprocess as sp
+        src = self.td / "src"
+        src.mkdir()
+        env = {**__import__("os").environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+               "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        def g(*a, cwd=src, **kw):
+            sp.run(["git", *a], cwd=cwd, check=True, capture_output=True, env={**env, **kw})
+        g("init", "-q", "-b", "main")
+        for i, d in enumerate(["2026-11-20T10:00:00+06:00", "2026-12-02T10:00:00+06:00",
+                               "2026-12-03T10:00:00+06:00", "2026-12-04T10:00:00+06:00"]):
+            (src / "f").write_text(str(i))
+            g("add", "f")
+            g("commit", "-q", "-m", str(i), GIT_AUTHOR_DATE=d, GIT_COMMITTER_DATE=d)
+        start = dt.datetime(2026, 12, 1, tzinfo=self.s.DHAKA)
+        full = self.td / "full"
+        g("clone", "-q", "file://" + str(src), str(full), cwd=self.td)
+        self.assertEqual(self.s.git_pushes(full, start), (3, True))
+        shal = self.td / "shal"
+        g("clone", "-q", "--depth", "2", "file://" + str(src), str(shal), cwd=self.td)
+        self.assertEqual(self.s.git_pushes(shal, start), (2, False))   # অগভীর: "অন্তত ২"
+        now = dt.datetime(2026, 12, 5, 12, tzinfo=self.s.DHAKA)
+        self.assertEqual(self.s.month_count(now, [{"month": "2026-12", "result": "push"}] * 4, shal), (4, False))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
