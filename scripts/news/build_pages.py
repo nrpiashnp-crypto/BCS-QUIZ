@@ -419,10 +419,9 @@ def masik_index(all_m: dict) -> str:
 
 
 ISSUE_CSS = """
-.dz{padding:4px 0 8px;margin:0 0 14px;border-bottom:3px double #13294b}
-.dz h1{font-family:inherit;font-weight:700;font-size:28px;line-height:1.15;color:#13294b;margin:0}
-.dz small{display:block;font-size:13px;color:#5d5a55}
-.dz p{margin:6px 0 0;font-size:15px}
+.dz{max-height:96px;box-sizing:border-box;overflow:visible;padding:4px 0 8px;margin:0 0 14px;border-bottom:1px solid #e6d3d9;text-align:center}
+.dz h1{font-family:inherit;font-weight:700;font-size:34px;line-height:1.1;color:#13294b;margin:0}
+.dz p{margin:2px 0 0;font-size:13px;line-height:1.5;color:#5d5a55}
 .dg{display:flex;flex-direction:column;gap:14px}
 .bx{border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:12px 14px;box-shadow:4px 4px 0 #c8326a}
 .bx h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;font-size:18px;font-weight:700;color:#13294b}
@@ -437,7 +436,7 @@ ISSUE_CSS = """
 .tk h2{font-size:18px;font-weight:700;color:#13294b;margin:0 0 8px}
 .tk div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tk a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.4px solid #13294b;border-radius:3px;background:#fffdf7;font-size:14px;text-decoration:none}
-@media (min-width:960px){.wrap.iss{max-width:1000px}.dg{display:grid;grid-template-columns:640px 1fr;gap:18px 24px;align-items:start}
+@media (min-width:960px){.wrap.iss{max-width:1000px}.dz{max-height:140px;padding:8px 0 12px}.dz h1{font-size:56px}.dz p{font-size:15px}.dg{display:grid;grid-template-columns:640px 1fr;gap:18px 24px;align-items:start}
 .dg .l,.dg .r{display:flex;flex-direction:column;gap:14px}}
 """
 ISSUE_SUB = {"bangladesh": "বাংলাদেশ", "international": "আন্তর্জাতিক", "science": "বিজ্ঞান", "economy": "অর্থনীতি"}
@@ -460,15 +459,15 @@ def issue_body(data: dict) -> str:
     date, nd = data["date"], data["news_date"]
     jobs = data.get("jobs") or {}
     L, R = [], []
-    if data.get("glance"):
-        rows = "".join(f'<a class="rw" href="{esc(g["href"])}"><span>{esc(g["text"])}</span><span class="g">{esc(g["go"])} →</span></a>'
-                       for g in data["glance"])
-        L.append(f'<section class="bx"><h2>এক নজরে <small>সকাল ৭টা</small></h2>{rows}</section>\n')
+    # দ-১২৮ (Fable-২ দফা ১, ৩): ফোনের প্রথম পর্দা মাস্টহেড → প্রধান খবর (৩) → [সর্বশেষ, দ-১২৯] → এক নজরে (৪) = ≤৮ ছোঁয়া
     if data.get("top"):
         rows = "".join(f'<a class="rw" href="{esc(t["href"])}"><span>{esc(t["title"])} <span class="mt">· {esc(ISSUE_SUB.get(t.get("subject"), ""))}</span></span><span class="g">→</span></a>'
-                       for t in data["top"])
-        L.append(f'<section class="bx"><h2>প্রধান খবর <small>{bn(len(data["top"]))}টা</small></h2>{rows}'
-                 f'<p class="mt" style="margin:6px 0 0">চাপলে দিনের পাতায় পুরো সারাংশ আর মূল সূত্রের লিংক</p></section>\n')
+                       for t in data["top"][:3])
+        L.append(f'<section class="bx"><h2>প্রধান খবর <small>{bn(len(data["top"][:3]))}টা</small></h2>{rows}</section>\n')
+    if data.get("glance"):
+        rows = "".join(f'<a class="rw" href="{esc(g["href"])}"><span>{esc(g["text"])}</span><span class="g">{esc(g["go"])} →</span></a>'
+                       for g in data["glance"][:4])
+        L.append(f'<section class="bx"><h2>এক নজরে</h2>{rows}</section>\n')
     subs = [s for s in data.get("subjects", []) if s.get("news")]
     be = next((s for s in data.get("subjects", []) if s["key"] == "bangla_english"), None)
     live = bool(ISSUES) and date == ISSUES[0]      # বিষয়ের পাতা (দ-২৩) শুধু সর্বশেষ সংখ্যার; পুরোনো সংখ্যায় দিনের পাতা
@@ -525,8 +524,10 @@ def issue_body(data: dict) -> str:
         + (['<a href="/news/masik/">মাসিক লিয়ানা</a>'] if MASIK else []) \
         + (['<a href="/news/tak/">সংখ্যার তাক</a>'] if MASIK or ISSUES else [])
     R.append(f'<section class="tk"><h2>সংখ্যার তাক</h2><div>{"".join(shelf)}</div></section>\n')
-    return (f'<header class="dz"><h1>দৈনিক লিয়ানা</h1><small>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ</small>'
-            f'<p><b>{_short(nd)}-এর খবর</b> · {_short(date)} সকালের সংখ্যা</p></header>\n'
+    # দ-১২৮ (Fable-২ দফা ৫, ১০): বড় মাস্টহেড, h1 (লিংক নয়), তারিখ = সংখ্যার তারিখ
+    return (f'<header class="dz"><h1>দৈনিক লিয়ানা</h1>'
+            f'<p>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ · {_short(date)} {bn(date[:4])}</p>'
+            f'<p>{_short(nd)}-এর খবর</p></header>\n'
             f'<div class="dg"><div class="l">{"".join(L)}</div><div class="r">{"".join(R)}</div></div>\n')
 
 

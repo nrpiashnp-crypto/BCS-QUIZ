@@ -834,6 +834,15 @@ class IssueTest(unittest.TestCase):
             self.assertNotIn("বিজ্ঞাপন", page)
             landing = (nd / "index.html").read_text(encoding="utf-8")
             self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", landing)                  # /news/ = সর্বশেষ সংখ্যা
+            # দ-১২৮: বড় মাস্টহেড (h1, লিংক নয়, তারিখ = সংখ্যার), প্রধান খবর এক নজরের আগে, প্রথম দুই বাক্সে ছোঁয়া ≤৮
+            self.assertIn('<header class="dz"><h1>দৈনিক লিয়ানা</h1><p>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ · ২৭ নভেম্বর ২০২৬</p>', landing)
+            self.assertNotIn('<h1><a', landing)
+            body = landing[landing.index('<div class="dg">'):]
+            if "এক নজরে" in body and "প্রধান খবর" in body:
+                self.assertLess(body.index("প্রধান খবর"), body.index("এক নজরে"))
+            first = body.split('<div class="r">')[0].split("বিষয় ধরে")[0]
+            self.assertLessEqual(first.count('class="rw"'), 8)
+            self.assertNotIn("সকাল ৭টা</small>", landing)
             # দ-১১১: আজকের (২৭/১১) দিন চলছে (`partial`) — /news/ তবুও দৈনিক লিয়ানা; দিনের পাতায় হালনাগাদ সময়
             d26 = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
             d27 = json.loads(json.dumps(d26).replace("2026-11-26", "2026-11-27"))
