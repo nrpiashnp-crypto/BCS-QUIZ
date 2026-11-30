@@ -72,6 +72,18 @@ def record(rid: str, where: str, count: int, ok: bool = True, note: str = "", *,
     return row
 
 
+def split(by_src: dict, known: dict | None = None) -> dict:
+    """দ-১৩৯: উৎস ধরে নতুন সারির গোনা → রিপোর্টার ধরে। যে রিপোর্টারের `feeds`-এ উৎসের নাম, সে পায়; বাকি সব রাশেদ।
+    নাসরিন শুধু তখন থাকে যখন তার উৎস থেকে নতুন কিছু এল।"""
+    known = known if known is not None else reporters()
+    owner = {f: rid for rid, r in known.items() for f in r.get("feeds", [])}
+    out = {"rashed": 0}
+    for src, n in (by_src or {}).items():
+        rid = owner.get(src, "rashed")
+        out[rid] = out.get(rid, 0) + int(n or 0)
+    return out
+
+
 def safe(rid: str, *a, **k) -> None:
     """বটের ভেতর থেকে ডাকার জন্য: কোনো ভুলে বট থামে না।"""
     try:
