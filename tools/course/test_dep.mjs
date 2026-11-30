@@ -3,7 +3,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {handle, dayQs, _clear, dayOf, dayEnd, CFG, SCHEMA, goal, TICKS, TV, HOLD, ended} from '../../functions/api/dep/[[path]].js';
+import {handle, dayQs, secretQs, _clear, dayOf, dayEnd, CFG, SCHEMA, goal, TICKS, TV, HOLD, ended} from '../../functions/api/dep/[[path]].js';
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
@@ -29,6 +29,14 @@ for (const s of SCHEMA) D.raw.exec(s);
 D.raw.prepare("INSERT INTO dep_c(uid, cid, g, opt, od, st, ts) VALUES(1,'bcs-20261201-30','bcs',?, '2026-12-01','on',0)").run(JSON.stringify({days: 30}));
 D.raw.prepare("INSERT INTO dep_c(uid, cid, g, opt, od, st, ts) VALUES(1,'bank-1','bank',?, NULL,'wait',0)").run(JSON.stringify({days: 30}));
 D.raw.prepare("INSERT INTO dep_c(uid, cid, g, opt, od, st, ts) VALUES(2,'bcs-20261201-30','bcs',?, '2026-12-01','on',0)").run(JSON.stringify({days: 30}));
+// গ-৫খ: গোপন ঝুড়িতে নকল প্রশ্ন (আসল প্রশ্নের লেখা রিপোতে নয়): প্রতি টপিকে ৪০টি "গোপন-প্রশ্ন-n"
+const POOL = JSON.parse(readFileSync('./courses/pool.json', 'utf8'));
+{ const ins = D.raw.prepare("INSERT INTO dep_q(id, t, s, q, o, a, e, src, ts) VALUES(?,?,?,?,?,?,?,'test',0)"); let k = 0;
+  for (const [t, x] of Object.entries(POOL.topics)) for (let i = 0; i < 40; i++) { k++;
+    ins.run('s' + k, t, x[1], 'গোপন-প্রশ্ন-' + k, JSON.stringify(['ক' + k, 'খ' + k, 'গ' + k, 'ঘ' + k]), k % 4, 'ব্যাখ্যা-' + k); } }
+const KEYQ = new Map(D.raw.prepare('SELECT id, o, a FROM dep_q').all().map(r => [r.id, JSON.parse(r.o)[r.a]]));
+// বসার উত্তর-চাবি qd থেকে (বিকল্প এলোমেলো, তাই dep_q-এর a নয়)
+const keyOf = (uid, day, cid = 'bcs-20261201-30') => new Map(JSON.parse(D.raw.prepare('SELECT qd FROM dep_sit WHERE uid = ? AND cid = ? AND day = ?').get(uid, cid, day).qd).map(x => [x[0], x[3]]));
 
 const O = 'https://lyannabooks.com';
 const T = (d, h, mi = 0) => Date.UTC(2026, 11, d, h - 6, mi); // ঢাকার সময়
@@ -88,13 +96,13 @@ const st2 = await call('/api/dep/start', {body: {c: C}, now: T(1, 10, 5)});
 assert.deepEqual(st2.b.qs.map(q => q.id), st.b.qs.map(q => q.id)); assert.equal(st2.b.left, 25 * MIN);
 const other = await call('/api/dep/start', {tok: 'tokB', body: {c: C}, now: T(1, 10)});
 assert.notDeepEqual(other.b.qs.map(q => q.id), st.b.qs.map(q => q.id));
-assert.deepEqual(new Set(other.b.qs.map(q => q.id)), new Set(st.b.qs.map(q => q.id)));
+assert.notDeepEqual(new Set(other.b.qs.map(q => q.id)), new Set(st.b.qs.map(q => q.id)), 'দুজনের প্রশ্ন-সেট ভিন্ন');
 const qd = D.raw.prepare('SELECT length(qd) n, qd FROM dep_sit WHERE uid = 1 AND day = 1').get();
 assert.equal(JSON.parse(qd.qd).length, d1.length); assert.ok(qd.n < 400000, 'qd ' + qd.n);
 ok('উত্তর ছাড়া প্রশ্ন, সময় সার্ভারে, জনপ্রতি ভিন্ন ক্রম; সেদিনের প্রশ্ন dep_sit.qd-তে ' + Math.round(qd.n / 1024) + ' KB');
 
 // ৬. দাগ: প্রথমটাই থাকে, ঠিক/ভুল ফেরত নয়, বাইরের প্রশ্ন নয়
-const A = new Map(d1.map(q => [q.id, q.a]));
+const A = keyOf(1, 1);
 const qs = st.b.qs;
 let want = {ok: 0, no: 0};
 for (let i = 0; i < 20; i++) {
@@ -133,7 +141,7 @@ assert.equal(rv.b.qs.find(q => q.id === qs[0].id).pick, (A.get(qs[0].id) + 1) % 
 ok('জমার পরে উত্তর, ব্যাখ্যা আর নিজের দাগ');
 
 // ১০. খ সময় পেরিয়ে গেলে নিজে থেকে জমা, পুরো সময় = গোনা হয়; দেরির দাগ late চিহ্নে
-const B = other.b.qs, AB = new Map((await dayQs(load, {...row, uid: 2, cid: C}, 1)).map(q => [q.id, q.a]));
+const B = other.b.qs, AB = keyOf(2, 1);
 for (let i = 0; i < B.length; i++) await call('/api/dep/ans', {tok: 'tokB', body: {c: C, qid: B[i].id, pick: AB.get(B[i].id)}, now: T(1, 10, 20)});
 assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, qid: B[0].id, pick: 0}, now: T(1, 10, 45)})).b.error, 'late');
 const meB = await call('/api/dep/me?c=' + C, {tok: 'tokB', now: T(1, 11)});
@@ -146,15 +154,16 @@ ok('সময় শেষে নিজে থেকে জমা, সব ঠি
 const meA2 = await call('/api/dep/me?c=' + C, {now: T(2, 9)});
 assert.equal(meA2.b.day, 2); assert.equal(meA2.b.today.done, null); assert.equal(meA2.b.att, 0);
 const s2 = await call('/api/dep/start', {body: {c: C}, now: T(2, 9)});
-assert.deepEqual(new Set(s2.b.qs.map(q => q.id)), new Set(d2.map(q => q.id)));
-ok('দিন ২-এ দিন ২-এর প্রশ্ন, দিন ১-এর গোনা অক্ষত');
+const K2 = keyOf(1, 2);
+assert.equal(s2.b.qs.length, d2.length); assert.ok(s2.b.qs.every(q => K2.has(q.id) && !A.has(q.id)), 'দিন ২-এ দিন ১-এর প্রশ্ন নয়');
+ok('দিন ২-এ নতুন গোপন প্রশ্ন, দিন ১-এর গোনা অক্ষত');
 // গ-৪চ: সময় শেষের পরের (late) দাগ জমা হয়, কিন্তু নম্বরে নয়
-{ const q0 = d2[0], q1 = d2[1];
-  assert.equal((await call('/api/dep/ans', {body: {c: C, qid: q0.id, pick: q0.a}, now: T(2, 9, 20)})).s, 200);
-  assert.equal((await call('/api/dep/ans', {body: {c: C, qid: q1.id, pick: q1.a}, now: T(2, 9, 35)})).s, 200); // দেরিতে
+{ const q0 = s2.b.qs[0], q1 = s2.b.qs[1];
+  assert.equal((await call('/api/dep/ans', {body: {c: C, qid: q0.id, pick: K2.get(q0.id)}, now: T(2, 9, 20)})).s, 200);
+  assert.equal((await call('/api/dep/ans', {body: {c: C, qid: q1.id, pick: K2.get(q1.id)}, now: T(2, 9, 35)})).s, 200); // দেরিতে
   assert.equal(D.raw.prepare("SELECT late FROM dep_ans WHERE uid = 1 AND day = 2 AND qid = ?").get(q1.id).late, 1);
   const dn = await call('/api/dep/done', {body: {c: C}, now: T(2, 9, 36)});
-  assert.equal(dn.b.r.ok, 1); assert.equal(dn.b.r.no, 0); assert.equal(dn.b.r.sk, d2.length - 1);
+  assert.equal(dn.b.r.ok, 1); assert.equal(dn.b.r.no, 0); assert.equal(dn.b.r.sk, s2.b.qs.length - 1);
   ok('দেরির দাগ নম্বরে নয় (দাগানো হয়নি গোনা), সময়ের দাগ গোনা'); }
 
 // ১২. অন্যের কোর্স বা সারি দেখা যায় না; চালু টেবিল (users/sessions) অক্ষত
@@ -188,14 +197,14 @@ const go = (day, now) => call('/api/dep/start', {tok: 'tokB', body: {c: C, day},
 assert.equal((await go(3, T(5, 10))).b.error, 'notday');         // দিন ৩-এর তারিখ ৬ ডিসেম্বর
 const sOwn = await go(undefined, T(5, 10)), s2b = await go(2, T(5, 11));
 assert.equal(sOwn.b.day, 5); assert.equal(s2b.b.day, 2);
-assert.deepEqual(new Set(s2b.b.qs.map(q => q.id)), new Set(d2.map(q => q.id)));
-const A2 = new Map(d2.map(q => [q.id, q.a]));
+const A2 = keyOf(2, 2);
+assert.ok(s2b.b.qs.length === d2.length && s2b.b.qs.every(q => A2.has(q.id) && !AB.has(q.id)));
 for (const q of s2b.b.qs) await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 2, qid: q.id, pick: A2.get(q.id)}, now: T(5, 11, 5)});
 assert.equal((await call('/api/dep/done', {tok: 'tokB', body: {c: C, day: 2}, now: T(5, 11, 20)})).b.r.pass, 1);
 const m6 = await call('/api/dep/me?c=' + C, {tok: 'tokB', now: T(6, 9)});
 assert.deepEqual(m6.b.rs.today, [3]); assert.deepEqual(m6.b.rs.missed, [[3, '2026-12-06'], [4, null]]);
 assert.equal(m6.b.goal.att[0], 3); // দিন ১, ২ (নতুন তারিখে), ৫
-ok('নতুন তারিখে দিন ২-এর প্রশ্নই, দিলে হাজিরায় গোনা; অন্য দিনে খোলে না');
+ok('নতুন তারিখে দিন ২-এর পরীক্ষা (গোপন ঝুড়ি থেকে), দিলে হাজিরায় গোনা; অন্য দিনে খোলে না');
 
 for (let i = 0; i < 8; i++) D.raw.prepare('INSERT INTO dep_rs VALUES(2,?,?,?,0)').run(C, 20 + i, '2027-01-0' + (i + 1));
 assert.equal((await rs(4, '2026-12-08', T(6, 9))).b.error, 'max');
@@ -418,5 +427,39 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   const endq = await count('end');
   assert.equal(endq.r.s, 200); assert.ok(endq.q <= base.q + 1);
   ok('অ্যাডমিন Running/Finished: কোয়েরি ' + more.q + 'টা, ২০টা বাড়তি কোর্সেও একই; বসা/দেরি/নতুন তারিখের গোনা ঠিক, qd আনা হয় না');
+}
+// গ-৫খ: দিনের পরীক্ষা শুধু গোপন ঝুড়ি থেকে — খোলা ফাইলের কোনো প্রশ্ন নয়; বিকল্প এলোমেলো; ঝুড়ি খালি হলে noqs
+{
+  const open = new Set(), openTxt = new Set();
+  for (const d of [1, 2]) (await dayQs(load, c1, d)).forEach(q => { open.add(q.id); openTxt.add(q.q); });
+  const {results} = await (D.prepare('SELECT uid, day, qd FROM dep_sit WHERE cid = ? AND qd IS NOT NULL').bind(C).all());
+  let n = 0, moved = 0;
+  for (const r of results) for (const x of JSON.parse(r.qd)) {
+    n++; assert.ok(!open.has(x[0]) && !openTxt.has(x[1]) && /^গোপন-প্রশ্ন-\d+$/.test(x[1]), 'খোলা ফাইলের প্রশ্ন: ' + x[0]);
+    assert.equal(x[2][x[3]], KEYQ.get(x[0]), 'এলোমেলো বিকল্পে উত্তর-চাবি ঠিক');
+    if (x[2][0][0] !== 'ক') moved++;
+  }
+  assert.ok(n > 100 && moved > n / 2, 'বিকল্পের ক্রম এলোমেলো ' + moved + '/' + n);
+  // একই কোর্সে আগের বসার প্রশ্ন আবার নয়
+  const seen = D.raw.prepare('SELECT qs FROM dep_sit WHERE uid = 2 AND cid = ?').all(C).flatMap(r => r.qs.split(','));
+  assert.equal(new Set(seen).size, seen.length, 'এক কোর্সে একই প্রশ্ন দুবার নয়');
+  // একই কোর্স-দিনে আবার বাছলে ভিন্ন সেট (আগে থেকে আন্দাজ করা যায় না)
+  const one = {...row, uid: 1, cid: 'x-none'};
+  const sets = []; for (let i = 0; i < 3; i++) sets.push((await secretQs(D, load, one, 3)).map(q => q.id).join(','));
+  assert.ok(new Set(sets).size > 1, 'প্রতিবার নতুন বাছাই');
+  // ঝুড়ি খালি → noqs, খোলা ফাইলে ফেরা নয়
+  D.raw.exec('ALTER TABLE dep_q RENAME TO dep_q_keep'); D.raw.exec(SCHEMA.find(x => x.includes('dep_q(')));
+  assert.deepEqual(await secretQs(D, load, one, 3), []);
+  const e = await call('/api/dep/start', {body: {c: C}, now: T(3, 10)});
+  assert.equal(e.s, 404); assert.equal(e.b.error, 'noqs');
+  assert.equal(D.raw.prepare('SELECT COUNT(*) n FROM dep_sit WHERE uid = 1 AND day = 3').get().n, 0, 'বসা তৈরি নয়');
+  // শুধু অন্য বিষয়ের টপিকে প্রশ্ন থাকলে সেগুলো দিয়ে ভরে (কোর্সের ভেতরের টপিক); কোর্সের বাইরের নয়
+  const al = JSON.parse(row.al), inC = new Set(al.map(a => a[0])), outT = Object.keys(POOL.topics).find(t => !inC.has(t));
+  const ins = D.raw.prepare("INSERT INTO dep_q(id, t, s, q, o, a, e, src, ts) VALUES(?,?,?,?,?,?,'','test',0)");
+  ins.run('z1', al[al.length - 1][0], 'x', 'গোপন-প্রশ্ন-z1', '["ক","খ"]', 0); if (outT) ins.run('z2', outT, 'x', 'গোপন-প্রশ্ন-z2', '["ক","খ"]', 1);
+  const few = await secretQs(D, load, one, 3);
+  assert.deepEqual(few.map(q => q.id), ['z1'], 'কম পড়লে কোর্সের অন্য টপিক, বাইরের নয়');
+  D.raw.exec('DROP TABLE dep_q'); D.raw.exec('ALTER TABLE dep_q_keep RENAME TO dep_q');
+  ok('দিনের পরীক্ষায় খোলা ফাইলের প্রশ্ন ০ (' + n + 'টি দেখা), বিকল্প এলোমেলো, এক কোর্সে পুনরাবৃত্তি নয়, ঝুড়ি খালি হলে noqs আর বসা নয়');
 }
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');

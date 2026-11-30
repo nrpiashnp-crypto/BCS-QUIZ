@@ -30,6 +30,11 @@
    GET /api/dep/adm?st=run → চলতি কোর্সের একই হিসাব; POST /api/dep/admref {uid,c,note?} → ১৯০ টাকা পাঠানো হলো (dep_ref)।
      সন্দেহ শুধু দেখানো (কিছু নিজে বাতিল নয়): sw (অ্যাপ বদল, মোট আর ≥৩ বারের দিন), early (এক-তৃতীয়াংশের আগে জমা), late (সময় শেষের পরের দাগ)।
      নতুন টেবিল: dep_ref(uid, cid, amt, at, by, note)
+   গোপন ঝুড়ি (কাজ গ-৫খ, পিয়াস ৩০/১১: "কেউ যেন আগে দেখে না ফেলে"): দিনের পরীক্ষার প্রশ্ন আর সাইটের খোলা টপিক-ফাইল থেকে নয়।
+     dep_q(id, t, s, q, o, a, e, src, ts) — সাইটে নেই এমন প্রশ্ন (কুইজ-মেকারের বানানো), শুধু D1-এ; পাবলিক রিপোতে কখনো নয়।
+     start-এর মুহূর্তে secretQs(): সেদিনের রুটিনের টপিক থেকে crypto দিয়ে এলোমেলো বাছা (এই কোর্সের আগের বসার প্রশ্ন বাদ),
+     কম পড়লে কোর্সের একই বিষয়ের অন্য টপিক, তারপর কোর্সের যেকোনো টপিক; বিকল্পের ক্রমও জনপ্রতি এলোমেলো (qd-তে নতুন o আর a)।
+     খোলা ফাইলে কখনো ফেরে না: কিছুই না পেলে 404 {error:'noqs'}। (dayQs থাকে শুধু অনুশীলনের ক্রমের পরীক্ষায়।)
    লগইন না থাকলে 401; অন্য সাইটের POST 403। */
 import LC from '../../../js/course.js';
 import LQ from '../../../js/search-norm.js';
@@ -65,6 +70,8 @@ export const SCHEMA = [
   'CREATE UNIQUE INDEX IF NOT EXISTS dep_pay_txn ON dep_pay(txn)',
   'CREATE TABLE IF NOT EXISTS dep_cfg(k TEXT PRIMARY KEY, v TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS dep_ref(uid INTEGER NOT NULL, cid TEXT NOT NULL, amt INTEGER NOT NULL, at INTEGER NOT NULL, by TEXT, note TEXT, PRIMARY KEY(uid, cid))',
+  'CREATE TABLE IF NOT EXISTS dep_q(id TEXT PRIMARY KEY, t TEXT NOT NULL, s TEXT, q TEXT NOT NULL, o TEXT NOT NULL, a INTEGER NOT NULL, e TEXT, src TEXT, ts INTEGER NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS dep_q_t ON dep_q(t)',
   'CREATE TABLE IF NOT EXISTS dep_ans(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, qid TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, ts INTEGER NOT NULL, late INTEGER, PRIMARY KEY(uid, cid, day, qid))'
 ];
 const CID = /^[a-z0-9-]{1,60}$/, QID = /^[A-Za-z0-9_.:-]{1,80}$/, TXN = /^[A-Z0-9]{8,12}$/, BK = /^01[3-9]\d{8}$/;
@@ -148,6 +155,40 @@ export async function dayQs(load, c, d) {
     (await topicSlice(load, pool, t, off[t] || 0, k)).forEach(q => out.push({...q, t}));
   }
   return out.slice(0, CFG.max);
+}
+
+/* গ-৫খ: crypto দিয়ে এলোমেলো (আগে থেকে আন্দাজ করা যায় না; Math.random নয়) */
+const rint = n => { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; };
+function mix(list) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* দিন d-এর পরীক্ষা গোপন ঝুড়ি (dep_q) থেকে: [{id, q, o, a, e, t}] — o এলোমেলো, a সেই ক্রমে। খোলা ফাইলে ফেরা নয়। */
+export async function secretQs(db, load, c, d) {
+  const pool = await cached(load, '/courses/pool.json'), al = JSON.parse(c.al), opt = JSON.parse(c.opt);
+  const st = {al, sj: al.map(a => (pool.topics[a[0]] || [])[1]), subj: opt.subj, per: opt.per, dn: al.map(() => 0)};
+  const rt = LC.routine(st, d);
+  if (rt.length < d) return [];
+  const plan = rt[d - 1][1], want = Math.min(CFG.max, plan.reduce((x, p) => x + p[1], 0));
+  const sj = t => (pool.topics[t] || [])[1], mine = new Set(al.map(a => a[0])), subs = new Set(plan.map(p => sj(p[0])));
+  const old = (await db.prepare('SELECT qs FROM dep_sit WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).all()).results;
+  const used = new Set(old.flatMap(r => String(r.qs || '').split(',')));
+  const pick = [], take = (rows, k) => { for (const r of mix(rows)) { if (k <= 0 || pick.length >= want) break; if (!used.has(r.id)) { used.add(r.id); pick.push(r.id); k--; } } };
+  const tops = plan.map(p => p[0]);
+  const near = tops.length ? (await db.prepare('SELECT id, t FROM dep_q WHERE t IN (' + tops.map(() => '?').join(',') + ')').bind(...tops).all()).results : [];
+  for (const [t, k] of plan) take(near.filter(r => r.t === t), k);           // ১. সেদিনের টপিক, রুটিনের ভাগে
+  if (pick.length < want) {
+    const all = (await db.prepare('SELECT id, t FROM dep_q').all()).results.filter(r => mine.has(r.t));
+    take(all.filter(r => subs.has(sj(r.t))), want);                          // ২. কোর্সের একই বিষয়ের অন্য টপিক
+    take(all, want);                                                         // ৩. কোর্সের যেকোনো টপিক
+  }
+  if (!pick.length) return [];
+  const full = (await db.prepare('SELECT id, t, q, o, a, e FROM dep_q WHERE id IN (' + pick.map(() => '?').join(',') + ')').bind(...pick).all()).results;
+  const out = [];
+  for (const r of full) {
+    let o; try { o = JSON.parse(r.o); } catch (e) { continue; }
+    if (!Array.isArray(o) || o.length < 2 || !(r.a >= 0 && r.a < o.length)) continue;
+    const ord = mix(o.map((_, i) => i));
+    out.push({id: r.id, q: r.q, o: ord.map(i => o[i]), a: ord.indexOf(r.a), e: r.e || '', t: r.t});
+  }
+  return mix(out);
 }
 
 /* কোর্সের ভাগ একবারই, চালুর পরে প্রথম ডাকে (তারপর ঝুড়ির সংস্করণ বদলালেও কোর্স একই থাকে) */
@@ -426,8 +467,8 @@ st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
   if (path === 'start') {
     let s = sit;
     if (!s) {
-      const Q = await dayQs(load, c, td);
-      if (!Q.length) return json({error: 'empty'}, 404);
+      const Q = await secretQs(db, load, c, td); // গ-৫খ: গোপন ঝুড়ি থেকে; খোলা ফাইলে ফেরা নয়
+      if (!Q.length) return json({error: 'noqs'}, 404);
       const qs = seeded(Q.map(q => q.id), u.id + ':' + cid + ':' + td).join(',');
       const qd = JSON.stringify(Q.map(q => [q.id, q.q, q.o, q.a, q.e || '', q.t]));
       const r = await db.prepare('INSERT OR IGNORE INTO dep_sit(uid, cid, day, ts, dl, qs, sw, qd) VALUES(?,?,?,?,?,?,0,?)')
