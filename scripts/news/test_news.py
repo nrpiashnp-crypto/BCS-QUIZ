@@ -216,6 +216,18 @@ class Feeds(unittest.TestCase):
         r = collect.parse_feed(x)
         self.assertEqual((r[0]["title"], r[0]["url"]), ("T", "https://a.com/x"))
 
+    def test_plain_sitemap(self):
+        """নিউ এজের ধাঁচ: news-ট্যাগ নেই, শুধু loc + lastmod; বিভাগের পাতা আর lastmod-হীন সারি বাদ।"""
+        x = (b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+             b'<url><loc>https://n.net/post/europe/324779/duterte-pleads-not-guilty-at-icc</loc><lastmod>2026-11-30</lastmod></url>'
+             b'<url><loc>https://n.net/post/country/324774/president-urges-national-unity-today</loc><lastmod>2026-11-29</lastmod></url>'
+             b'<url><loc>https://n.net/national</loc><lastmod>2026-11-30</lastmod></url>'
+             b'<url><loc>https://n.net/post/x/1/no-lastmod-here-at-all</loc></url></urlset>')
+        r = collect.parse_feed(x)
+        self.assertEqual([i["title"] for i in r],
+                         ["Duterte pleads not guilty at icc", "President urges national unity today"])
+        self.assertEqual(r[0]["time"].date().isoformat(), "2026-11-30")
+
     def test_domain(self):
         self.assertEqual(common.domain("https://bangla.thedailystar.net/x"), "thedailystar.net")
         self.assertEqual(common.domain("https://www.prothomalo.com/a"), "prothomalo.com")

@@ -76,7 +76,45 @@ def parse_feed(raw: bytes):
         out.append({"title": strip_html(_txt(nn, f"{gn}title")), "desc": "",
                     "url": (u.findtext(f"{sm}loc") or "").strip(),
                     "time": _when(nn.findtext(f"{gn}publication_date"))})
+    if not out:
+        out = _plain_sitemap(root, sm)
     return [x for x in out if x["title"] and x["url"].startswith("http")]
+
+
+PLAIN_MAX = 80
+
+
+def _slug_title(url: str):
+    """সাধারণ sitemap-এর ঠিকানা থেকে শিরোনাম: পথে সংখ্যার id থাকতে হবে, শেষ অংশে ≥৪টা ইংরেজি শব্দ।
+
+    যেমন /post/europe/324779/duterte-pleads-not-guilty → "Duterte pleads not guilty"।
+    বিভাগের পাতা (/national) বা বাংলা/রোমান-বাংলা ছাড়া অস্পষ্ট ঠিকানা বাদ।
+    """
+    parts = [x for x in urllib.parse.urlparse(url).path.split("/") if x]
+    if len(parts) < 2 or not any(x.isdigit() for x in parts[:-1]):
+        return None
+    words = [w for w in parts[-1].replace("_", "-").split("-") if w]
+    if len(words) < 4 or not all(w.isascii() and w.isalnum() for w in words):
+        return None
+    t = " ".join(words)
+    return t[:1].upper() + t[1:]
+
+
+def _plain_sitemap(root, sm):
+    """news-ট্যাগ ছাড়া সাধারণ sitemap (<url><loc/><lastmod/>), যেমন নিউ এজ: শিরোনাম ঠিকানা থেকে।
+
+    শুধু lastmod থাকা খবরের ঠিকানা, নতুন আগে, সর্বোচ্চ PLAIN_MAX টা। এগুলো শুধু বাছাইয়ের সূত্র;
+    ছাপার লেখা পরে মূল পাতা পড়ে লেখা হয়।
+    """
+    rows = []
+    for u in root.iter(f"{sm}url"):
+        loc = (u.findtext(f"{sm}loc") or "").strip()
+        when = _when(u.findtext(f"{sm}lastmod"))
+        title = _slug_title(loc) if when else None
+        if title:
+            rows.append({"title": title, "desc": "", "url": loc, "time": when})
+    rows.sort(key=lambda r: r["time"], reverse=True)
+    return rows[:PLAIN_MAX]
 
 
 class _LinkGrab(HTMLParser):
