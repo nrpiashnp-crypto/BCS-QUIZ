@@ -5,6 +5,7 @@ import sys
 import subprocess
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -1607,6 +1608,85 @@ class ChromeFetch(unittest.TestCase):
         for f in cfg["feeds"]:
             if f.get("chrome"):
                 self.assertTrue(chrome_fetch.Fetcher(chrome="", profile=None).pages_for(f), f["name"])
+
+
+class ReviewQueue(unittest.TestCase):
+    """দ-১২০: অনুমোদন-সারি — শুধু 127.0.0.1, ✅/❌ খাতায়, চিহ্ন ছাড়া নয়, দিনে একবার বার্তা।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import review_server
+        self.rs = review_server
+        self.td = tempfile.TemporaryDirectory()
+        self.base = Path(self.td.name)
+        rows = [{"id": "a1", "title": "আটকে থাকা খবর ১", "url": "https://x.bd/1", "note": "এক উৎসে"},
+                {"id": "a2", "title": "আটকে থাকা খবর ২", "url": "https://x.bd/2"}]
+        (self.base / "khobor.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+        (self.base / "poramorsho.jsonl").write_text(json.dumps({"id": "p1", "title": "পরামর্শ", "summary": "পুরোনো সার"}, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_decide_and_lists(self):
+        rs, b = self.rs, self.base
+        self.assertEqual(len(rs.pending(b, "khobor")), 2)
+        rs.decide(b, "khobor", "a1", "yes")
+        rs.decide(b, "khobor", "a2", "no")
+        rs.decide(b, "poramorsho", "p1", "yes", summary="  নতুন   সার ")
+        self.assertEqual(rs.pending(b, "khobor"), [])
+        self.assertEqual([r["id"] for r in rs.approved(b, "khobor")], ["a1"])
+        self.assertEqual(rs.rejected_ids(b, "khobor"), {"a2"})
+        self.assertEqual(rs.approved(b, "poramorsho")[0]["summary"], "নতুন সার")
+        self.assertEqual(len((b / "decisions.jsonl").read_text(encoding="utf-8").splitlines()), 3)   # শুধু যোগ
+        with self.assertRaises(ValueError):
+            rs.decide(b, "khobor", "nai", "yes")
+        with self.assertRaises(ValueError):
+            rs.decide(b, "onno", "a1", "yes")
+
+    def test_server_local_only_and_token(self):
+        import threading
+        import urllib.request
+        import urllib.error
+        rs = self.rs
+        with self.assertRaises(ValueError):
+            rs.serve(self.base, host="0.0.0.0", port=0)
+        srv = rs.serve(self.base, port=0)
+        self.assertEqual(srv.server_address[0], "127.0.0.1")
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        try:
+            html = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5).read().decode()
+            self.assertIn("আটকে থাকা খবর ১", html)
+            import re
+            tok = re.search(r"name=t value='([^']+)'", html).group(1)
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/", headers={"Host": "evil.example"})
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req, timeout=5)
+            self.assertEqual(e.exception.code, 403)
+            bad = urllib.parse.urlencode({"list": "khobor", "id": "a1", "verdict": "yes", "t": "x"}).encode()
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/decide", data=bad, timeout=5)
+            self.assertEqual(e.exception.code, 403)
+            self.assertFalse((self.base / "decisions.jsonl").exists())
+            ok = urllib.parse.urlencode({"list": "khobor", "id": "a1", "verdict": "yes", "t": tok}).encode()
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/decide", data=ok, timeout=5)
+            self.assertEqual([r["id"] for r in rs.approved(self.base, "khobor")], ["a1"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_notify_once_a_day(self):
+        sent = []
+        d = dt.date(2026, 12, 1)
+        self.assertEqual(self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=d), 3)
+        self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=d)
+        self.assertEqual(len(sent), 1)
+        for i in ("a1", "a2"):
+            self.rs.decide(self.base, "khobor", i, "no")
+        self.rs.decide(self.base, "poramorsho", "p1", "no")
+        self.assertEqual(self.rs.notify_once(self.base, notify=lambda *a: sent.append(a), today=dt.date(2026, 12, 2)), 0)
+        self.assertEqual(len(sent), 1)
 
 
 if __name__ == "__main__":

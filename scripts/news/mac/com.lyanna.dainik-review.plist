@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- দৈনিক লিয়ানা অনুমোদন-সারি (দ-১২০): http://127.0.0.1:8765 । বসানো: ~/Library/LaunchAgents/-এ কপি, তারপর
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lyanna.dainik-review.plist
+     PR-খ মার্জের পরে পথ বটের কপিতে: /Volumes/LyannaKaj/lyanna-news/news-bot/BCS-QUIZ/scripts/news/mac/review_server.py -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.lyanna.dainik-review</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/Volumes/LyannaKaj/lyanna-news/work/BCS-QUIZ/scripts/news/mac/review_server.py</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>300</integer>
+  <key>StandardOutPath</key><string>/Volumes/LyannaKaj/lyanna-news/logs/review-server.log</string>
+  <key>StandardErrorPath</key><string>/Volumes/LyannaKaj/lyanna-news/logs/review-server.log</string>
+</dict>
+</plist>
