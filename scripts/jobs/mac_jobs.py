@@ -116,8 +116,13 @@ def save_notices(notices: list[dict], folder: Path | None = None) -> int:
     return n
 
 
-def review_page(st: dict, hints: list[dict]) -> None:
+def review_page(st: dict, hints: list[dict], fb: list[dict] | None = None) -> None:
     e = html.escape
+    fb = fb or []
+    fl = "".join(f"<li><b>{e(x['org_name'])}</b> <small>{e(x['kind'])} · {x['groups']}টা গ্রুপে · "
+                 f"{'আমাদের উৎসে আছে' if x.get('in_sources') else 'আমাদের উৎসে নেই'}"
+                 + (f" · <a href='{e(x['official_url'])}'>সরকারি লিংক</a>" if x.get('official_url') else "")
+                 + "</small></li>" for x in fb[:60])
     held = [read_json(p) for p in sorted(HELD.glob("*.json"))]
     rows = "".join(
         f"<div class='c'><b>{e(h.get('org', ''))}</b> — {e(', '.join(p['name'] for p in h.get('posts', [])[:4]))}"
@@ -131,7 +136,8 @@ def review_page(st: dict, hints: list[dict]) -> None:
 <title>নিয়োগ বিজ্ঞপ্তি — অ্যাডমিন</title><style>body{{font:16px/1.6 system-ui,sans-serif;max-width:800px;margin:20px auto;padding:0 14px;background:#f8f5ee}}
 .c{{background:#fff;border-left:4px solid #c8326a;padding:8px 12px;margin:12px 0}} small{{color:#555}}</style>
 <h1>আটকে থাকা বিজ্ঞপ্তি ({len(held)})</h1><p>দুই পাঠ বা টেলিটকের সঙ্গে মেলেনি। ঠিক থাকলে Claude-কে বলুন।</p>{rows or '<p>কিছু নেই।</p>'}
-<h2>পত্রিকা/Google News-এর ইঙ্গিত ({len(hints)})</h2><p>এগুলো প্রকাশের ভিত্তি নয়; আমাদের উৎসে না থাকলে নতুন উৎস যোগ করতে হবে।</p><ul>{hl}</ul>""",
+<h2>পত্রিকা/Google News-এর ইঙ্গিত ({len(hints)})</h2><p>এগুলো প্রকাশের ভিত্তি নয়; আমাদের উৎসে না থাকলে নতুন উৎস যোগ করতে হবে।</p><ul>{hl}</ul>
+<h2>ফেসবুকের সূত্র ({len(fb)})</h2><p>শুধু প্রতিষ্ঠানের নাম আর কয়টা গ্রুপে এল; প্রকাশের ভিত্তি নয়, মূল বিজ্ঞপ্তি খুঁজতে।</p><ul>{fl or '<li>আজ সূত্র নেই</li>'}</ul>""",
                       encoding="utf-8")
 
 
@@ -177,7 +183,15 @@ def run_slot(st: dict, today: dt.date) -> tuple[int, int]:
         M.sh("git", "add", "circular", cwd=REPO)
         M.sh("git", "commit", "-q", "-m", f"circular: নিয়োগ বিজ্ঞপ্তি {today} (নতুন {len(new_ok)}টা, নোটিশ {new_notices}টা, নিজে থেকে, Mac থেকে)",
              cwd=REPO, check=False)
-    review_page(st, hints)
+    fb = []
+    try:                                                     # দ-১২৪: ফেসবুকের নিয়োগ-সূত্র (শুধু নাম + গোনা)
+        import fb_leads
+        fb = fb_leads.leads(today)
+        n = fb_leads.to_review(fb, fb_leads.review_dir(), today.isoformat())
+        log(f"ফেসবুকের সূত্র {len(fb)}টা" + (f", সারিতে নতুন {n}টা" if n else ""))
+    except Exception as e:  # noqa: BLE001
+        log(f"ফেসবুকের সূত্র পড়া গেল না: {e}")
+    review_page(st, hints, fb)
     return len(new_ok), new_held
 
 
