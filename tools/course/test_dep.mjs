@@ -325,4 +325,19 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   assert.equal((await call('/api/dep/join', {tok: 'tokF', body: {c: 'n-6', g: 'bcs', subj: null, days: 30, tv: TV, ticks: TICKS.map(x => x[0])}, now: T(8, 15)})).s, 200);
   ok('ফেরত: অ্যাডমিন ছাড়া নয়, শর্ত না মিললে নয়, একবারই; কে কখন; প্রার্থী দেখে; শেষের পরে নতুন কোর্স');
 }
+// রাত ১২টা পেরোনো: ২৩:৫০-এ শুরু, ০০:০৫-এ দাগ আর জমা — শুরু করা দিনেরই থাকে (Fable-যাচাই, PR৩-এর আগে)
+{
+  const st = await call('/api/dep/start', {tok: 'tokB', body: {c: C}, now: T(20, 23, 50)});
+  assert.equal(st.s, 200); assert.equal(st.b.day, 20);
+  const q = st.b.qs[0];
+  assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, qid: q.id, pick: 0}, now: T(21, 0, 5)})).b.error, 'nosit', 'দিন না দিলে নতুন দিন');
+  assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 20, qid: q.id, pick: 0}, now: T(21, 0, 5)})).s, 200);
+  assert.equal((await call('/api/dep/sw', {tok: 'tokB', body: {c: C, day: 20}, now: T(21, 0, 6)})).s, 200);
+  assert.equal((await call('/api/dep/start', {tok: 'tokB', body: {c: C, day: 20}, now: T(21, 0, 7)})).b.error, 'notday', 'নতুন শুরু শুধু সেদিন');
+  const dn = await call('/api/dep/done', {tok: 'tokB', body: {c: C, day: 20, sure: true}, now: T(21, 0, 10)});
+  assert.equal(dn.s, 200); assert.equal(dn.b.r.ok + dn.b.r.no, 1);
+  assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 20, qid: st.b.qs[1].id, pick: 0}, now: T(21, 0, 12)})).s, 403, 'জমার পরে নয়');
+  assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 19, qid: q.id, pick: 0}, now: T(21, 0, 12)})).s, 403, 'না-শুরু দিনে নয়');
+  ok('রাত ১২টা পেরোলেও চলতি পরীক্ষার দাগ আর জমা শুরুর দিনে; নতুন শুরু শুধু সেদিন');
+}
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');

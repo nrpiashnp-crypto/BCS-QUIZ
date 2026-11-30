@@ -361,6 +361,7 @@ function depRun(day,today){
   V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>প্রশ্ন আনা হচ্ছে…</p>';scrollTo(0,0);
   dep('start',body).then(function(j){
     if(j._s!==200){V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>'+({done:'এই পরীক্ষার সময় শেষ।',over:'কোর্সের দিন শেষ।',soon:'পরীক্ষা এখনো শুরু হয়নি।',login:'আগে লগইন করুন।'}[j.error]||'পরীক্ষা খোলা গেল না। নেট দেখে আবার চেষ্টা করুন।')+'</p><button class="go" id="bk">আজকের কাজে ফিরুন</button>';document.getElementById('bk').onclick=todayHome;return}
+    body={day:j.day}; // রাত ১২টা পেরোলেও দাগ আর জমা শুরু করা দিনেরই থাকে
     Q=j.qs;(j.done||[]).forEach(function(x){A[x[0]]=x[1]});end=Date.now()+j.left;
     while(pos<Q.length&&A[Q[pos].id]!=null)pos++;if(pos>=Q.length)pos=0;
     document.onvisibilitychange=function(){if(document.hidden&&end)dep('sw',body)};
@@ -395,7 +396,7 @@ function depRun(day,today){
       clearInterval(tm);end=0;document.onvisibilitychange=null;depReview(day);
     })}
   function confirmLeft(n){var b=document.getElementById('dxD');if(b.getAttribute('data-ask')){return true}
-    b.setAttribute('data-ask','1');b.textContent=bn(n)+'টি দাগানো বাকি। তবু জমা দিতে আবার চাপুন';return false}
+    b.setAttribute('data-ask','1');b.textContent=bn(n)+'টি বাকি। আবার চাপলে জমা';return false}
 }
 function depReview(day){
   V.innerHTML='<h1>দিন '+bn(day)+'-এর পরীক্ষা</h1><p>ফল আনা হচ্ছে…</p>';scrollTo(0,0);

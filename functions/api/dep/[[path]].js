@@ -371,7 +371,10 @@ st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
   /* কোন দিনের পরীক্ষা: আজকের নিজেরটা, নয়তো আজ যার নতুন তারিখ */
   const td = Number.isInteger(body.day) ? body.day : day;
   const moved = td !== day && RS.some(r => r.day === td && r.at === tstr);
-  if (td === day ? !open : !(moved && c.st === 'on' && tn <= lastOk)) {
+  /* শুরু হওয়া বসা (ঘড়ি চলছে) রাত ১২টা পেরোলেও শেষ করা যায়: দিনের শর্ত শুধু নতুন start-এ */
+  const running = path !== 'start' && Number.isInteger(body.day) && c.st === 'on' ? await getSit(td) : null;
+  const goOn = !!(running && !running.done && now <= running.dl + CFG.grace + CFG.late);
+  if (!goOn && (td === day ? !open : !(moved && c.st === 'on' && tn <= lastOk))) {
     if (td !== day) return json({error: 'notday'}, 403);
     return json({error: c.st === 'on' ? (day < 1 ? 'soon' : 'over') : 'off'}, 403);
   }
