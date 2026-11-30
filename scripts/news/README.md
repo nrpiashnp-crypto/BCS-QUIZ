@@ -77,6 +77,10 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 - ৩০/১১-এ Mac-এ: বাসস ৩৯টা, ইউএনবি চলে; ঢাকা পোস্ট robots.txt-এ নিষেধ (খোলা হয় না); কালের কণ্ঠ আর বাংলানিউজ২৪ যন্ত্র-যাচাইয়ের পাতা দেয় (০টা,
   এড়ানোর চেষ্টা নয়); ফাইন্যান্সিয়াল এক্সপ্রেস ১২০ সেকেন্ডেও খোলে না। দেখা: `python3 scripts/news/chrome_fetch.py [নামের অংশ]`।
 
+## প্রধান সম্পাদকের প্রতিবেদন (দ-১২২, ৩০/১১/২০২৬; `mac/editor_report.py`)
+- সকাল ৭টার পরের প্রথম খেপে `mac_daily` ডাকে (`--if-due`): গতকালের শিরোনাম (ভাণ্ডার), ছাপা (news/day), আটকে (khobor.jsonl), বন্ধ ফিড, খেপ (ship-ledger), এ মাসের push, AI-ডাক, SSD-র খালি জায়গা।
+- ফল শুধু Mac-এ: SSD-র `lyanna-news/logs/reports/<দিন>.html` + `.json`, সঙ্গে Mac-এর এক লাইনের বার্তা। হাতে: `python3 scripts/news/mac/editor_report.py 2026-11-30`।
+
 ## অনুমোদন-সারি (দ-১২০/১২১, ৩০/১১/২০২৬; `mac/review_server.py`)
 - Mac-এর ভেতরে http://127.0.0.1:8765 (launchd `com.lyanna.dainik-review`, plist রিপোর `scripts/news/mac/`-এ)। বাইরে থেকে খোলে না
   (শুধু 127.0.0.1, Host-শিরোনাম যাচাই, প্রতি চাপে চালুর সময়ের গোপন চিহ্ন)। তিন তালিকা: পরামর্শ, আটকে থাকা খবর, নিয়োগের সূত্র।
