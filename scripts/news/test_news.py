@@ -4,6 +4,9 @@ import json
 import sys
 import subprocess
 import tempfile
+import os as _os
+_os.environ["LYANNA_BEATS"] = "off"   # দ-১৩৭: পরীক্ষা আসল রিপোর্টার-খাতায় লেখে না
+
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -1919,6 +1922,66 @@ class Pahara(unittest.TestCase):
         msgs = self.run_at(now, port=False)
         self.assertEqual(len(msgs), 1)
         self.assertIn("অনুমোদন-সারি", msgs[0])
+
+
+class Beats(unittest.TestCase):
+    """দ-১৩৭: রিপোর্টার-খাতা — এক লাইন করে, লিংক/লম্বা লেখা নয়, অচেনা নাম নয়, আজকের মোট।"""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import beat
+        self.b = beat
+        self.td = tempfile.TemporaryDirectory()
+        self.path = Path(self.td.name) / "logs" / "beats.jsonl"
+        self.known = beat.reporters()
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_reporters_file(self):
+        ids = list(self.known)
+        self.assertEqual(len(ids), len(set(ids)))
+        for rid in ("rashed", "mitu", "jui", "tanvir", "nasrin", "abir", "sompadok", "prodhan", "prokashok"):
+            self.assertIn(rid, self.known)
+        repo = Path(__file__).resolve().parents[2]
+        for r in self.known.values():
+            for k in ("name", "role", "beat", "color", "kind"):
+                self.assertTrue(r.get(k), (r["id"], k))
+            if r.get("script"):
+                self.assertTrue((repo / r["script"]).exists(), r["script"])
+
+    def test_record_and_summary(self):
+        t = dt.datetime(2026, 12, 1, 9, 0, tzinfo=self.b.DHAKA)
+        row = self.b.record("rashed", "খবরের ফিড", 12, True, "দেখুন https://x.com/a " + "অ" * 200,
+                            now=t, path=self.path, known=self.known, started=t - dt.timedelta(seconds=40))
+        self.assertEqual(row["n"], 12)
+        self.assertEqual(row["sec"], 40)
+        self.assertNotIn("http", row["note"])
+        self.assertLessEqual(len(row["note"]), 80)
+        self.b.record("rashed", "খবরের ফিড", 3, True, now=t + dt.timedelta(hours=1), path=self.path, known=self.known)
+        self.b.record("mitu", "নোটিশ", 5, False, now=t, path=self.path, known=self.known)
+        self.b.record("rashed", "খবরের ফিড", 7, True, now=t - dt.timedelta(days=1), path=self.path, known=self.known)
+        rows = self.b.read(self.path)
+        self.assertEqual(len(rows), 4)
+        s = {x["id"]: x for x in self.b.summary(rows, self.known, "2026-12-01")}
+        self.assertEqual(s["rashed"]["today"], 15)        # গতকালেরটা গোনা নয়
+        self.assertEqual(s["mitu"]["today"], 0)           # ব্যর্থ চালানো গোনা নয়
+        self.assertFalse(s["mitu"]["ok"])
+        self.assertIsNone(s["abir"]["last"])
+        for x in s.values():                              # দ-১৪১-এর JSON-এ শুধু নিরাপদ ঘর
+            self.assertEqual(set(x), {"id", "name", "role", "kind", "active", "last", "where", "ok", "today"})
+
+    def test_unknown_and_no_place(self):
+        with self.assertRaises(ValueError):
+            self.b.record("keu-na", "x", 1, path=self.path, known=self.known)
+        self.b.safe("keu-na", "x", 1)                     # বটের ভেতরে: ভুলে থামে না
+        self.assertFalse(self.path.exists())
+        orig = self.b.ledger
+        self.b.ledger = lambda root=None: None
+        try:
+            self.assertIsNone(self.b.record("rashed", "x", 1, known=self.known))
+        finally:
+            self.b.ledger = orig
 
 
 if __name__ == "__main__":

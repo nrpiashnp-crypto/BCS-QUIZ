@@ -147,6 +147,8 @@ def run_slot(st: dict, today: dt.date) -> tuple[int, int]:
     new_notices = save_notices(notices)
     st["health"] = health
     log(f"প্রার্থী {len(cands)}, ইঙ্গিত {len(hints)}, উৎস চলে {sum(h['ok'] for h in health)}/{len(health)}")
+    M._beat("mitu", "প্রতিষ্ঠানের নোটিশ-পাতা", len(cands), any(h["ok"] for h in health) or not health,
+            f"উৎস চলে {sum(h['ok'] for h in health)}/{len(health)}")
     seen = st.setdefault("seen", {})
     todo = [c for c in cands if seen.get(c.get("doc") or c["page"], {}).get("status") in (None, "error")
             and seen.get(c.get("doc") or c["page"], {}).get("tries", 0) < MAX_TRIES]
@@ -189,8 +191,10 @@ def run_slot(st: dict, today: dt.date) -> tuple[int, int]:
         fb = fb_leads.leads(today)
         n = fb_leads.to_review(fb, fb_leads.review_dir(), today.isoformat())
         log(f"ফেসবুকের সূত্র {len(fb)}টা" + (f", সারিতে নতুন {n}টা" if n else ""))
+        M._beat("jui", "ফেসবুক-সূত্র (শুধু নাম+গোনা)", len(fb), True)
     except Exception as e:  # noqa: BLE001
         log(f"ফেসবুকের সূত্র পড়া গেল না: {e}")
+        M._beat("jui", "ফেসবুক-সূত্র", 0, False, e.__class__.__name__)
     review_page(st, hints, fb)
     return len(new_ok), new_held
 
