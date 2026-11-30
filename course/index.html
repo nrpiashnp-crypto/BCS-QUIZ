@@ -61,6 +61,7 @@ summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weig
 .dep h2{margin:0 0 6px}
 .dep p{margin:0 0 6px}
 .warn{background:#fff6e0;border-left:3px solid #b7791f;padding:8px 12px;margin:0 0 12px}
+.okb{background:#eaf4ec;border-left:3px solid var(--ok);padding:10px 12px;margin:12px 0}
 .alt{display:inline-flex;align-items:center;min-height:48px;margin:6px 0 0}
 /* জামানতের দিনের পরীক্ষা (গ-৩ক) */
 #depBox:empty{display:none}
@@ -137,12 +138,20 @@ function pull(){if(!logged())return Promise.resolve(false);
     var row=j.rows&&j.rows[0],c=load(KEY);if(!row)return c&&c.ts&&send(),false;
     if(!c||!c.ts||row[2]>c.ts){var d=JSON.parse(row[3]);d.ts=row[2];try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}return true}
     if(c.ts>row[2]||(c.st&&c.st.id!==row[0]))send();return false}).catch(function(){return false})}
+/* জামানতের অবস্থা সার্ভার থেকে (লগইন থাকলে, কোর্স চালু না হলে): টাকা মিলে চালু হলে on/od বসে; লেনদেন নম্বর জমা থাকলে ৩ দিনে ছাড়া নয় */
+function depSync(){var c=load(KEY);if(!DEP_OPEN||!logged()||!c||!c.st||c.on)return Promise.resolve(false);
+  return fetch('/api/dep/me?c='+encodeURIComponent(c.st.id),{credentials:'same-origin',cache:'no-store'}).then(function(r){
+    if(r.status===404)return {};if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var o=c.ps||'',w=c.pw||'';
+    if(j.st==='on'&&j.od){c.on=1;c.od=j.od;delete c.ps;delete c.pw;save(KEY,c,1);return true}
+    if(j.st==='wait'&&j.pay){c.ps=j.pay.st;c.pw=j.pay.why||''}else{delete c.ps;delete c.pw}
+    if((c.ps||'')!==o||(c.pw||'')!==w){save(KEY,c);return true}return false}).catch(function(){return false})}
 var P=null,qp=new URLSearchParams(location.search);
 
 function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
 
 /* রাখা কোর্সের অবস্থা: কত দিন পেরোল */
-function held(c){if(!c||!c.rs||c.on||!DEP_OPEN)return null;var el=(Date.now()-c.rs)/864e5;return el>=HOLD?-1:el}
+function held(c){if(!c||!c.rs||c.on||!DEP_OPEN||c.ps==='sent')return null;var el=(Date.now()-c.rs)/864e5;return el>=HOLD?-1:el}
 
 /* ১. বানানো: পরীক্ষা, বিষয়, কত দিনে */
 function build(o){
@@ -192,7 +201,7 @@ function mine(){
   function day(d){var t={};d[1].forEach(function(x){var T=P.topics[x[0]];(t[T[1]]=t[T[1]]||[]).push(esc(T[0]))});
     var n=d[1].reduce(function(a,x){return a+x[1]},0);
     return '<div class="day"><b>দিন '+bn(d[0])+'</b>: '+bn(n)+'টি নতুন<small>'+Object.keys(t).map(function(s){return esc(nm[s]||s)+': '+t[s].join(', ')}).join('<br>')+'</small></div>'}
-  var remind=DEP_OPEN&&h>=1?'<p class="warn">কোর্সটা আর <b>'+bdate(last)+'</b> পর্যন্ত রাখা আছে। এর মধ্যে জামানত না দিলে ছেড়ে দেওয়া হবে।</p>':'';
+  var remind=c.ps==='bad'?'<p class="warn">আগের লেনদেনটা মেলেনি'+(c.pw?': '+esc(c.pw):'')+'। জামানতের পাতায় আবার নম্বরটা দিন।</p>':DEP_OPEN&&h>=1?'<p class="warn">কোর্সটা আর <b>'+bdate(last)+'</b> পর্যন্ত রাখা আছে। এর মধ্যে জামানত না দিলে ছেড়ে দেওয়া হবে।</p>':'';
   V.innerHTML=remind+'<h1>আপনার কোর্স: '+esc(G.name)+', '+bn(st.days)+' দিন</h1>'+
   '<ul class="sum"><li>রোজ নতুন প্রশ্ন<span>'+bn(st.per)+'টি</span></li>'+
   '<li>মোট প্রশ্ন<span>'+num(st.tot)+'টি</span></li>'+
@@ -206,7 +215,8 @@ function mine(){
   '<p>জামানত <b>২০০ টাকা</b>। কোর্সের <b>৮০% দিনের পরীক্ষা দিলে</b> আর <b>অর্ধেক দিনের পরীক্ষায় ৫০% নম্বর পেলে</b> কোর্স শেষে <b>১৯০ টাকা ফেরত</b> পাবেন, যে বিকাশ নম্বর থেকে পাঠিয়েছেন সেখানেই। ১০ টাকা লেনদেনের খরচে যায়।</p>'+
   '<p>কোনো দিনের পরীক্ষা বাদ পড়লে নতুন তারিখ বেছে নিয়ে দিতে পারবেন (পুরো কোর্সে ১০টা পর্যন্ত, এক দিনে একটা)।</p>'+
   '<p class="note">এই জামানত আমাদের আয়ের জন্য নয়। উদ্দেশ্য একটাই: আপনি যেন রোজ পড়ায় মন দেন।</p>'+
-  (DEP_OPEN?'<p>কোর্সটা আপনার জন্য <b>'+bdate(last)+'</b> পর্যন্ত রাখা থাকবে। টাকা পৌঁছালে যেদিন চালু হবে, সেদিন দিন ১।</p>'+
+  (c.ps==='sent'?'<p class="okb"><b>লেনদেন নম্বর জমা হয়েছে।</b> টাকা মিলিয়ে কোর্স চালু করা হবে। চালু হলে এই পাতাতেই আজকের কাজ আর দিনের পরীক্ষা আসবে।</p>':
+  DEP_OPEN?'<p>কোর্সটা আপনার জন্য <b>'+bdate(last)+'</b> পর্যন্ত রাখা থাকবে। টাকা পৌঁছালে যেদিন চালু হবে, সেদিন দিন ১।</p>'+
   '<a class="go" href="/course/jamanat/?c='+encodeURIComponent(st.id)+'">এখন জামানত দিন</a>':
   '<p>জামানত নেওয়া কয়েক দিনের মধ্যে চালু হবে। ততদিন কোর্সটা এই ফোনে রাখা থাকবে।</p>')+
   '<p class="note">জামানত না দিলেও টপিক ধরে অনুশীলন, বিগত প্রশ্ন আর খোঁজা ফ্রি।</p></div>'+
@@ -414,7 +424,7 @@ function depReview(day){
 function start(){var c=load(KEY);
   if(c&&c.on&&!qp.get('new'))(location.hash==='#prog'?prog:today)();else if(qp.get('new')||qp.get('g')||!c||held(c)===-1)build();else mine()}
 /* লগইন থাকলে আগে সার্ভারের কোর্স (২.৫ সেকেন্ড পর্যন্ত অপেক্ষা), তারপর আঁকা; দেরিতে এলে প্রশ্নের মাঝে না থাকলে আবার আঁকা */
-getJSON('/courses/pool.json').then(function(j){P=j;var drawn=0,pr=pull();
+getJSON('/courses/pool.json').then(function(j){P=j;var drawn=0,pr=pull().then(function(ch){return depSync().then(function(d){return ch||d})});
   Promise.race([pr,new Promise(function(ok){setTimeout(ok,logged()?2500:0)})]).then(function(){drawn=1;start()});
   pr.then(function(ch){if(ch&&drawn&&!qp.get('new')&&!document.querySelector('.rn-op'))start()})},
   function(){V.innerHTML='<h1>নিজের কোর্স বানান</h1><p>কোর্সের তালিকা আনা গেল না। নেট দেখে পাতাটা আবার খুলুন।</p>'});
