@@ -105,6 +105,10 @@ def main():
         os.makedirs(os.path.dirname(o.out), exist_ok=True)
         with open(o.out, "w", encoding="utf-8") as f:
             f.write(txt + "\n")
+        # গ-৪গ: জামানতের দিনের পরীক্ষার সূচি একই সংস্করণে (না মিললে সার্ভার ধীর পথে যায়)
+        import subprocess
+        r = subprocess.run(["node", "tools/course/build_qref.mjs"], capture_output=True, text=True, cwd=SITE)
+        print("  qref:", (r.stdout or r.stderr).strip() or "node পাওয়া যায়নি — হাতে চালান: node tools/course/build_qref.mjs")
 
 
 if __name__ == "__main__":

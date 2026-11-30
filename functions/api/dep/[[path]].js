@@ -103,9 +103,29 @@ function seeded(list, key) {
 const CACHE = new Map();
 function cached(load, p) { if (!CACHE.has(p)) CACHE.set(p, Promise.resolve(load(p)).catch(e => { CACHE.delete(p); throw e; })); return CACHE.get(p); }
 const LISTS = new Map();
+export function _clear() { CACHE.clear(); LISTS.clear(); } // শুধু পরীক্ষায়
 function topicQs(load, pool, tid) {
   if (!LISTS.has(tid)) LISTS.set(tid, topicRead(load, pool, tid).catch(e => { LISTS.delete(tid); throw e; }));
   return LISTS.get(tid);
+}
+/* গ-৪গ: courses/qref.json (tools/course/build_qref.mjs) থেকে টপিকের i…i+k ঘরের প্রশ্ন — শুধু যে ফাইলে সেগুলো আছে সেগুলোই নামে।
+   সূচির ফাইল-দৈর্ঘ্য আসল ফাইলের সঙ্গে না মিললে (প্রশ্ন তোলার পরে সূচি পুরোনো) পুরো টপিক পড়া (topicRead)। */
+async function topicSlice(load, pool, tid, s, k) {
+  let R = null;
+  try { R = (await cached(load, '/courses/qref.json')); } catch (e) { R = null; }
+  const r = R && R.v === pool.v && R.t && R.t[tid];
+  if (r) {
+    const names = r[0] ? r[0].split(' ') : [], lens = r[1] ? r[1].split(' ').map(Number) : [];
+    const want = (r[2] ? r[2].split(' ') : []).slice(s, s + k).map(x => x.split('.').map(Number));
+    const need = [...new Set(want.map(w => w[0]))];
+    const got = new Map(await Promise.all(need.map(async fi => [fi, await cached(load, '/subject/data/t/' + tid + '/' + names[fi] + '.json')])));
+    if (need.every(fi => Array.isArray(got.get(fi)) && got.get(fi).length === lens[fi])) {
+      const out = want.map(([fi, pos]) => got.get(fi)[pos]).filter(q => q && q.id && q.q)
+        .map(q => ({id: q.id, q: q.q, o: q.o, a: q.a, e: q.e}));
+      if (out.length === want.length) return out;
+    }
+  }
+  return (await topicQs(load, pool, tid)).slice(s, s + k).map(({id, q, o, a, e}) => ({id, q, o, a, e}));
 }
 async function topicRead(load, pool, tid) {
   const T = pool.topics[tid];
@@ -125,8 +145,7 @@ export async function dayQs(load, c, d) {
   for (let i = 0; i < d - 1; i++) rt[i][1].forEach(([t, k]) => { off[t] = (off[t] || 0) + k; });
   const out = [];
   for (const [t, k] of rt[d - 1][1]) {
-    const L = await topicQs(load, pool, t), s = off[t] || 0;
-    L.slice(s, s + k).forEach(q => out.push({...q, t}));
+    (await topicSlice(load, pool, t, off[t] || 0, k)).forEach(q => out.push({...q, t}));
   }
   return out.slice(0, CFG.max);
 }

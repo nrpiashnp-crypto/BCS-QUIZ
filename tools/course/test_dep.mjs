@@ -3,7 +3,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {handle, dayQs, dayOf, dayEnd, CFG, SCHEMA, goal, TICKS, TV, HOLD, ended} from '../../functions/api/dep/[[path]].js';
+import {handle, dayQs, _clear, dayOf, dayEnd, CFG, SCHEMA, goal, TICKS, TV, HOLD, ended} from '../../functions/api/dep/[[path]].js';
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
@@ -339,5 +339,49 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 20, qid: st.b.qs[1].id, pick: 0}, now: T(21, 0, 12)})).s, 403, 'জমার পরে নয়');
   assert.equal((await call('/api/dep/ans', {tok: 'tokB', body: {c: C, day: 19, qid: q.id, pick: 0}, now: T(21, 0, 12)})).s, 403, 'না-শুরু দিনে নয়');
   ok('রাত ১২টা পেরোলেও চলতি পরীক্ষার দাগ আর জমা শুরুর দিনে; নতুন শুরু শুধু সেদিন');
+}
+// গ-৪গ: দিনের প্রশ্ন courses/qref.json দিয়ে — পুরো টপিক পড়ার সঙ্গে হুবহু এক, অথচ ফাইল অল্প; সূচি পুরোনো হলে পুরোনো পথ
+{
+  const {createRequire} = await import('node:module'), req = createRequire(import.meta.url);
+  const LC = req('../../js/course.js'), LQ = req('../../js/search-norm.js');
+  const pool = load('/courses/pool.json');
+  let lists = {}, LD = load;
+  const full = tid => lists[tid] || (lists[tid] = (() => {
+    const T = pool.topics[tid], t = load('/subject/idx/' + T[1] + '.json').t.find(x => x.id === tid);
+    const sets = (t.sets || []).map(x => x[0]).filter(s => /^[bx]\d+$/.test(s));
+    return LC.topicList(sets.map(s => [s, LD('/subject/data/t/' + tid + '/' + s + '.json')]), LQ.norm);
+  })());
+  const ref = (c, d) => {
+    const al = JSON.parse(c.al), opt = JSON.parse(c.opt), st = {al, sj: al.map(a => pool.topics[a[0]][1]), subj: opt.subj, per: opt.per, dn: al.map(() => 0)};
+    const rt = LC.routine(st, d), off = {}, out = [];
+    if (rt.length < d) return [];
+    for (let i = 0; i < d - 1; i++) rt[i][1].forEach(([t, k]) => { off[t] = (off[t] || 0) + k; });
+    for (const [t, k] of rt[d - 1][1]) full(t).slice(off[t] || 0, (off[t] || 0) + k).forEach(q => out.push([q.id, q.q, q.a, q.e]));
+    return out.slice(0, CFG.max);
+  };
+  let maxF = 0, sumF = 0, days = 0;
+  for (let d = 1; d <= 30; d++) {
+    _clear();
+    const seen = new Set(), L = p => { seen.add(p); return load(p); };
+    const got = await dayQs(L, c1, d);
+    assert.deepEqual(got.map(q => [q.id, q.q, q.a, q.e]), ref(c1, d), 'দিন ' + d);
+    const f = [...seen].filter(p => p.startsWith('/subject/')).length;
+    maxF = Math.max(maxF, f); sumF += f; days++;
+  }
+  assert.ok(maxF <= 20, 'এক দিনে ফাইল ' + maxF);
+  // সূচি পুরোনো: একটা ফাইলে প্রশ্ন বাড়লে সেই টপিক পুরোনো পথে, ফল তবু হুবহু
+  _clear();
+  const t1 = JSON.parse(c1.al)[0][0], f1 = load('/courses/qref.json').t[t1][0].split(' ')[0];
+  const bump = p => { const x = load(p); return p === '/subject/data/t/' + t1 + '/' + f1 + '.json' ? [...x, {id: 'qzzzzzzzzzz', q: 'নতুন প্রশ্ন', o: ['ক', 'খ'], a: 0}] : x; };
+  const g1 = await dayQs(bump, c1, 1), plain = ref(c1, 1);
+  lists = {}; LD = bump; const want = ref(c1, 1); lists = {}; LD = load;
+  assert.deepEqual(g1.map(q => q.id), want.map(q => q[0]), 'সূচি পুরোনো হলে পুরো পড়ার ফল');
+  assert.ok(g1.some(q => q.id === 'qzzzzzzzzzz') === want.some(q => q[0] === 'qzzzzzzzzzz'));
+  void plain;
+  _clear();
+  const noIdx = p => { if (p === '/courses/qref.json') throw new Error('নেই'); return load(p); };
+  assert.deepEqual((await dayQs(noIdx, c1, 2)).map(q => q.id), ref(c1, 2).map(q => q[0]), 'সূচি না থাকলে');
+  _clear();
+  ok('qref: ৩০ দিন পুরো-পড়ার সঙ্গে হুবহু; এক দিনে টপিকের ফাইল সর্বোচ্চ ' + maxF + ', গড় ' + (sumF / days).toFixed(1) + '; সূচি পুরোনো বা না থাকলে পুরোনো পথ');
 }
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');
