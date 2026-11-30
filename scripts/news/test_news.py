@@ -882,8 +882,10 @@ class IssueTest(unittest.TestCase):
     def test_prep(self):
         """দ-৩১: LY Course-এর রুটিন শুধু পড়ে প্রস্তুতির সারি — শুরুর আগে গোনা, চলাকালে আজকের কাজ, শেষ হলে বাদ।"""
         import issue
+        import os
         import prep
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ):
+            os.environ.pop("LYANNA_DATA", None)        # Mac-এ আসল Lyanna_data-র রুটিন যেন না পড়ে (৩০/১১ রাতে এতে পড়েছিল)
             root = Path(td) / "BCS-QUIZ"
             rd = Path(td) / "Lyanna_data" / prep.ROUTINES
             common.write_json(rd / "merito-pb2.json", {"batch": "পেট্রোবাংলা-২", "start": "2026-12-05", "end": "2027-02-03",
@@ -1490,6 +1492,58 @@ class UpdateRun(unittest.TestCase):
             self.assertEqual(idx["days"][0]["n"], 2)
             ai_rows = (state / "ai-calls.jsonl").read_text().splitlines()
             self.assertEqual(len(ai_rows), len(calls))                # প্রতিটা AI-ডাক খাতায়
+
+    def test_held_goes_to_review_then_approved_prints(self):
+        """দ-১২১: এক উৎসের ঘটনা অনুমোদন-সারিতে; ✅ পেলে পরের ঘণ্টায় ছাপা (উদ্ধৃতি মেলানো তবুও); ❌ হলে নয়।"""
+        import os
+        import pool
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import review_server as rs
+        ev = self.EV["rem"]
+        pages = {ev["urls"][0]: ev["pages"][0]}
+
+        def fake_get(url, **kw):
+            if url in pages:
+                return pages[url].encode()
+            raise OSError("no")
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            db_path, state, rdir = tmp / "pool.sqlite", tmp / "state", tmp / "review"
+            t1 = dt.datetime(2026, 12, 2, 9, 5, tzinfo=common.DHAKA)
+
+            def run(at):
+                with mock.patch.dict(os.environ, {"LYANNA_POOL": str(db_path), "LYANNA_NEWS_STATE": str(state),
+                                                  "LYANNA_REVIEW_DIR": str(rdir)}), \
+                     mock.patch.object(common, "http_get", side_effect=fake_get), \
+                     mock.patch.object(pick, "gemini_json", side_effect=self._fake_gemini(calls)), \
+                     mock.patch.object(build, "NEWS_DIR", tmp), \
+                     mock.patch.object(run_daily, "NEWS_DIR", tmp), \
+                     mock.patch.object(run_daily, "build_pages"), \
+                     mock.patch.object(run_daily, "now_dhaka", return_value=at), \
+                     mock.patch.object(build, "now_dhaka", return_value=at), \
+                     mock.patch.object(sys, "argv", ["x", "--update", "--summary", str(tmp / "s.md")]):
+                    return run_daily.main()
+            db = pool.connect(db_path)
+            pool.ingest(db, [{"id": "r0", "src": "a.com", "kind": "news", "lang": "bn", "title": ev["titles"][0],
+                              "desc": "d", "url": ev["urls"][0], "time": (t1 - dt.timedelta(minutes=3)).isoformat()}], [],
+                        t1 - dt.timedelta(minutes=3))
+            db.close()
+            self.assertEqual(run(t1), 0)
+            self.assertFalse((tmp / "day/2026-12-02.json").exists())          # এক উৎস → ছাপা নয়
+            held = rs.pending(rdir, "khobor")
+            self.assertEqual(len(held), 1)
+            self.assertEqual(run(t1 + dt.timedelta(hours=1)), 0)               # আবার চালালে সারিতে নকল নয়
+            self.assertEqual(len(rs.items(rdir, "khobor")), 1)
+            rs.decide(rdir, "khobor", held[0]["id"], "yes")
+            self.assertEqual(run(t1 + dt.timedelta(hours=2)), 0)
+            day = json.loads((tmp / "day/2026-12-02.json").read_text())
+            self.assertEqual(len(day["top"]), 1)
+            self.assertIn("রেমিট্যান্স", day["top"][0]["title"])
+            self.assertTrue(day["top"][0]["facts"])                            # উদ্ধৃতি মিলে টিকে থাকা তথ্য
+            n = len(calls)
+            self.assertEqual(run(t1 + dt.timedelta(hours=3)), 0)               # একবারই
+            self.assertEqual(len(calls), n)
 
 
 class ChromeFetch(unittest.TestCase):
