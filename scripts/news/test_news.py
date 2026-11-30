@@ -1137,5 +1137,52 @@ class Gate(unittest.TestCase):
         self.assertEqual(sum(len(p) for p in lane.pushes) + len(lane.stock), 27)  # কিছু হারায়নি
 
 
+class Pool(unittest.TestCase):
+    """দ-১০৮: ঘণ্টার ভাণ্ডার (scripts/news/pool.py)।"""
+    def setUp(self):
+        import pool
+        self.p = pool
+        self.db = pool.connect(Path(tempfile.mkdtemp()) / "pool.sqlite")
+        self.t = dt.datetime(2026, 12, 2, 9, 5, tzinfo=pool.DHAKA)
+
+    def it(self, url, title="খবর", time="2026-12-02T08:00:00+06:00"):
+        return {"id": "x", "src": "প্রথম আলো", "kind": "news", "lang": "bn", "title": title, "desc": "d", "url": url, "time": time}
+
+    def test_urlkey(self):
+        k = self.p.urlkey
+        self.assertEqual(k("https://www.ex.bd/a/1/"), k("http://ex.bd/a/1?utm_source=fb#top"))
+        self.assertNotEqual(k("https://gov.bd/news.php?id=1"), k("https://gov.bd/news.php?id=2"))
+        self.assertEqual(k("https://gov.bd/n?id=1&lang=bn"), k("https://gov.bd/n?lang=bn&id=1&fbclid=z"))
+
+    def test_same_feed_twice_no_dupes(self):
+        items = [self.it("https://ex.bd/a/1"), self.it("https://ex.bd/a/2", "দুই")]
+        health = [{"name": "প্রথম আলো", "ok": True, "n": 2}]
+        self.assertEqual(self.p.ingest(self.db, items, health, self.t), 2)
+        later = self.t + dt.timedelta(hours=1)
+        again = [self.it("https://www.ex.bd/a/1/?utm_medium=x", "খবর (হালনাগাদ শিরোনাম)"), items[1]]
+        self.assertEqual(self.p.ingest(self.db, again, health, later), 0)
+        row = self.db.execute("SELECT * FROM items WHERE url=?", ("https://ex.bd/a/1",)).fetchone()
+        self.assertEqual(row["title"], "খবর")                     # প্রথম দেখা লেখা অটুট
+        self.assertEqual(row["last_seen"], later.isoformat(timespec="seconds"))
+        self.assertEqual(self.p.ingest(self.db, [self.it("https://ex.bd/a/3", "তিন")], health, later), 1)
+        self.assertEqual([x["title"] for x in self.p.items_between(self.db, later)], ["তিন"])
+        self.assertEqual(len(self.p.items_between(self.db, self.t, later)), 2)
+
+    def test_feed_health(self):
+        ok = [{"name": "ক", "ok": True, "n": 3}]
+        self.p.ingest(self.db, [], ok, self.t)
+        later = self.t + dt.timedelta(hours=2)
+        self.p.ingest(self.db, [], [{"name": "ক", "ok": False, "error": "৪০৩"}], later)
+        f = dict(self.db.execute("SELECT * FROM feeds WHERE name='ক'").fetchone())
+        self.assertEqual(f["last_ok"], self.t.isoformat(timespec="seconds"))   # শেষ সফল সময় থাকে
+        self.assertEqual(f["last_try"], later.isoformat(timespec="seconds"))
+        self.assertEqual(f["last_error"], "৪০৩")
+        self.assertEqual(self.p.stats(self.db)["items"], 0)
+
+    def test_run_without_place_writes_nothing(self):
+        with mock.patch.object(self.p, "default_path", return_value=None):
+            self.assertIsNone(self.p.run(self.t))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
