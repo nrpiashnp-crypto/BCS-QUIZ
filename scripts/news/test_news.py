@@ -1664,6 +1664,62 @@ class ChromeFetch(unittest.TestCase):
                 self.assertTrue(chrome_fetch.Fetcher(chrome="", profile=None).pages_for(f), f["name"])
 
 
+class EditorReport(unittest.TestCase):
+    """দ-১২২: প্রধান সম্পাদকের প্রতিবেদন — সংখ্যা খাতার সঙ্গে মেলে, অন্য দিনের সারি গোনে না, ফাইল লেখে।"""
+
+    def test_report_matches_ledgers(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import editor_report as er
+        import pool
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            db = pool.connect(t / "pool.sqlite")
+            D = pool.DHAKA
+            day = dt.datetime(2026, 11, 30, 10, tzinfo=D)
+            items = [{"url": f"https://a.bd/{i}", "src": "প্রথম আলো", "title": f"খবর {i}"} for i in range(5)]
+            items += [{"url": "https://b.bd/1", "src": "বিবিসি বাংলা", "title": "অন্য"}]
+            pool.ingest(db, items, [{"name": "প্রথম আলো", "ok": True, "n": 5},
+                                    {"name": "বাসস", "ok": False, "error": "ফিড নয়"}], day)
+            pool.ingest(db, [{"url": "https://a.bd/next", "src": "প্রথম আলো", "title": "পরের দিন"}], [],
+                        day + dt.timedelta(days=1))
+            db.close()
+            repo = t / "repo"
+            (repo / "news" / "day").mkdir(parents=True)
+            (repo / "news" / "day" / "2026-11-30.json").write_text(json.dumps({"top": [{}, {}], "more": [{}]}), encoding="utf-8")
+            rev = t / "review"; rev.mkdir()
+            (rev / "khobor.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in [
+                {"id": "x", "date": "2026-11-30", "title": "আটকে ১"}, {"id": "y", "date": "2026-11-29", "title": "আগের"}]) + "\n",
+                encoding="utf-8")
+            logs = t / "logs"; logs.mkdir()
+            (logs / "ai-calls.jsonl").write_text('{"ts":"2026-11-30T09:00:00+06:00"}\n{"ts":"2026-11-30T14:00:00+06:00"}\n'
+                                                 '{"ts":"2026-11-29T22:00:00+06:00"}\n', encoding="utf-8")
+            led = t / "ship-ledger.jsonl"
+            led.write_text("\n".join(json.dumps(r) for r in [
+                {"ts": "2026-11-30T07:05:00+06:00", "slot": "2026-11-30@07", "month": "2026-11", "result": "push"},
+                {"ts": "2026-11-30T14:05:00+06:00", "slot": "2026-11-30@14", "month": "2026-11", "result": "fail"},
+                {"ts": "2026-11-30T18:05:00+06:00", "slot": "2026-11-30@18", "month": "2026-11", "result": "push"},
+                {"ts": "2026-11-29T22:05:00+06:00", "slot": "2026-11-29@22", "month": "2026-11", "result": "push"}]) + "\n")
+            r = er.gather("2026-11-30", pool_db=t / "pool.sqlite", repo=repo, logs=logs, review=rev, ledger=led,
+                          ssd_root=t, now=dt.datetime(2026, 12, 1, 7, 30, tzinfo=D))
+            self.assertEqual(r["headlines"], 6)
+            self.assertEqual(r["by_src"], {"প্রথম আলো": 5, "বিবিসি বাংলা": 1})
+            self.assertEqual(r["printed"], 3)
+            self.assertEqual(r["held"], 1)
+            self.assertEqual([f["name"] for f in r["feeds_down"]], ["বাসস"])
+            self.assertEqual((r["pushes"], r["push_fails"]), (2, 1))
+            self.assertEqual(r["ai_calls"], 2)
+            self.assertIsNotNone(r["ssd_free_gb"])
+            out = t / "reports"
+            self.assertEqual(er.due(dt.datetime(2026, 12, 1, 6, 59, tzinfo=D), out), None)
+            self.assertEqual(er.due(dt.datetime(2026, 12, 1, 7, 1, tzinfo=D), out), "2026-11-30")
+            p = er.write(r, out)
+            h = p.read_text(encoding="utf-8")
+            self.assertIn("৬", h)
+            self.assertIn("বাসস", h)
+            self.assertEqual(er.due(dt.datetime(2026, 12, 1, 9, tzinfo=D), out), None)   # দিনে একবারই
+            self.assertEqual(json.loads((out / "2026-11-30.json").read_text(encoding="utf-8"))["printed"], 3)
+
+
 class ReviewQueue(unittest.TestCase):
     """দ-১২০: অনুমোদন-সারি — শুধু 127.0.0.1, ✅/❌ খাতায়, চিহ্ন ছাড়া নয়, দিনে একবার বার্তা।"""
 
