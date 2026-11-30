@@ -1,6 +1,6 @@
 # Mac-এর সময়সূচি (দ-১৩১, ৩০/১১/২০২৬)
 সব `~/Library/LaunchAgents/com.lyanna.*.plist`। দৈনিক লিয়ানার নিজের কাজ **মোটা**; বাকিগুলো অন্য প্রজেক্টের — শুধু তালিকা, হাত নয়।
-মিলিয়ে দেখা: `launchctl list | grep com.lyanna` (দ-১৩১-এর জবে মেলানো হয়েছে; ফল বোর্ডে)।
+মিলিয়ে দেখা: `launchctl list | grep com.lyanna` (৩০/১১ ২২:৪৯-এ মেলানো: ২৩টা চালু; `dainik-pahara` তখনো বসানো হয়নি)।
 
 | launchd নাম | কখন | কী চালায় | কার |
 |---|---|---|---|
@@ -17,8 +17,12 @@
 | com.lyanna.gdrive-firstcopy, namano-dhara (১৮০০) | — | নামানো | সাধারণ |
 | com.lyanna.gemini-viva | ১৪:৩০ | ভাইভা (স্ক্রিপ্ট `~/Downloads`-এ) | অন্য |
 | com.lyanna.image/video/music-watch | — | মিডিয়া | LY Video |
+| com.lyanna.jobs-bot | — | পুরোনো নিয়োগ-বট (এখন নিয়োগ চলে `news`-এর ভেতরে `mac_jobs.py`) | পুরোনো |
+| com.lyanna.office.screen, office.sokal | — | AI অফিস | অন্য |
 | com.lyanna.jagoe | সবসময় | `caffeinate` | সাধারণ |
 | com.lyanna.osi4-pahara (৬০০), remind-sources (২৭০০) | — | পাহারা/মনে করানো | অন্য |
+
+(`fbpathok` ২২:৪৯-এ শেষ-কোড -১৫ দেখাচ্ছিল — LY Data-র, আমাদের নয়।)
 
 ## হৃদস্পন্দন
 - `run.sh` প্রতি খেপের শুরুতে লেখে `/Volumes/LyannaKaj/lyanna-news/logs/heartbeat/news`; না থাকলে পাহারা `news-bot/news-bot.log`-এর বদলের সময় দেখে।
