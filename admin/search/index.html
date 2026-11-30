@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Search log · Lyanna Books</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* Search log (task kh-5): what learners searched and got nothing for. Use it to add new spellings or names.
+   Data: GET /api/admin/search/load?days=N (admin login). Only the normalised search text is kept, never who searched. */
+:root{--paper:#fbfaf7;--ink:#1d1f21;--muted:#5f6366;--rule:#d9d6cf;--card:#fff;--navy:#13294b;--body:'Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+h1{font:400 26px/1.3 'Tiro Bangla',Georgia,serif;margin:0 0 4px}
+h2{font:600 17px/1.4 var(--body);margin:24px 0 6px}
+.sub{color:var(--muted);font-size:14.5px;margin:0 0 12px}
+.days{display:flex;gap:8px;flex-wrap:wrap}
+.days button{min-height:44px;padding:0 14px;border:1px solid var(--rule);background:var(--card);border-radius:3px;font:15px var(--body);cursor:pointer}
+.days button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cols{display:grid;gap:18px}
+@media(min-width:760px){.cols{grid-template-columns:1fr 1fr}}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:15px}
+td{border-bottom:1px solid var(--rule);padding:8px 10px;vertical-align:top}
+td.n{text-align:right;width:56px;color:var(--muted)}
+td a{color:var(--navy)}
+.msg{color:var(--muted)}
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div class="adbar"><a class="adback" href="/admin/">← Admin</a><span class="adname">Search log</span></div>
+<main class="wrap">
+<h1>Search log</h1>
+<p class="sub">Words learners searched on the site. "No result" is the useful list: add the spelling to taxonomy/entities.json in Lyanna_data, or ask LY Quiz &amp; Sheets for the missing topic. Repeated searches of the same word within an hour come from the cache and are not counted.</p>
+<div class="days" id="days"><button type="button" data-d="1">Today</button><button type="button" data-d="7" aria-pressed="true">7 days</button><button type="button" data-d="30">30 days</button></div>
+<div class="cols">
+<section><h2>No result</h2><div id="zero" class="msg">Loading…</div></section>
+<section><h2>Most searched</h2><div id="top" class="msg">Loading…</div></section>
+</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+function table(rows){
+  if(!rows.length)return '<p class="msg">Nothing yet.</p>';
+  return '<table>'+rows.map(function(r){return '<tr><td><a href="/search/?q='+encodeURIComponent(r[0])+'" target="_blank" rel="noopener">'+esc(r[0])+'</a></td><td class="n">'+r[1]+'</td></tr>'}).join('')+'</table>';
+}
+function load(d){
+  [].forEach.call($('days').children,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-d')==d?'true':'false')});
+  fetch('/api/admin/search/load?days='+d,{credentials:'same-origin'}).then(function(r){if(r.status===403)throw 'login';if(!r.ok)throw r.status;return r.json()}).then(function(j){
+    $('zero').className='';$('top').className='';$('zero').innerHTML=table(j.zero);$('top').innerHTML=table(j.top);
+  }).catch(function(e){var m=e==='login'?'Admin login needed. <a href="/account/">Log in</a> with an admin email.':'Could not load ('+esc(e)+').';$('zero').innerHTML=m;$('top').innerHTML=''});
+}
+$('days').addEventListener('click',function(e){var b=e.target.closest('button');if(b)load(b.getAttribute('data-d'))});
+load(7);
+})();
+</script>
+</body>
+</html>

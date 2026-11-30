@@ -90,7 +90,7 @@ ov.innerHTML='<button type="button" class="lys-dim" tabindex="-1" aria-label="�
  '<label class="lys-s">'+ICO('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',18,'#5b5f66')+'<input type="search" aria-label="খুঁজুন" placeholder="পরীক্ষা, বিষয় বা টপিক খুঁজুন" autocomplete="off"></label>'+
  '<a class="lys-me" href="/account/"><span class="lys-mt"><span class="lys-av" aria-hidden="true">'+ICO('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.5 7-5.5s6.2 1.9 7 5.5"/>',24,'#fff')+'</span><span><b>আমার পাতা</b><small class="lys-mw">অগ্রগতি, ভুলের খাতা, লগইন</small></span>'+ICO('<path d="M9 6l6 6-6 6"/>',18,'#8a8f98')+'</span><span class="lys-ms"></span></a>'+
  '<a class="lys-cp" href="/custom/">'+ICO('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',22,'#fff')+'<span><b>নিজের মতো প্রস্তুতি</b><small>পরীক্ষা বা বিষয়, দিন আর সময় বেছে নিন</small></span></a>'+
- '<h3 class="lys-gh">সব সেবা</h3><div class="lys-gs">'+gs+'</div><p class="lys-none" hidden>মেনুতে এই নামে কিছু পাইনি।</p>'+
+ '<div class="lys-sr" hidden></div>'+'<h3 class="lys-gh">সব সেবা</h3><div class="lys-gs">'+gs+'</div><p class="lys-none" hidden>মেনুতে এই নামে কিছু পাইনি।</p>'+
  '<div class="lys-f">'+FOOT.map(function(f){return '<a href="'+f[1]+'">'+f[0]+'</a>'}).join('')+'</div></nav>';
 B.appendChild(ov);
 var mb=h.querySelector('.lys-mb'),nav=ov.querySelector('.lys-m'),inp=ov.querySelector('input'),none=ov.querySelector('.lys-none'),groups=[].slice.call(ov.querySelectorAll('.lys-g'));
@@ -104,7 +104,16 @@ inp.addEventListener('input',function(){var q=norm(inp.value),any=0;[].forEach.c
   [].forEach.call(g.querySelectorAll('li'),function(li){var m=!q||gm||norm(li.textContent).indexOf(q)>=0;li.hidden=!m;if(m)hit++});
   g.hidden=q&&!hit;if(q&&hit){setG(g,true);any=1}});
  if(!q){groups.forEach(function(g,k){g.hidden=false;[].forEach.call(g.querySelectorAll('li'),function(li){li.hidden=false});setG(g,k===(cur<0?0:cur))});any=1}
- none.hidden=!!any});
+ none.hidden=!!any;srch(inp.value)});
+/* টপিক আর পরীক্ষার খোঁজা (খ-৪): প্রথম লেখায় /js/search-norm.js আর /search/idx.json একবার নামে; Enter চাপলে /search/ পাতা */
+var sr=ov.querySelector('.lys-sr'),SP=null,SL=0,st=0;
+function srLoad(){if(SL)return;SL=1;try{var sc=d.createElement('script');sc.src='/js/search-norm.js';sc.onload=function(){fetch('/search/idx.json').then(function(r){return r.json()}).then(function(j){SP=window.LQ.prep(j);srch(inp.value)}).catch(function(){})};d.head.appendChild(sc)}catch(e){}}
+function srch(v){try{v=String(v||'').trim();if(v.length<2){sr.hidden=true;return}srLoad();if(!SP)return;clearTimeout(st);st=setTimeout(function(){
+ var r=window.LQ.find(SP,v,5),h='';r.forEach(function(x){var t=x.k==='t'?SP.idx.t[x.i]:SP.idx.x[x.i];
+  h+=x.k==='t'?'<li><a href="/topic/?t='+encodeURIComponent(t[0])+'"><span>'+esc(t[1])+'</span><small>'+esc((SP.idx.s[t[2]]||[])[1])+'</small></a></li>':'<li><a href="'+esc(t[1])+'"><span>'+esc(t[0])+'</span><small>পরীক্ষা</small></a></li>'});
+ sr.innerHTML='<ul>'+h+'<li class="lys-all"><a href="/search/?q='+encodeURIComponent(v)+'"><span>“'+esc(v)+'” পুরো সাইটে খুঁজুন</span></a></li></ul>';sr.hidden=false;if(r.length)none.hidden=true},120)}catch(e){}}
+inp.addEventListener('focus',srLoad);
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&inp.value.trim()){e.preventDefault();location.href='/search/?q='+encodeURIComponent(inp.value.trim())}});
 var last=null;
 function focusables(){return [].filter.call(nav.querySelectorAll('a[href],button,input'),function(e){return e.offsetParent!==null})}
 function meFill(){try{var me=ov.querySelector('.lys-me'),g=function(k,v){try{return JSON.parse(localStorage.getItem(k)||'null')||v}catch(e){return v}};
