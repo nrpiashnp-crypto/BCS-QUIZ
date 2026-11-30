@@ -477,6 +477,14 @@ def build_site(ds: str, day: dict, with_issue: bool = True) -> None:
         log(f"দৈনিক লিয়ানার সংখ্যা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
     import build_pages  # noqa: E402
     build_pages.build_all()
+    try:                                          # ই-পেপারের PDF (দ-১৩৬খ): পাতা না বদলালে আবার নয়; ভাঙলে খবর আটকায় না
+        import epaper_pdf  # noqa: E402
+        got = epaper_pdf.ensure()
+        if got:
+            log(f"ই-পেপারের PDF: {got[0]}")
+            build_pages.build_all()               # এবার পাতায় "PDF নামান" বোতাম
+    except Exception as e:  # noqa: BLE001
+        log(f"ই-পেপারের PDF বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
     y, m, dd = ds.split("-")
     page = REPO / "news" / y / m / dd / "index.html"
     listed = {x["date"] for x in json.loads((REPO / "news" / "index.json").read_text(encoding="utf-8")).get("days", [])}
