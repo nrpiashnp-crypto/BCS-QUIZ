@@ -167,7 +167,7 @@ def head(title: str, desc: str, path: str, extra_css: str = "") -> str:
 
 
 def foot() -> str:
-    return """<p class="note">সংবাদগুলো আমাদের নিজের ভাষায় লেখা; নাম আর সংখ্যা দুটি সূত্রে মিলিয়ে দেখা হয়েছে। প্রতিটি সংবাদের নিচে তথ্যসূত্রের লিংক দেওয়া আছে।<br><a href="/exams/">পরীক্ষা দিন →</a></p>
+    return """<p class="note">সংবাদগুলো আমাদের নিজের ভাষায় লেখা; নাম আর সংখ্যা মূল সূত্রের সঙ্গে মিলিয়ে দেখা (বড় উৎসে একটি, নইলে দুটি সূত্রে)। প্রতিটি সংবাদের নিচে তথ্যসূত্রের লিংক দেওয়া আছে।<br><a href="/exams/">পরীক্ষা দিন →</a></p>
 </main>
 </body>
 </html>
@@ -250,7 +250,8 @@ def day_page(day: dict, dates: list[str], months: set[str]) -> str:
     total = sum(len(g) for _, g in secs)
     first = (secs[0][1][0]["title"] if secs else "")
     desc = f"{dlabel(date)}-এর গুরুত্বপূর্ণ সংবাদ, পরীক্ষার জন্য: {first}" + (f" আর আরও {bn(total - 1)}টা।" if total > 1 else "")
-    h = [head(f"গুরুত্বপূর্ণ সংবাদ: {dlabel(date)} · লিয়ানা বুকস", desc, day_path(date)), ribbon(),
+    h = [head(f"গুরুত্বপূর্ণ সংবাদ: {dlabel(date)} · লিয়ানা বুকস", desc, day_path(date),
+                 ".sub.upd{font-size:13px;color:#5d5a55;margin-top:-10px}"), ribbon(),
          crumb(("/news/", "সংবাদ"), (None, dlabel(date))),
          f"<h1>{esc(dlabel(date, True))}</h1>\n<p class=\"sub\">{bn(total)}টি গুরুত্বপূর্ণ সংবাদ"
          + (f", {bn(len(secs))} ভাগে" if len(secs) > 1 else "") + "</p>\n" + updated_note(day)]
@@ -452,7 +453,7 @@ ISSUE_CSS = """
 .bx h2 small{font-size:13px;font-weight:400;color:#5d5a55}
 .bx .rw{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:5px 0;border-top:1px solid #e6d3d9;font-size:15px;line-height:1.4;color:#1d1f21;text-decoration:none}
 .bx .rw:first-of-type{border-top:0}
-.bx .rw .g{color:#c8326a;flex:none;font-size:14px}
+.bx .rw .g{color:#13294b;flex:none;font-size:14px}
 .bx .mt{font-size:13px;color:#5d5a55}
 .bx .lt{color:#b3261e;font-weight:600}
 .bx.pp{background:#edf1f8}.bx.pp .rw{border-top-color:#c9d2e3}
@@ -531,9 +532,11 @@ def issue_body(data: dict, fresh: dict | None = None) -> str:
         L.append('<a class="sl dr" href="/news/poramorsho/"><b>ক্যাডারদের পরামর্শ →</b></a>\n')
     if jobs.get("new") or jobs.get("closing"):
         seen, rows = set(), ""
-        for j in [*jobs.get("new", []), *jobs.get("closing", [])][:6]:
+        for j in [*jobs.get("new", []), *jobs.get("closing", [])]:
             if j["id"] in seen:
                 continue
+            if len(seen) >= 4:                 # দ-১৩৩ (Fable): প্রথম পাতায় ≤৪ সারি
+                break
             seen.add(j["id"])
             left = (dt.date.fromisoformat(j["deadline"]) - dt.date.fromisoformat(date)).days if j.get("deadline") else None
             end = (f'শেষ: {_short(j["deadline"])}' if j.get("deadline") else "")
@@ -541,7 +544,7 @@ def issue_body(data: dict, fresh: dict | None = None) -> str:
                 end += ' · <span class="lt">' + ("আজই শেষ" if left == 0 else f"শেষ হচ্ছে, আর {bn(left)} দিন") + "</span>"
             rows += (f'<a class="rw" href="{esc(j["href"])}"><span>{esc(j["org"])} · {esc(j["post"])} · <b>{bn(j["posts"])} পদ</b>'
                      f'<br><span class="mt">{end}</span></span><span class="g">→</span></a>')
-        rows += '<a class="rw" href="/circular/" style="font-weight:600"><span>সব বিজ্ঞপ্তি দেখুন</span><span class="g">→</span></a>'
+        rows += '<a class="rw" href="/circular/" style="font-weight:600"><span>সব চাকরি</span><span class="g">→</span></a>'
         if ICS[0]:
             rows += ('<a class="rw" href="/news/deadlines.ics"><span>সব শেষ তারিখ ফোনের ক্যালেন্ডারে'
                      '<br><span class="mt">খুললে খোলা বিজ্ঞপ্তির শেষ দিনগুলো ক্যালেন্ডারে উঠবে, আগের দিন মনে করাবে</span></span><span class="g">যোগ করুন →</span></a>')
@@ -612,7 +615,7 @@ def poramorsho_page(cards: list[dict]) -> str:
                  + (f" · মূল পোস্ট {esc(when)}" if when else "") + '</p>'
                  f'<p>{esc(c["summary"])}</p>'
                  f'<a href="{esc(c["url"])}" target="_blank" rel="noopener nofollow">মূল পোস্ট →</a></section>\n')
-    h.append(foot().replace("সংবাদগুলো আমাদের নিজের ভাষায় লেখা; নাম আর সংখ্যা দুটি সূত্রে মিলিয়ে দেখা হয়েছে। প্রতিটি সংবাদের নিচে তথ্যসূত্রের লিংক দেওয়া আছে।",
+    h.append(foot().replace("সংবাদগুলো আমাদের নিজের ভাষায় লেখা; নাম আর সংখ্যা মূল সূত্রের সঙ্গে মিলিয়ে দেখা (বড় উৎসে একটি, নইলে দুটি সূত্রে)। প্রতিটি সংবাদের নিচে তথ্যসূত্রের লিংক দেওয়া আছে।",
                              "প্রতিটি সারাংশ প্রকাশ্য পোস্ট থেকে, যাচাইয়ের পরে।"))
     return "".join(h)
 
