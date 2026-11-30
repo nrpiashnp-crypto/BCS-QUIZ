@@ -892,6 +892,51 @@ class IssueTest(unittest.TestCase):
         self.assertEqual(build_pages.latest_block(data, {**fresh, "date": "2026-11-29"}), "")   # একই দিন → নয়
         self.assertEqual(build_pages.latest_block(data, None), "")
 
+    def test_epaper(self):
+        """দ-১৩৬: ই-পেপার — সংখ্যা থেকে পাতা, canonical দিনের পাতা, দরজা শুধু দিনের পাতায়, নমুনা-লেখায় বিল্ড ব্যর্থ, ড্রপ-ক্যাপ অক্ষরগুচ্ছ।"""
+        import issue, epaper
+        self.assertEqual(epaper.cluster("স্পেনের"), "স্পে")
+        self.assertEqual(epaper.cluster("জাতিসংঘ"), "জা")
+        self.assertEqual(epaper.cluster("ক্ষমতা"), "ক্ষ")
+        self.assertEqual(epaper.cluster("২০২৭ সালে"), "")             # সংখ্যা দিয়ে শুরু → ড্রপ-ক্যাপ নয়
+        self.assertEqual(epaper.cluster("“উদ্ধৃতি"), "")
+        self.assertEqual(epaper.cluster("UN"), "")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            dj = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
+            for x in dj["top"] + dj["more"]:
+                x["sources"] = [{"name": "প্রথম আলো", "url": "https://www.prothomalo.com/a"}]
+            dj["more"][0].pop("sources")                                       # সূত্র ছাড়া খবর ই-পেপারে নয়
+            common.write_json(nd / "day" / "2026-11-26.json", dj)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-26", "n": 4}], "latest": "2026-11-26"})
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            changed = build_pages.build_all(nd, root)
+            self.assertIn("news/epaper/2026-11-27/index.html", changed)
+            ep = (nd / "epaper" / "2026-11-27" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('<link rel="canonical" href="https://lyannabooks.com/news/2026/11/26/">', ep)
+            self.assertIn("সংখ্যা ১", ep)
+            self.assertIn('href="/news/2026/11/26/">দিনের পাতায় ফিরুন', ep)
+            self.assertNotIn("PDF নামান", ep)                                  # PDF না থাকলে বোতাম নেই
+            for w in epaper.FORBIDDEN:
+                self.assertNotIn(w, ep)
+            self.assertNotIn("#c8326a;font-size:1", ep)                         # ছোট লেখায় গোলাপি নয় (Fable-৩ দফা ১)
+            self.assertEqual(ep.count('<article class="st lead"'), 1)
+            self.assertEqual(ep.count("<article "), 3)                          # ৪টার একটায় সূত্র নেই
+            self.assertIn("৩টি খবর", ep)
+            self.assertIn('<th scope="row">', ep)
+            day = (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/news/epaper/2026-11-27/">ই-পেপার রূপে →', day)
+            self.assertNotIn("epaper", (nd / "index.html").read_text(encoding="utf-8"))   # প্রথম পাতায় দরজা নয়
+            iss = json.loads((nd / "issue" / "2026-11-27.json").read_text(encoding="utf-8"))
+            d26 = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
+            d26["top"][0]["title"] = "বর্ষ ১ · সংখ্যা [ক্রম]"
+            with self.assertRaises(ValueError):
+                epaper.render(iss, d26, ["2026-11-27"], root)
+            (nd / "epaper" / "2026-11-27" / "dainik-lyanna-2026-11-27.pdf").write_bytes(b"%PDF")
+            build_pages.build_all(nd, root)
+            self.assertIn("PDF নামান", (nd / "epaper" / "2026-11-27" / "index.html").read_text(encoding="utf-8"))
+
     def test_poramorsho_page(self):
         """দ-১৩০: ✅ কার্ড ৩টার কম হলে পাতা-দরজা নেই; ৩টা হলে পাতা (নাম, ক্যাডার, সারাংশ, মূল পোস্ট নতুন ট্যাবে) আর দরজা।"""
         import issue, advice

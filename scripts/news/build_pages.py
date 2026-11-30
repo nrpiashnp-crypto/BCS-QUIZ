@@ -267,6 +267,8 @@ def day_page(day: dict, dates: list[str], months: set[str]) -> str:
     ym = date[:7]
     if ym in months:
         h.append(f'<p class="mo"><a href="{month_path(ym)}">{esc(mlabel(ym))}-এর সব গুরুত্বপূর্ণ সংবাদ →</a></p>\n')
+    if date in EPAPER:                                        # দ-১৩৬ (Fable-২ দফা ১৫): ই-পেপারের দরজা শুধু দিনের পাতার নিচে
+        h.append(f'<p class="mo"><a href="/news/epaper/{EPAPER[date]}/">ই-পেপার রূপে →</a></p>\n')
     h.append(foot())
     return "".join(h)
 
@@ -468,6 +470,7 @@ ISSUE_SUB = {"bangladesh": "বাংলাদেশ", "international": "আন�
 PORAMORSHO: list[dict] = []   # build_all ভরে: অনুমোদিত পরামর্শ-কার্ড (৩টার কম হলে খালি)
 ISSUES: list[str] = []    # build_all ভরে: যে তারিখের সংখ্যা আছে (নতুন আগে)
 ICS = [False]            # build_all ভরে: /news/deadlines.ics আছে কি না
+EPAPER: dict[str, str] = {}  # build_all ভরে: খবরের দিন → ই-পেপারের সংখ্যার দিন (দ-১৩৬)
 
 
 def issue_path(date: str) -> str:
@@ -781,6 +784,11 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         if write(root / "news" / rel, text):
             changed.append(f"news/{rel}")
 
+    EPAPER.clear()                                            # দ-১৩৬: আগে জানা দরকার, দিনের পাতায় দরজা বসবে
+    for p in sorted((nd / "issue").glob("????-??-??.json")):
+        nd_date = (read_json(p).get("news_date") or p.stem)
+        if (nd / "day" / f"{nd_date}.json").exists():
+            EPAPER[nd_date] = p.stem
     days = {}
     for d in dates:
         f = nd / "day" / f"{d}.json"
@@ -819,8 +827,13 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         put("poramorsho/index.html", poramorsho_page(PORAMORSHO))
     issues = {p.stem: read_json(p) for p in sorted((nd / "issue").glob("????-??-??.json"))}
     ISSUES[:] = sorted(issues, reverse=True)
+    import epaper                                             # দ-১৩৬: ছাপা-পত্রিকা রূপ
     for d, data in issues.items():
         put(f"sonkhya/{d}/index.html", issue_page(data))
+        nd_date = data.get("news_date") or d
+        if EPAPER.get(nd_date) == d and nd_date in days:
+            pdf = (root / "news" / "epaper" / d / f"dainik-lyanna-{d}.pdf").exists()
+            put(f"epaper/{d}/index.html", epaper.render(data, days[nd_date], list(issues), root, pdf))
     if ISSUES:                                                # বিষয়ের পাতা শুধু সর্বশেষ সংখ্যার (দ-২৩)
         cur_i = issues[ISSUES[0]]
         for sub in cur_i.get("subjects", []):
