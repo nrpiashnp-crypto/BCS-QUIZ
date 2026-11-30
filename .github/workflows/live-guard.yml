@@ -61,3 +61,15 @@ jobs:
             exit 1
           fi
           echo "ঠিক আছে ✓ PR বটের ফোল্ডারে হাত দেয়নি।"
+
+  # অঙ্কের পাহারা (PIASH, ২০২৬-১১-৩০): পড়ার পাতায় "\frac{3}{5}" কাঁচা দেখানোর পরে।
+  # প্রশ্নে $…$-এর বাইরে LaTeX, অন্য সাইট থেকে তোলা তিন-জোড়া অঙ্ক, বা অঙ্কওয়ালা পাতায় js/math.js না থাকলে লাল।
+  # কী ভুল আর কোথায়, লগে বাংলায় লেখা থাকে। নিজে চালাতে: python3 tools/math_check.py
+  math-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: কোথাও কাঁচা LaTeX (\frac, \sqrt …) দেখাবে কি না
+        run: python3 tools/math_check.py
