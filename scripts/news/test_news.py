@@ -1217,5 +1217,132 @@ class Update(unittest.TestCase):
         self.assertEqual(b.left(t + dt.timedelta(days=1)), 3)                             # পরের দিন নতুন হিসাব
 
 
+class UpdateRun(unittest.TestCase):
+    """দ-১০৯খ: run_daily --update — একই শিরোনামে দ্বিতীয়বার AI-ডাক ০; নতুন ১টা এলে ১টা যোগ, পুরোনো অক্ষত।"""
+
+    EV = {
+        "rem": dict(urls=("https://a.com/r", "https://b.com/r"), topic="অক্টোবরের রেমিট্যান্স",
+                    pages=("<p>Remittance stood at $2.87 billion in October, Bangladesh Bank data showed on Sunday. "
+                           "In September inflow was $2.76 billion.</p>",
+                           "<p>অক্টোবরে প্রবাসীরা ২৮৭ কোটি ডলার পাঠিয়েছেন বলে বাংলাদেশ ব্যাংকের হালনাগাদ তথ্যে দেখা যায়। "
+                           "সেপ্টেম্বরে এসেছিল ২৭৬ কোটি ডলার।</p>"),
+                    titles=("Remittance $2.87b", "রেমিট্যান্স ২৮৭ কোটি"),
+                    item={"title": "অক্টোবরে রেমিট্যান্স ২৮৭ কোটি ডলার", "short": "গত মাসে প্রবাসী আয় ২৮৭ কোটি ডলার।",
+                          "detail": "বাংলাদেশ ব্যাংকের হিসাবে অক্টোবরে প্রবাসী আয় দাঁড়িয়েছে ২৮৭ কোটি ডলারে। আগের মাসে ছিল ২৭৬ কোটি ডলার।",
+                          "exam_point": "অক্টোবরে রেমিট্যান্স ২৮৭ কোটি ডলার, সেপ্টেম্বরে ২৭৬ কোটি। হিসাব বাংলাদেশ ব্যাংকের।",
+                          "facts": [("রেমিট্যান্স", "২৮৭ কোটি ডলার", "$2.87 billion in October", "প্রবাসীরা ২৮৭ কোটি ডলার পাঠিয়েছেন"),
+                                    ("সেপ্টেম্বরে", "২৭৬ কোটি ডলার", "$2.76 billion", "সেপ্টেম্বরে এসেছিল ২৭৬ কোটি ডলার"),
+                                    ("তথ্যের উৎস", "বাংলাদেশ ব্যাংক", "Bangladesh Bank data", "বাংলাদেশ ব্যাংকের হালনাগাদ")]}),
+        "exp": dict(urls=("https://c.com/e", "https://d.com/e"), topic="অক্টোবরের রপ্তানি",
+                    pages=("<p>Exports stood at $3.12 billion in October, Export Promotion Bureau data showed on Monday. "
+                           "In September exports were $3.05 billion.</p>",
+                           "<p>অক্টোবরে রপ্তানি আয় ৩১২ কোটি ডলার বলে রপ্তানি উন্নয়ন ব্যুরোর তথ্যে দেখা যায়। "
+                           "সেপ্টেম্বরে রপ্তানি ছিল ৩০৫ কোটি ডলার।</p>"),
+                    titles=("Exports $3.12b", "রপ্তানি ৩১২ কোটি"),
+                    item={"title": "অক্টোবরে রপ্তানি আয় ৩১২ কোটি ডলার", "short": "গত মাসে রপ্তানি আয় ৩১২ কোটি ডলার।",
+                          "detail": "রপ্তানি উন্নয়ন ব্যুরোর হিসাবে অক্টোবরে রপ্তানি আয় ৩১২ কোটি ডলার। আগের মাসে ছিল ৩০৫ কোটি ডলার।",
+                          "exam_point": "অক্টোবরে রপ্তানি ৩১২ কোটি ডলার, সেপ্টেম্বরে ৩০৫ কোটি। হিসাব রপ্তানি উন্নয়ন ব্যুরোর।",
+                          "facts": [("রপ্তানি", "৩১২ কোটি ডলার", "$3.12 billion in October", "রপ্তানি আয় ৩১২ কোটি ডলার"),
+                                    ("সেপ্টেম্বরে", "৩০৫ কোটি ডলার", "$3.05 billion", "রপ্তানি ছিল ৩০৫ কোটি ডলার"),
+                                    ("তথ্যের উৎস", "রপ্তানি উন্নয়ন ব্যুরো", "Export Promotion Bureau data", "রপ্তানি উন্নয়ন ব্যুরোর তথ্যে")]}),
+    }
+
+    def _pool_add(self, db_path, key, now):
+        import pool
+        ev = self.EV[key]
+        items = [{"id": f"{key}{n}", "src": u.split("/")[2], "kind": "news", "lang": "bn", "title": t, "desc": "d",
+                  "url": u, "time": now.isoformat()} for n, (u, t) in enumerate(zip(ev["urls"], ev["titles"]))]
+        db = pool.connect(db_path)
+        pool.ingest(db, items, [], now)
+        db.close()
+
+    def _fake_gemini(self, calls):
+        def fake(prompt, models, **kw):
+            calls.append(prompt[:40])
+            if "প্রুফ-রিডার" in prompt:
+                return {"fixes": []}
+            if "শিরোনাম (JSON" in prompt:
+                start = prompt.index('[{"i"')
+                rows, _ = json.JSONDecoder().raw_decode(prompt[start:])
+                out = []
+                for key, ev in self.EV.items():
+                    idx = [r["i"] for r in rows if r["t"] in ev["titles"]]
+                    if idx:
+                        out.append({"items": idx, "topic": ev["topic"], "category": "economy", "score": 8, "section": "bd"})
+                return {"groups": out}
+            res = []
+            for n in range(1, 4):
+                if f"[ঘটনা {n}]" not in prompt:
+                    break
+                block = prompt.split(f"[ঘটনা {n}]", 1)[1]
+                head = block.split("=====", 1)[0]
+                ev = next(e for e in self.EV.values() if e["topic"] in head)
+                src0 = block.split("[src 0]", 1)[1].split("[src 1]", 1)[0]
+                it = dict(ev["item"])
+                it["facts"] = [{"label": l, "value": v, "evidence": [{"src": 0 if q0 in src0 else 1, "quote": q0},
+                                                                     {"src": 1 if q0 in src0 else 0, "quote": q1}]}
+                               for l, v, q0, q1 in it["facts"]]
+                res.append({"event": n, "category": "economy", "score": 8, "section": "bd", **it})
+            return {"items": res}
+        return fake
+
+    def test_update_hourly(self):
+        import os
+        pages = {u: p for ev in self.EV.values() for u, p in zip(ev["urls"], ev["pages"])}
+
+        def fake_get(url, **kw):
+            if url in pages:
+                return pages[url].encode()
+            raise OSError("no")
+
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            db_path, state = tmp / "pool.sqlite", tmp / "state"
+            t1 = dt.datetime(2026, 12, 2, 9, 5, tzinfo=common.DHAKA)
+
+            def run(at):
+                with mock.patch.dict(os.environ, {"LYANNA_POOL": str(db_path), "LYANNA_NEWS_STATE": str(state)}), \
+                     mock.patch.object(common, "http_get", side_effect=fake_get), \
+                     mock.patch.object(pick, "gemini_json", side_effect=self._fake_gemini(calls)), \
+                     mock.patch.object(build, "NEWS_DIR", tmp), \
+                     mock.patch.object(run_daily, "NEWS_DIR", tmp), \
+                     mock.patch.object(run_daily, "build_pages"), \
+                     mock.patch.object(run_daily, "now_dhaka", return_value=at), \
+                     mock.patch.object(build, "now_dhaka", return_value=at), \
+                     mock.patch.object(sys, "argv", ["x", "--update", "--summary", str(tmp / "s.md")]):
+                    return run_daily.main()
+
+            self._pool_add(db_path, "rem", t1 - dt.timedelta(minutes=3))
+            self.assertEqual(run(t1), 0)
+            day1 = json.loads((tmp / "day/2026-12-02.json").read_text())
+            self.assertEqual([x["id"] for x in day1["top"]], ["2026-12-02-01"])
+            self.assertTrue(day1["partial"])
+            self.assertEqual(quality.check_day(day1), [])
+            n1 = len(calls)
+            self.assertGreaterEqual(n1, 2)
+
+            t2 = t1 + dt.timedelta(hours=1)                          # একই শিরোনাম: AI-ডাক ০, ফাইল অপরিবর্তিত
+            self.assertEqual(run(t2), 0)
+            self.assertEqual(len(calls), n1)
+            self.assertEqual(json.loads((tmp / "day/2026-12-02.json").read_text()), day1)
+
+            t3 = t2 + dt.timedelta(hours=1)                          # নতুন ১টা ঘটনা: ১টা যোগ, পুরোনো অক্ষরে অক্ষরে
+            self._pool_add(db_path, "exp", t3 - dt.timedelta(minutes=3))
+            self.assertEqual(run(t3), 0)
+            day3 = json.loads((tmp / "day/2026-12-02.json").read_text())
+            items3 = day3["top"] + day3["more"]
+            self.assertEqual(len(items3), 2)
+            self.assertEqual(items3[0], day1["top"][0])
+            self.assertEqual(items3[1]["id"], "2026-12-02-02")
+            self.assertIn("রপ্তানি", items3[1]["title"])
+            self.assertEqual(day3["updated"], "2026-12-02T11:05+06:00")
+            self.assertEqual(quality.check_day(day3), [])
+            idx = json.loads((tmp / "index.json").read_text())
+            self.assertEqual(idx["days"][0]["n"], 2)
+            ai_rows = (state / "ai-calls.jsonl").read_text().splitlines()
+            self.assertEqual(len(ai_rows), len(calls))                # প্রতিটা AI-ডাক খাতায়
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
