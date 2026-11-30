@@ -452,6 +452,10 @@ class Quality(unittest.TestCase):
         self.assertEqual(quality.bn_digits("COP31 সম্মেলন (COP31) 2026"), "COP31 সম্মেলন (COP31) ২০২৬")
         self.assertEqual(quality.fix_spelling("পুরনো সূক্ষ্ম")[0], "পুরনো সূক্ষ্ম")      # ঠিক শব্দ বদলায় না
 
+    def test_foreign_script_in_item(self):
+        p = quality.item_problems(self.good(detail="জার্মান সংসদ বুндеসট্যাগ নতুন আইন পাস করেছে।"))
+        self.assertTrue(any("লিপির" in x for x in p), p)
+
     def test_check_day(self):
         self.assertEqual(quality.check_day({"date": "2026-11-09", "top": [self.good()], "more": []}), [])
         self.assertTrue(quality.check_day({"date": "2026-11-09", "top": [], "more": []}))
@@ -526,6 +530,23 @@ class ArchiveTest(unittest.TestCase):
         for d in ("dhakatribune.com", "samakal.com", "bssnews.net", "bbc.com", "mof.gov.bd", "bb.org.bd"):
             self.assertTrue(quality.trusted(d), d)
         self.assertFalse(quality.trusted("banglatribune.com"))
+
+    def test_source_tiers(self):
+        """দ-১১৫: প্রতিটা ফিডে স্তর; "ক" মানেই trusted(), আর trusted() ডোমেইনের ফিড "ক" ছাড়া নয়।"""
+        cfg = json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))
+        for f in cfg["feeds"]:
+            self.assertIn(f.get("tier"), ("ক", "খ", "গ"), f["name"])
+            site = f.get("site") or common.domain(f.get("home") or f["url"])
+            self.assertEqual(f["tier"] == "ক", quality.trusted(site), f"{f['name']} ({site})")
+        for d in ("unb.com.bd", "tbsnews.net", "dw.com", "un.org", "nasa.gov", "aljazeera.com"):
+            self.assertTrue(quality.trusted(d), d)
+
+    def test_foreign_script_blocked(self):
+        """২৭/১১-এর "বুндеসট্যাগ": বাংলা লেখায় রুশ/দেবনাগরী/কোরীয় অক্ষর আটকায়; é, ৳, ° চলে।"""
+        self.assertEqual(quality.foreign_script("জার্মান সংসদ বুндеসট্যাগ"), ["н", "д", "е"])
+        self.assertTrue(quality.foreign_script("বন্ধ됐다"))
+        self.assertTrue(quality.foreign_script("भारत"))
+        self.assertEqual(quality.foreign_script("Bundestag café ৳১০০ — ২০°সে. ‘উৎস’ ক্ষ্ম"), [])
 
 
 class PickerTest(unittest.TestCase):
