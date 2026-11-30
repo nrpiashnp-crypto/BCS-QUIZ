@@ -44,6 +44,9 @@ def bdate(iso):
     return f'{bn(int(d))} {MONTHS[int(m) - 1]} {bn(y)}'
 
 
+MATH_RE = re.compile(r'\$[^$<\n]{1,300}\$|\\frac\{')
+
+
 def rd(p):
     return open(os.path.join(R, p), encoding='utf-8').read()
 
@@ -54,6 +57,9 @@ def wr(p, s):
         # প্রশ্নের ব্যাখ্যা থাকলে প্রতিটির নিচে "প্রশ্নে ভুল আছে? জানান" বোতাম (js/report.js)
         if '<div class="exp">' in s and '/js/report.js' not in s:
             s = s.replace('</head>', '<script src="/js/report.js" defer></script></head>', 1)
+        # অঙ্ক ($…$ বা \frac) থাকলে js/math.js, নইলে পাতায় কাঁচা LaTeX দেখায় (৩০/১১/২০২৬; tools/math_check.py পাহারা দেয়)
+        if '/js/math.js' not in s and MATH_RE.search(re.sub(r'<script.*?</script>|<style.*?</style>', '', s, flags=re.S)):
+            s = s.replace('</head>', '<script src="/js/math.js" defer></script></head>', 1)
     full = os.path.join(R, p)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     old = open(full, encoding='utf-8').read() if os.path.exists(full) else None

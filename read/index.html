@@ -113,6 +113,9 @@ details.how p{margin:6px 0 0}
 @media(prefers-reduced-motion:reduce){.rd-bar .pg{transition:none}}
 /* প্রিন্ট বন্ধ: ছাপলে শুধু এই লাইন */
 @media print{body *{display:none!important}body::after{content:"এই শিট ছাপা যায় না। lyannabooks.com-এ পড়ুন।";display:block;font:16px/1.6 sans-serif;padding:40px}}
+.fr{display:inline-block;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.15;margin:0 .12em}
+.fr .nu{display:block;border-bottom:.07em solid currentColor;padding:0 .2em .05em}.fr .de{display:block;padding:.05em .2em 0}
+.rd{position:relative;display:inline-block}.rd::after{content:'';position:absolute;left:50%;top:-.02em;width:.17em;height:.17em;margin-left:-.085em;border-radius:50%;background:currentColor}
 </style>
 <link rel="stylesheet" href="/css/omr.css">
 </head>
@@ -142,7 +145,12 @@ function wm(lines){
 }
 
 // মার্কডাউন (শিটে যা থাকে: অনুচ্ছেদ, **গাঢ়**, "- " তালিকা, | ছক |, "ছক:" শিরোনাম)। আগে সব escape, তারপর ট্যাগ
-const inl=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\s*(\[[^\]\n]{2,160}\])\s*$/,'<span class="tag">$1</span>');
+// ভগ্নাংশ \frac{লব}{হর} (গণিত শিটের নিয়ম, PDF-এর render.py-র মতো ওপরে-নিচে; ভেতরের ভগ্নাংশ আগে), \frac34 ছোট রূপ,
+// আবৃত্ত দশমিক (অঙ্ক + U+0307)। শিটে KaTeX নয়: শিটে $ মানে ডলার। ৩০/১১/২০২৬: আগে \frac কাঁচা লেখা দেখাত।
+const FR=/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,fr=(a,b)=>`<span class="fr"><span class="nu">${a}</span><span class="de">${b}</span></span>`;
+function mth(h){for(let i=0;i<5&&h.indexOf('\\frac{')>=0;i++)h=h.replace(FR,(m,a,b)=>fr(a,b));
+  return h.replace(/\\frac([0-9০-৯])([0-9০-৯])/g,(m,a,b)=>fr(a,b)).replace(/([0-9০-৯])\u0307/g,'<span class="rd">$1</span>')}
+const inl=s=>mth(esc(s)).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\s*(\[[^\]\n]{2,160}\])\s*$/,'<span class="tag">$1</span>');
 // "(ক) ৯১ (খ) ৮৭ …" → [[ক, ৯১], …]; দুটোর কম হলে null
 function opts(t){
   const B=/\(ক\)/.test(t);if(!B&&!/\(a\)[\s\S]*\(b\)/.test(t))return null;
