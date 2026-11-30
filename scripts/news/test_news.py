@@ -1983,6 +1983,56 @@ class Beats(unittest.TestCase):
         finally:
             self.b.ledger = orig
 
+    def test_split_nasrin(self):
+        """দ-১৩৯: সরকারি/আন্তর্জাতিক উৎস নাসরিনের, বাকি রাশেদের; নাসরিনের উৎস reporters.json-এর feeds-এ সত্যিই আছে।"""
+        per = self.b.split({"প্রথম আলো": 5, "বিশ্বব্যাংক": 2, "জাতিসংঘ সংবাদ": 1, "অজানা": 1}, self.known)
+        self.assertEqual(per, {"rashed": 6, "nasrin": 3})
+        self.assertEqual(self.b.split({}, self.known), {"rashed": 0})
+        names = {f["name"] for f in json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))["feeds"]}
+        for f in self.known["nasrin"]["feeds"]:
+            self.assertIn(f, names)
+
+    def _env(self):
+        old = _os.environ.get("LYANNA_BEATS")
+        _os.environ["LYANNA_BEATS"] = str(self.path)
+        self.addCleanup(lambda: _os.environ.__setitem__("LYANNA_BEATS", old or "off"))
+
+    def test_pool_counts_by_source(self):
+        import pool
+        db = pool.connect(Path(self.td.name) / "pool.sqlite")
+        now = dt.datetime(2026, 12, 1, 9, 0, tzinfo=self.b.DHAKA)
+        items = [{"id": "a", "src": "বিশ্বব্যাংক", "title": "এক", "url": "https://worldbank.org/n/1"},
+                 {"id": "b", "src": "প্রথম আলো", "title": "দুই", "url": "https://prothomalo.com/a/2"}]
+        by = {}
+        self.assertEqual(pool.ingest(db, items, [], now, by), 2)
+        self.assertEqual(by, {"বিশ্বব্যাংক": 1, "প্রথম আলো": 1})
+        by2 = {}
+        self.assertEqual(pool.ingest(db, items, [], now, by2), 0)   # নকল আর গোনা নয়
+        self.assertEqual(by2, {})
+        db.close()
+
+    def test_publisher_and_archive_write_beats(self):
+        self._env()
+        import slots
+        led = Path(self.td.name) / "ship-ledger.jsonl"
+        t = dt.datetime(2026, 12, 15, 7, 5, tzinfo=self.b.DHAKA)
+        slots.flush(t, lambda: True, lambda: "নকল", path=led, log=lambda *_: None)
+        slots.flush(t.replace(hour=9), lambda: True, lambda: (_ for _ in ()).throw(RuntimeError("x")), path=led, log=lambda *_: None)
+        slots.flush(t.replace(hour=8), lambda: True, lambda: "নকল", path=led, log=lambda *_: None)   # খেপ নয় → লাইন নয়
+        rows = [r for r in self.b.read(self.path) if r["id"] == "prokashok"]
+        self.assertEqual([(r["n"], r["ok"]) for r in rows], [(1, True), (0, False)])
+        import archive
+        orig = archive.SITES, archive.load_cache, archive.save_cache
+        archive.SITES, archive.load_cache, archive.save_cache = [], (lambda: {}), (lambda c: None)
+        try:
+            archive.collect_day(dt.date(2026, 11, 1))
+        finally:
+            archive.SITES, archive.load_cache, archive.save_cache = orig
+        ab = [r for r in self.b.read(self.path) if r["id"] == "abir"]
+        self.assertEqual(len(ab), 1)
+        self.assertEqual(ab[0]["n"], 0)
+        self.assertFalse(ab[0]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -71,8 +71,9 @@ def connect(path: Path) -> sqlite3.Connection:
     return db
 
 
-def ingest(db: sqlite3.Connection, items: list[dict], health: list[dict], now: dt.datetime) -> int:
-    """collect()-এর ফল ভাণ্ডারে। ফেরত: কয়টা নতুন সারি।"""
+def ingest(db: sqlite3.Connection, items: list[dict], health: list[dict], now: dt.datetime,
+           by_src: dict | None = None) -> int:
+    """collect()-এর ফল ভাণ্ডারে। ফেরত: কয়টা নতুন সারি। `by_src` দিলে তাতে উৎস ধরে নতুন সারি গোনা (দ-১৩৯)।"""
     ts = now.astimezone(DHAKA).isoformat(timespec="seconds")
     new = 0
     with db:
@@ -87,6 +88,8 @@ def ingest(db: sqlite3.Connection, items: list[dict], health: list[dict], now: d
                  it.get("url"), t, ts, ts, day))
             if cur.rowcount:
                 new += 1
+                if by_src is not None:
+                    by_src[it.get("src") or ""] = by_src.get(it.get("src") or "", 0) + 1
             else:
                 db.execute("UPDATE items SET last_seen=? WHERE urlkey=?", (ts, k))
         for h in health:
@@ -130,9 +133,10 @@ def run(now: dt.datetime | None = None, path: Path | None = None, hours: int = W
         return None
     import collect  # noqa: E402
     items, health = collect.collect(now, hours=hours)
+    run.by_src = {}
     db = connect(path)
     try:
-        return ingest(db, items, health, now), len(items)
+        return ingest(db, items, health, now, run.by_src), len(items)
     finally:
         db.close()
 
@@ -147,7 +151,10 @@ def main() -> int:
         try:                                             # দ-১৩৭: রিপোর্টার রাশেদের খাতা
             sys.path.insert(0, str(Path(__file__).resolve().parent / "mac"))
             import beat  # noqa: E402
-            beat.safe("rashed", "খবরের ফিড", r[0], True, f"ফিডে এসেছে {r[1]}টা")
+            per = beat.split(getattr(run, "by_src", {}))      # দ-১৩৯: নাসরিনের উৎসগুলো আলাদা
+            beat.safe("rashed", "খবরের ফিড", per.get("rashed", 0), True, f"ফিডে এসেছে {r[1]}টা")
+            if "nasrin" in per:
+                beat.safe("nasrin", "সরকারি ও আন্তর্জাতিক সংস্থা", per["nasrin"], True)
         except Exception:  # noqa: BLE001
             pass
         return 0
