@@ -200,7 +200,53 @@ def to_review(rows, base: Path | None, recheck: bool = True, fetch=None, log=pri
     return len(new)
 
 
+MIN_CARDS = 3                        # Fable-২ দফা ১১: ৩টার কম হলে পাতা আর দরজা দুটোই নেই
+CARD_KEYS = ("id", "speaker_name", "speaker_role", "topic", "posted_on", "summary", "url")
+
+
+def cards(approved_rows) -> list[dict]:
+    """দ-১৩০: ✅ পাওয়া সারি → সাইটের কার্ড। শুধু নিরাপদ ঘর; শর্ত আবার দেখা (≤৬০ শব্দ, স্থায়ী লিংক, নাম-ক্যাডার)।
+    নতুন পোস্ট আগে।"""
+    out = []
+    for r in approved_rows:
+        url = clean_permalink(r.get("url"))
+        summ = " ".join(str(r.get("summary") or "").split())
+        if not (url and summ and r.get("speaker_name") and r.get("speaker_role")) or len(words(summ)) > MAX_WORDS:
+            continue
+        if r.get("topic") not in TOPICS:
+            continue
+        out.append({k: (url if k == "url" else summ if k == "summary" else r.get(k)) for k in CARD_KEYS})
+    out.sort(key=lambda c: (str(c.get("posted_on") or ""), c["id"]), reverse=True)
+    return out
+
+
+def export(base: Path | None, out: Path, approved=None) -> bool:
+    """✅ পাওয়া কার্ড `news/poramorsho.json`-এ (বটের রাস্তায়)। ফেরত: ফাইল বদলাল কি না।
+    ৩টার কম কার্ড হলে ফাইলে খালি তালিকা (পাতা বানানো হয় না)। কিছু মোছে না।"""
+    if approved is None:
+        if base is None:
+            return False
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "mac"))
+        import review_server  # noqa: E402
+        approved = review_server.approved(base, "poramorsho")
+    got = cards(approved)
+    data = {"cards": got if len(got) >= MIN_CARDS else []}
+    text = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
+    try:
+        if out.read_text(encoding="utf-8") == text:
+            return False
+    except OSError:
+        if not data["cards"]:
+            return False                   # ফাইল নেই, কার্ডও নেই → নতুন খালি ফাইল নয়
+    out.write_text(text, encoding="utf-8")
+    return True
+
+
 def main(argv) -> int:
+    if "--export" in argv:                 # দ-১৩০: mac_daily ডাকে; বদলালে "বদলাল" ছাপে
+        out = Path(argv[argv.index("--export") + 1])
+        print("পরামর্শের পাতা: বদলাল" if export(review_dir(), out) else "পরামর্শের পাতা: বদল নেই")
+        return 0
     days = 3
     if "--days" in argv:
         days = int(argv[argv.index("--days") + 1])

@@ -445,6 +445,7 @@ ISSUE_CSS = """
 .sl span:nth-of-type(n+4){display:none}
 .sl i{display:block;margin-top:4px;font-style:normal;font-size:14px;font-weight:600;color:#13294b}
 .sl.d{display:none}
+.sl.dr{display:flex;align-items:center}.sl.dr b{margin:0}
 .ft5{margin:18px 0 0;font-size:13px;color:#5d5a55;text-align:center}
 .bx{border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:12px 14px;box-shadow:4px 4px 0 #c8326a}
 .bx h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;font-size:18px;font-weight:700;color:#13294b}
@@ -463,6 +464,7 @@ ISSUE_CSS = """
 .dg .l,.dg .r{display:flex;flex-direction:column;gap:14px}}
 """
 ISSUE_SUB = {"bangladesh": "বাংলাদেশ", "international": "আন্তর্জাতিক", "science": "বিজ্ঞান", "economy": "অর্থনীতি"}
+PORAMORSHO: list[dict] = []   # build_all ভরে: অনুমোদিত পরামর্শ-কার্ড (৩টার কম হলে খালি)
 ISSUES: list[str] = []    # build_all ভরে: যে তারিখের সংখ্যা আছে (নতুন আগে)
 ICS = [False]            # build_all ভরে: /news/deadlines.ics আছে কি না
 
@@ -525,6 +527,8 @@ def issue_body(data: dict, fresh: dict | None = None) -> str:
             rows += (f'<a class="rw" href="{esc(be["href"]) if go else "/subject/bangla/"}"><span><b>বাংলা ও ইংরেজি</b><br><span class="mt">খবর নয়, প্রশ্নব্যাংক থেকে</span></span>'
                      + ('<span class="g">আজকের ২ প্রশ্ন →</span></a>' if go else '<span class="g">প্রশ্ন দিন →</span></a>'))
         L.append(f'<section class="bx"><h2>বিষয় ধরে আজকের খবর</h2>{rows}</section>\n')
+    if PORAMORSHO:                             # দ-১৩০ (Fable-২ দফা ১১): বিষয়ের সারির নিচে, প্রথম পর্দায় নয়
+        L.append('<a class="sl dr" href="/news/poramorsho/"><b>ক্যাডারদের পরামর্শ →</b></a>\n')
     if jobs.get("new") or jobs.get("closing"):
         seen, rows = set(), ""
         for j in [*jobs.get("new", []), *jobs.get("closing", [])][:6]:
@@ -581,6 +585,35 @@ def issue_page(data: dict, path: str | None = None) -> str:
               f"চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ: {_short(data['news_date'])}-এর খবর, নতুন নিয়োগ, পরীক্ষা ও ফলের নোটিশ।",
               p, ISSUE_CSS).replace('<main class="wrap">', '<main class="wrap iss">'),
          crumb(("/news/", "দৈনিক লিয়ানা"), (None, f"{_short(date)}-এর সংখ্যা")), issue_body(data), foot()]
+    return "".join(h)
+
+
+ADVICE_TOPIC = {"strategy": "প্রস্তুতির কৌশল", "viva": "ভাইভা"}
+ADVICE_CSS = """
+.ac{border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:12px 14px;box-shadow:4px 4px 0 #c8326a;margin:0 0 14px}
+.ac h2{margin:0;font-size:17px;font-weight:700;color:#13294b}
+.ac .mt{margin:2px 0 8px;font-size:13px;color:#5d5a55}
+.ac p{margin:0;font-size:15.5px;line-height:1.6}
+.ac a{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-weight:600;color:#13294b}
+"""
+
+
+def poramorsho_page(cards: list[dict]) -> str:
+    """দ-১৩০ (Fable-২ দফা ১২): নাম + ক্যাডার, ≤৬০ শব্দের সারাংশ, মূল পোস্টের তারিখ, "মূল পোস্ট →" নতুন ট্যাবে;
+    ছবি নয়, উদ্ধৃতি-চিহ্ন নয়।"""
+    h = [head("ক্যাডারদের পরামর্শ · দৈনিক লিয়ানা · লিয়ানা বুকস",
+              "বিসিএস ক্যাডারদের প্রকাশ্য পরামর্শের ছোট সারাংশ, প্রতিটায় মূল পোস্টের লিংক।", "/news/poramorsho/", ADVICE_CSS),
+         crumb(("/news/", "দৈনিক লিয়ানা"), (None, "ক্যাডারদের পরামর্শ")),
+         '<h1>ক্যাডারদের পরামর্শ</h1>\n<p class="sub">সারাংশ আমাদের ভাষায়; পুরো লেখা মূল পোস্টে।</p>\n']
+    for c in cards:
+        when = _short(c["posted_on"]) + f" {bn(str(c['posted_on'])[:4])}" if c.get("posted_on") else ""
+        h.append(f'<section class="ac"><h2>{esc(c["speaker_name"])}</h2>'
+                 f'<p class="mt">{esc(c["speaker_role"])} · {esc(ADVICE_TOPIC.get(c.get("topic"), ""))}'
+                 + (f" · মূল পোস্ট {esc(when)}" if when else "") + '</p>'
+                 f'<p>{esc(c["summary"])}</p>'
+                 f'<a href="{esc(c["url"])}" target="_blank" rel="noopener nofollow">মূল পোস্ট →</a></section>\n')
+    h.append(foot().replace("সংবাদগুলো আমাদের নিজের ভাষায় লেখা; নাম আর সংখ্যা দুটি সূত্রে মিলিয়ে দেখা হয়েছে। প্রতিটি সংবাদের নিচে তথ্যসূত্রের লিংক দেওয়া আছে।",
+                             "প্রতিটি সারাংশ প্রকাশ্য পোস্ট থেকে, যাচাইয়ের পরে।"))
     return "".join(h)
 
 
@@ -775,6 +808,12 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
     ICS[0] = bool(rows)
     if rows:
         put("deadlines.ics", ics.calendar(rows))
+    adv = nd / "poramorsho.json"                              # দ-১৩০: ৩টার কম কার্ড হলে পাতা আর দরজা নেই
+    PORAMORSHO[:] = (read_json(adv).get("cards") or []) if adv.exists() else []
+    if len(PORAMORSHO) < 3:
+        PORAMORSHO[:] = []
+    if PORAMORSHO:
+        put("poramorsho/index.html", poramorsho_page(PORAMORSHO))
     issues = {p.stem: read_json(p) for p in sorted((nd / "issue").glob("????-??-??.json"))}
     ISSUES[:] = sorted(issues, reverse=True)
     for d, data in issues.items():

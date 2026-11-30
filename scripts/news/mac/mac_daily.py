@@ -405,6 +405,27 @@ def deploy_cloudflare() -> tuple[bool, str]:
     return True, QUEUED
 
 
+def advice_pages() -> None:
+    """দ-১৩০: ✅ পাওয়া পরামর্শ → news/poramorsho.json → পাতা → Mac-এ কমিট (push খেপ-ফটকে)।
+    news/-এ আগে থেকে অকমিট বদল থাকলে কিছু নয় (অন্যের আধা-কাজ যেন এই কমিটে না ঢোকে)।"""
+    try:
+        if _news_dirty():
+            return
+        r = sh(sys.executable, str(REPO / "scripts/news/advice.py"), "--export", str(REPO / "news/poramorsho.json"),
+               cwd=REPO, check=False, timeout=120)
+        if "বদলাল" not in (r.stdout or ""):
+            return
+        b = sh(sys.executable, str(REPO / "scripts/news/build_pages.py"), cwd=REPO, check=False, timeout=300)
+        if b.returncode != 0:
+            log("পরামর্শের পাতা বানানো গেল না; ফেরত")
+            reset_news()
+            return
+        if _commit_news("দৈনিক লিয়ানা: ক্যাডারদের পরামর্শ হালনাগাদ (✅ পাওয়া কার্ড)"):
+            log("পরামর্শের পাতা: Mac-এ কমিট (push পরের খেপে)")
+    except Exception as e:  # noqa: BLE001
+        log(f"পরামর্শের পাতা হলো না: {e.__class__.__name__}: {str(e)[:120]}")
+
+
 def ship_stock() -> None:
     """খেপ-ফটক দিয়ে জমা কাজ পাঠানো। run.sh নিজে শেষে `slots.py flush` চালালে (LYANNA_SLOTS_BY_RUNSH=1)
     এখানে কিছু নয়, যাতে খবর আর নিয়োগ এক খেপে এক push-এ যায়। পুরোনো run.sh হলে এখান থেকেই ফটক।"""
@@ -668,6 +689,7 @@ def main() -> int:
             log((r.stdout or "").strip().splitlines()[-1])
     except Exception as e:  # noqa: BLE001
         log(f"পরামর্শের সারি চলল না: {e}")
+    advice_pages()
     pending = sorted(ds for ds, st in state.items()
                      if st.get("status") == "draft" and (DRAFTS / ds / "day.json").exists())
     if not pending:
