@@ -13,7 +13,7 @@ function fakeD1() {
     first: async () => db.prepare(sql).get(...args) || null,
     run: async () => { const r = db.prepare(sql).run(...args); return {meta: {changes: r.changes}}; }
   });
-  return {raw: db, prepare: sql => stmt(sql), batch: async list => { const out = []; for (const s of list) out.push(await s.run()); return out; }};
+  return {raw: db, prepare: sql => stmt(sql), batch: async list => { const out = []; for (const s of list) out.push(/^\s*SELECT/i.test(s.sql) ? {...await s.all(), meta: {}} : await s.run()); return out; }};
 }
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 let loads = 0;
@@ -383,5 +383,31 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   assert.deepEqual((await dayQs(noIdx, c1, 2)).map(q => q.id), ref(c1, 2).map(q => q[0]), 'সূচি না থাকলে');
   _clear();
   ok('qref: ৩০ দিন পুরো-পড়ার সঙ্গে হুবহু; এক দিনে টপিকের ফাইল সর্বোচ্চ ' + maxF + ', গড় ' + (sumF / days).toFixed(1) + '; সূচি পুরোনো বা না থাকলে পুরোনো পথ');
+}
+// গ-৪ঘ: অ্যাডমিনের Running/Finished-এ কোর্সপ্রতি কোয়েরি নয় — ২০টা বাড়তি কোর্সেও কোয়েরি-সংখ্যা একই, গোনা ঠিক
+{
+  const count = async st => {
+    let q = 0; const orig = D.prepare; D.prepare = sql => { q++; return orig(sql); };
+    try { const r = await call('/api/dep/adm?st=' + st, {tok: 'tokC', now: T(10, 10)}); return {q, r}; } finally { D.prepare = orig; }
+  };
+  await count('run'); const base = await count('run'); // প্রথম ডাকে পুরোনো বসা বন্ধ হয়, তাই দ্বিতীয়টা ভিত্তি
+  const ins = D.raw.prepare("INSERT INTO dep_c(uid, cid, g, opt, od, st, ts) VALUES(?,?,'bcs',?, '2026-12-03','on',0)");
+  const sit = D.raw.prepare('INSERT INTO dep_sit(uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw, qd) VALUES(?,?,?,?,?,?,?,1,?,?,0,?,?,?)');
+  for (let i = 0; i < 20; i++) {
+    const uid = 100 + i, cid = 'bcs-x' + i;
+    ins.run(uid, cid, JSON.stringify({days: 30}));
+    for (let d = 1; d <= 3; d++) sit.run(uid, cid, d, 0, 1, 'a,b,c,d', 2, 4, 0, 4, d === 2 ? 4 : 0, 'BIG'.repeat(1000));
+    if (i % 2) D.raw.prepare('INSERT INTO dep_ans(uid, cid, day, qid, pick, ok, ts, late) VALUES(?,?,1,?,0,1,0,1)').run(uid, cid, 'qa' + i);
+    if (i % 5 === 0) D.raw.prepare('INSERT INTO dep_rs(uid, cid, day, at, ts) VALUES(?,?,4,?,0)').run(uid, cid, '2026-12-11');
+  }
+  const more = await count('run');
+  assert.equal(more.q, base.q, 'কোয়েরি ' + base.q + ' → ' + more.q);
+  const X = more.r.b.rows.filter(r => r.cid.startsWith('bcs-x'));
+  assert.equal(X.length, 20);
+  assert.ok(X.every(r => r.sat === 3 && r.goal.att[0] === 3 && r.sus.swDays === 1 && r.sus.sw === 4 && !('qd' in r)));
+  assert.equal(X.filter(r => r.sus.late === 1).length, 10); assert.equal(X.filter(r => r.rs === 1).length, 4);
+  const endq = await count('end');
+  assert.equal(endq.r.s, 200); assert.ok(endq.q <= base.q + 1);
+  ok('অ্যাডমিন Running/Finished: কোয়েরি ' + more.q + 'টা, ২০টা বাড়তি কোর্সেও একই; বসা/দেরি/নতুন তারিখের গোনা ঠিক, qd আনা হয় না');
 }
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');

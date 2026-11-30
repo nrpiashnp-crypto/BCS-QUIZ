@@ -193,18 +193,40 @@ async function liveOf(db, uid, now) {
 }
 /* কোর্সের হিসাব: হাজিরা, ৫০% পাওয়া, শর্ত, সন্দেহের চিহ্ন (সময় পেরোনো খোলা বসা আগে বন্ধ করে) */
 export const SUS = {sw: 3}; // এক বসায় এতবার বা বেশি অ্যাপ বদল = চিহ্ন
-async function report(db, load, c, now) {
-  const days = +JSON.parse(c.opt).days || 0;
-  const {results} = await db.prepare('SELECT * FROM dep_sit WHERE uid = ? AND cid = ? ORDER BY day').bind(c.uid, c.cid).all();
+/* pre (গ-৪ঘ): অ্যাডমিনের তালিকায় সব কোর্সের বসা/দেরি/নতুন তারিখ তিনটা GROUP-কোয়েরিতে আগেই আনা — কোর্সপ্রতি কোয়েরি নয়।
+   বসার সারি qd ছাড়া (বড়); শেষ না হওয়া পুরোনো বসা বন্ধ করতে তখনই পুরো সারি। */
+const SIT_COLS = 'uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw';
+const key2 = (u, c) => u + '\u0001' + c;
+async function reportPre(db) {
+  const [a, b, d] = await db.batch([
+    db.prepare("SELECT " + SIT_COLS.split(', ').map(x => 's.' + x).join(', ') + " FROM dep_sit s JOIN dep_c c ON c.uid = s.uid AND c.cid = s.cid WHERE c.st = 'on' ORDER BY s.uid, s.cid, s.day"),
+    db.prepare('SELECT uid, cid, COUNT(*) AS n FROM dep_ans WHERE late = 1 GROUP BY uid, cid'),
+    db.prepare('SELECT uid, cid, COUNT(*) AS n FROM dep_rs GROUP BY uid, cid')]);
+  const sits = new Map(), late = new Map(), rs = new Map();
+  for (const r of (a.results || [])) { const k = key2(r.uid, r.cid); if (!sits.has(k)) sits.set(k, []); sits.get(k).push(r); }
+  for (const r of (b.results || [])) late.set(key2(r.uid, r.cid), r.n);
+  for (const r of (d.results || [])) rs.set(key2(r.uid, r.cid), r.n);
+  return {sits, late, rs};
+}
+async function report(db, load, c, now, pre) {
+  const days = +JSON.parse(c.opt).days || 0, k = key2(c.uid, c.cid);
+  const results = pre ? (pre.sits.get(k) || [])
+    : (await db.prepare('SELECT ' + SIT_COLS + ' FROM dep_sit WHERE uid = ? AND cid = ? ORDER BY day').bind(c.uid, c.cid).all()).results;
   const S = [];
-  for (let s of results) { if (!s.done && now >= s.dl + CFG.grace) s = await close(db, load, c, s, now); S.push(s); }
+  for (let s of results) {
+    if (!s.done && now >= s.dl + CFG.grace) {
+      const full = await db.prepare('SELECT * FROM dep_sit WHERE uid = ? AND cid = ? AND day = ?').bind(c.uid, c.cid, s.day).first();
+      s = full ? await close(db, load, c, full, now) : s;
+    }
+    S.push(s);
+  }
   const sum = S.map(s => summary(s, s.qs.split(',').length)).filter(Boolean);
   const att = sum.filter(r => r.cnt).length, pass = sum.filter(r => r.pass).length;
-  const lt = await db.prepare('SELECT COUNT(*) AS n FROM dep_ans WHERE uid = ? AND cid = ? AND late = 1').bind(c.uid, c.cid).first();
-  const rs = await db.prepare('SELECT COUNT(*) AS n FROM dep_rs WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).first();
-  return {days, sat: S.length, goal: goal(days, att, pass), rs: rs ? rs.n : 0,
+  const lt = pre ? (pre.late.get(k) || 0) : ((await db.prepare('SELECT COUNT(*) AS n FROM dep_ans WHERE uid = ? AND cid = ? AND late = 1').bind(c.uid, c.cid).first()) || {}).n || 0;
+  const rn = pre ? (pre.rs.get(k) || 0) : ((await db.prepare('SELECT COUNT(*) AS n FROM dep_rs WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).first()) || {}).n || 0;
+  return {days, sat: S.length, goal: goal(days, att, pass), rs: rn,
     sus: {sw: S.reduce((a, s) => a + (s.sw || 0), 0), swDays: S.filter(s => (s.sw || 0) >= SUS.sw).length,
-      early: S.filter(s => s.done && !s.cnt).length, late: lt ? lt.n : 0}};
+      early: S.filter(s => s.done && !s.cnt).length, late: lt}};
 }
 
 /* জামানত নেওয়া আর অ্যাডমিনে মেলানো (গ-২ক); কোর্সের সারি এখানেই জন্মায় */
@@ -260,9 +282,9 @@ async function pay(path, url, body, db, load, u, env, now) {
     const {results} = await db.prepare('SELECT c.uid, c.cid, c.g, c.opt, c.st AS cst, c.od, c.ts AS cts, p.txn, p.frm, p.amt, p.st, ' +
       'r.amt AS ramt, r.at AS rat, r.by AS rby, r.note AS rnote, us.name, us.email FROM dep_c c LEFT JOIN dep_pay p ON p.uid = c.uid AND p.cid = c.cid ' +
       "LEFT JOIN dep_ref r ON r.uid = c.uid AND r.cid = c.cid LEFT JOIN users us ON us.id = c.uid WHERE c.st = 'on' AND c.od IS NOT NULL ORDER BY c.od LIMIT 500").all();
-    const rows = [];
+    const rows = [], pre = await reportPre(db);
     for (const c of results.filter(c => ended({...c, st: c.cst}, now) === (st === 'end'))) {
-      const r = await report(db, load, c, now);
+      const r = await report(db, load, c, now, pre);
       rows.push({...c, ...r, end: LC.dstr(lastDay(c)), day: st === 'run' ? dayOf(c.od, now) : null});
     }
     if (st === 'end') rows.sort((a, b) => (a.rat ? 1 : 0) - (b.rat ? 1 : 0) || b.goal.ok - a.goal.ok); // ফেরত বাকি আর শর্ত মেলা আগে
