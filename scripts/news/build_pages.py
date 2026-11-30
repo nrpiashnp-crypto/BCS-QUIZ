@@ -215,17 +215,33 @@ def neighbours(dates: list[str], date: str):
     return (dates[i + 1] if i + 1 < len(dates) else None), (dates[i - 1] if i else None)
 
 
-def updated_note(day: dict) -> str:
-    """দ-১১১: দিন চলছে (`partial`) হলে "· হালনাগাদ বিকেল ৩:০০"-ধাঁচের ছোট লেখা; বন্ধ দিনে কিছু নয়।"""
-    u = str(day.get("updated") or "")
-    if not day.get("partial") or len(u) < 16:
-        return ""
+SLOT_HOURS = (7, 9, 14, 18, 22)     # সাইটে ওঠার ৫ খেপ (slots.py-র সঙ্গে মিল)
+
+
+def _hour_bn(h: int) -> str:
+    part = "রাত" if h < 5 or h >= 21 else "সকাল" if h < 12 else "দুপুর" if h < 15 else "বিকেল" if h < 18 else "সন্ধ্যা"
+    return f"{part} {bn((h - 1) % 12 + 1)}টা"
+
+
+def slot_label(updated: str) -> str:
+    """দ-১২৯ (Fable-২ দফা ৭-৮): Mac-এর কমিটের সময় নয়, যে খেপে সাইটে উঠবে — "৩০ নভেম্বর, সন্ধ্যা ৬টা"; মিনিট নয়।"""
+    u = str(updated or "")
     try:
-        h, m = int(u[11:13]), int(u[14:16])
+        d, h, m = dt.date.fromisoformat(u[:10]), int(u[11:13]), int(u[14:16])
     except ValueError:
         return ""
-    part = "রাত" if h < 5 or h >= 21 else "সকাল" if h < 12 else "দুপুর" if h < 15 else "বিকেল" if h < 18 else "সন্ধ্যা"
-    return f" · চলছে, হালনাগাদ {part} {bn((h - 1) % 12 + 1)}:{bn(f'{m:02d}')}"
+    slot = next((x for x in SLOT_HOURS if x * 60 >= h * 60 + m), None)
+    if slot is None:                                   # রাত ১০টার পরে → পরের দিন সকাল ৭টা
+        d, slot = d + dt.timedelta(days=1), SLOT_HOURS[0]
+    return f"{_short(d.isoformat())}, {_hour_bn(slot)}"
+
+
+def updated_note(day: dict) -> str:
+    """দ-১১১/দ-১২৯: দিন চলছে (`partial`) হলে নিজের লাইনে "হালনাগাদ: ৩০ নভেম্বর, সন্ধ্যা ৬টা" ("চলছে" শব্দ নয়); বন্ধ দিনে কিছু নয়।"""
+    if not day.get("partial"):
+        return ""
+    lab = slot_label(day.get("updated"))
+    return f'<p class="sub upd">হালনাগাদ: {lab}</p>\n' if lab else ""
 
 
 def day_page(day: dict, dates: list[str], months: set[str]) -> str:
@@ -237,7 +253,7 @@ def day_page(day: dict, dates: list[str], months: set[str]) -> str:
     h = [head(f"গুরুত্বপূর্ণ সংবাদ: {dlabel(date)} · লিয়ানা বুকস", desc, day_path(date)), ribbon(),
          crumb(("/news/", "সংবাদ"), (None, dlabel(date))),
          f"<h1>{esc(dlabel(date, True))}</h1>\n<p class=\"sub\">{bn(total)}টি গুরুত্বপূর্ণ সংবাদ"
-         + (f", {bn(len(secs))} ভাগে" if len(secs) > 1 else "") + updated_note(day) + "</p>\n"]
+         + (f", {bn(len(secs))} ভাগে" if len(secs) > 1 else "") + "</p>\n" + updated_note(day)]
     if secs:
         h.append('<p class="jump">' + "".join(f'<a href="#s{i}">{esc(n)} ({bn(len(g))})</a>' for i, (n, g) in enumerate(secs)) + "</p>\n")
     else:
@@ -419,10 +435,17 @@ def masik_index(all_m: dict) -> str:
 
 
 ISSUE_CSS = """
-.dz{max-height:96px;box-sizing:border-box;overflow:visible;padding:4px 0 8px;margin:0 0 14px;border-bottom:1px solid #e6d3d9;text-align:center}
+.dz{box-sizing:border-box;padding:4px 0 8px;margin:0 0 14px;border-bottom:1px solid #e6d3d9;text-align:center}
 .dz h1{font-family:inherit;font-weight:700;font-size:34px;line-height:1.1;color:#13294b;margin:0}
 .dz p{margin:2px 0 0;font-size:13px;line-height:1.5;color:#5d5a55}
 .dg{display:flex;flex-direction:column;gap:14px}
+.sl{display:block;min-width:0;min-height:44px;border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:10px 14px;color:#1d1f21;text-decoration:none}
+.sl b{display:block;font-size:16px;color:#13294b;margin:0 0 4px}
+.sl span{display:block;font-size:15px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl span:nth-of-type(n+4){display:none}
+.sl i{display:block;margin-top:4px;font-style:normal;font-size:14px;font-weight:600;color:#13294b}
+.sl.d{display:none}
+.ft5{margin:18px 0 0;font-size:13px;color:#5d5a55;text-align:center}
 .bx{border:1.6px solid #13294b;border-radius:3px;background:#fffdf7;padding:12px 14px;box-shadow:4px 4px 0 #c8326a}
 .bx h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px;font-size:18px;font-weight:700;color:#13294b}
 .bx h2 small{font-size:13px;font-weight:400;color:#5d5a55}
@@ -436,7 +459,7 @@ ISSUE_CSS = """
 .tk h2{font-size:18px;font-weight:700;color:#13294b;margin:0 0 8px}
 .tk div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .tk a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1.4px solid #13294b;border-radius:3px;background:#fffdf7;font-size:14px;text-decoration:none}
-@media (min-width:960px){.wrap.iss{max-width:1000px}.dz{max-height:140px;padding:8px 0 12px}.dz h1{font-size:56px}.dz p{font-size:15px}.dg{display:grid;grid-template-columns:640px 1fr;gap:18px 24px;align-items:start}
+@media (min-width:960px){.wrap.iss{max-width:1000px}.sl.m{display:none}.sl.d{display:block}.sl span:nth-of-type(n+4){display:block}.dz{padding:8px 0 12px}.dz h1{font-size:56px}.dz p{font-size:15px}.dg{display:grid;grid-template-columns:640px minmax(0,1fr);gap:18px 24px;align-items:start}
 .dg .l,.dg .r{display:flex;flex-direction:column;gap:14px}}
 """
 ISSUE_SUB = {"bangladesh": "বাংলাদেশ", "international": "আন্তর্জাতিক", "science": "বিজ্ঞান", "economy": "অর্থনীতি"}
@@ -453,7 +476,21 @@ def _short(date: str) -> str:
     return f"{bn(d.day)} {MONTHS[d.month - 1]}"
 
 
-def issue_body(data: dict) -> str:
+def latest_block(data: dict, fresh: dict | None) -> str:
+    """দ-১২৯ (Fable-২ দফা ২, ৪): আজকের চলতি দিনের ৩-৫ শিরোনাম, পুরো বাক্স একটাই লিংক (আজকের পাতা);
+    প্রধান খবরের শিরোনাম বাদ; বাদের পরে ২-এর কম থাকলে কিছুই নয়। নড়াচড়া নয়, JS নয়।"""
+    if not fresh or fresh.get("date", "") <= data.get("news_date", ""):
+        return ""
+    seen = {t.get("title") for t in data.get("top", [])}
+    got = [x for x in [*fresh.get("top", []), *fresh.get("more", [])] if x.get("title") and x["title"] not in seen][:5]
+    if len(got) < 2:
+        return ""
+    lines = "".join(f"<span>{esc(x['title'])}</span>" for x in got)
+    return (f'<a class="sl" href="{day_path(fresh["date"])}"><b>সর্বশেষ</b>{lines}'
+            '<i>আজকের পাতা →</i></a>\n')
+
+
+def issue_body(data: dict, fresh: dict | None = None) -> str:
     """দৈনিক লিয়ানার সংখ্যা (দ-১৩; নকশা "প্রথম পাতা" + Fable-সংশোধন): শুধু সূচি, প্রতিটা সারি পুরো লিংক।
     প্রশ্ন, গুজব-বাক্স, বিজ্ঞাপন এখানে নয়; সর্বশেষ সংখ্যার বিষয়-সারি যায় বিষয়ের পাতায় (দ-২৩), পুরোনোটার দিনের পাতায়।"""
     date, nd = data["date"], data["news_date"]
@@ -464,6 +501,10 @@ def issue_body(data: dict) -> str:
         rows = "".join(f'<a class="rw" href="{esc(t["href"])}"><span>{esc(t["title"])} <span class="mt">· {esc(ISSUE_SUB.get(t.get("subject"), ""))}</span></span><span class="g">→</span></a>'
                        for t in data["top"][:3])
         L.append(f'<section class="bx"><h2>প্রধান খবর <small>{bn(len(data["top"][:3]))}টা</small></h2>{rows}</section>\n')
+    latest = latest_block(data, fresh)                 # দ-১২৯: ফোনে প্রধান খবরের নিচে, ডেস্কটপে ডান কলামের মাথায়
+    if latest:
+        L.append(latest.replace('class="sl"', 'class="sl m"'))
+        R.append(latest.replace('class="sl"', 'class="sl d"'))
     if data.get("glance"):
         rows = "".join(f'<a class="rw" href="{esc(g["href"])}"><span>{esc(g["text"])}</span><span class="g">{esc(g["go"])} →</span></a>'
                        for g in data["glance"][:4])
@@ -527,7 +568,9 @@ def issue_body(data: dict) -> str:
     # দ-১২৮ (Fable-২ দফা ৫, ১০): বড় মাস্টহেড, h1 (লিংক নয়), তারিখ = সংখ্যার তারিখ
     return (f'<header class="dz"><h1>দৈনিক লিয়ানা</h1>'
             f'<p>চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ · {_short(date)} {bn(date[:4])}</p>'
-            f'<p>{_short(nd)}-এর খবর</p></header>\n'
+            + (f'<p>হালনাগাদ: {slot_label(fresh.get("updated"))}</p>'      # চলতি দিন থাকলে "খবর"-এর লাইনের জায়গায় (মাস্টহেড ≤৯৬px)
+               if latest and fresh and slot_label(fresh.get("updated")) else f'<p>{_short(nd)}-এর খবর</p>')
+            + '</header>\n'
             f'<div class="dg"><div class="l">{"".join(L)}</div><div class="r">{"".join(R)}</div></div>\n')
 
 
@@ -541,11 +584,11 @@ def issue_page(data: dict, path: str | None = None) -> str:
     return "".join(h)
 
 
-def issue_landing(data: dict, idx: list[dict], months: list[str]) -> str:
+def issue_landing(data: dict, idx: list[dict], months: list[str], fresh: dict | None = None) -> str:
     """/news/: সর্বশেষ সংখ্যা, নিচে আগের দিনের খবর আর মাসের লিংক (পুরোনো লিংক অটুট)।"""
     h = [head("দৈনিক লিয়ানা: চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ · লিয়ানা বুকস",
               "প্রতিদিন সকালে আগের দিনের গুরুত্বপূর্ণ খবর, নতুন নিয়োগ, পরীক্ষা ও ফলের নোটিশ, বিষয় ধরে।", "/news/", ISSUE_CSS)
-         .replace('<main class="wrap">', '<main class="wrap iss">'), issue_body(data)]
+         .replace('<main class="wrap">', '<main class="wrap iss">'), issue_body(data, fresh)]
     older = [d for d in idx if d["date"] != data["news_date"]][:LANDING_N]
     if older:
         h.append('<h2 class="sh">আগের দিনের খবর</h2>\n<ul class="days">\n')
@@ -555,6 +598,7 @@ def issue_landing(data: dict, idx: list[dict], months: list[str]) -> str:
         h.append('<h2 class="sh">মাসের গুরুত্বপূর্ণ সংবাদ</h2>\n<ul class="days">\n')
         h.extend(f'<li><a href="{month_path(m)}">{esc(mlabel(m))}</a></li>\n' for m in months)
         h.append("</ul>\n")
+    h.append('<p class="ft5">দিনে ৫ বার হালনাগাদ: সকাল ৭টা, ৯টা, দুপুর ২টা, সন্ধ্যা ৬টা, রাত ১০টা</p>\n')   # Fable-২ দফা ৯
     h.append(foot())
     return "".join(h)
 
@@ -746,7 +790,7 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
     cur = issues.get(ISSUES[0]) if ISSUES else None
     closed = next((days[d] for d in dates if d in days and not days[d].get("partial")), latest)
     if cur and cur.get("news_date") in (latest["date"], closed["date"]):   # সর্বশেষ বন্ধ দিনের সংখ্যা আছে → /news/ = দৈনিক লিয়ানা (দ-১১১: আজকের দিন চলতে থাকলেও)
-        put("index.html", issue_landing(cur, [d for d in idx if d["date"] in days], months_all))
+        put("index.html", issue_landing(cur, [d for d in idx if d["date"] in days], months_all, latest))
     else:                                                     # সংখ্যা নেই বা পুরোনো → আগের মতো দিনের ৭টা
         put("index.html", landing(latest, [d for d in idx if d["date"] in days], months_all))
     return changed
