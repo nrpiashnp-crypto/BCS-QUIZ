@@ -1,6 +1,7 @@
 """ইন্টারনেট বা Gemini ছাড়া পুরো ধারার পরীক্ষা:  python3 scripts/news/test_news.py"""
 import datetime as dt
 import json
+import re
 import sys
 import subprocess
 import tempfile
@@ -1837,6 +1838,43 @@ class EditorReport(unittest.TestCase):
             self.assertIn("বাসস", h)
             self.assertEqual(er.due(dt.datetime(2026, 12, 1, 9, tzinfo=D), out), None)   # দিনে একবারই
             self.assertEqual(json.loads((out / "2026-11-30.json").read_text(encoding="utf-8"))["printed"], 3)
+
+
+class EpaperPdf(unittest.TestCase):
+    def test_ensure_once_and_hash(self):
+        """দ-১৩৬খ: পাতা থাকলে PDF একবার; পাতা না বদলালে আর নয়; "PDF নামান" বোতামে ছাপ বদলায় না; পাতা নেই → কিছু নয়।"""
+        import epaper_pdf
+        with tempfile.TemporaryDirectory() as td:
+            nd = Path(td) / "news"
+            calls = []
+
+            def fake(root, date, out):
+                calls.append((root, date))
+                out.write_bytes(b"%PDF" + b"x" * 2000)
+                return True
+            self.assertEqual(epaper_pdf.ensure(None, nd, fake), [])           # পাতা নেই
+            d = nd / "epaper" / "2026-12-01"
+            d.mkdir(parents=True)
+            page = "<html><head></head><body><nav><a href=\"/news/2026/11/30/\">ফিরুন</a></nav></body></html>"
+            (d / "index.html").write_text(page, encoding="utf-8")
+            got = epaper_pdf.ensure(None, nd, fake)
+            self.assertEqual(got, ["news/epaper/2026-12-01/dainik-lyanna-2026-12-01.pdf", "news/epaper/2026-12-01/pdf.json"])
+            self.assertEqual(calls, [(Path(td), "2026-12-01")])
+            meta = json.loads((d / "pdf.json").read_text(encoding="utf-8"))
+            self.assertEqual(meta["kb"], 1)
+            with_btn = page.replace("</nav>", '<a href="/news/epaper/2026-12-01/dainik-lyanna-2026-12-01.pdf" download>PDF নামান</a></nav>')
+            (d / "index.html").write_text(with_btn, encoding="utf-8")
+            self.assertEqual(epaper_pdf.ensure(None, nd, fake), [])           # শুধু বোতাম এল → আবার নয়
+            (d / "index.html").write_text(with_btn.replace("ফিরুন", "ফিরে যান"), encoding="utf-8")
+            self.assertEqual(len(epaper_pdf.ensure(None, nd, fake)), 2)      # পাতা বদলাল → আবার
+            self.assertEqual(len(calls), 2)
+            self.assertFalse(epaper_pdf.ensure(None, nd, lambda *a: False))  # Chrome নেই → কিছু নয়, ভাঙে না
+
+    def test_print_fonts_present(self):
+        """ছাপার স্থির ফন্ট (Type 3 এড়াতে) রিপোতে আছে, CSS-এ সব ফাইলের নাম ঠিক।"""
+        import epaper_pdf
+        for f in re.findall(r"/_pdf/([^)]+)\)", epaper_pdf.PDF_CSS):
+            self.assertTrue((epaper_pdf.FONTS / f).is_file(), f)
 
 
 class ReviewQueue(unittest.TestCase):

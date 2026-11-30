@@ -87,11 +87,25 @@ th{color:#4a4741;font-weight:500;width:42%}
 @media print{
  @page{size:A4;margin:10mm}
  html,body{background:#fff}
- .ep{max-width:none;box-shadow:none;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .cols{grid-template-columns:repeat(3,minmax(0,1fr))}
- .lead .txt{columns:2}
- .bd,.br li{font-size:10pt}
- .st,.bx,table{break-inside:avoid}
+ .ep{max-width:none;box-shadow:none;padding:0 0 0 9mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .omr{left:0;width:4mm;height:52mm}
+ .np h1{font-size:46pt}.lg img{height:58px}
+ .cols{display:block;columns:3;column-gap:6mm;column-rule:1px solid #b9a98a;margin-top:4mm}
+ .st{display:block;break-inside:auto;padding:0 0 3mm;margin-bottom:3mm;border-top:0;border-bottom:1px solid #b9a98a}
+ .st>*{margin-bottom:2mm}
+ .st.lead,.st.wide,.br{column-span:all}
+ .lead .txt{columns:2;column-gap:6mm}
+ .hd{font-size:14pt}.lead .hd{font-size:24pt;line-height:1.15}
+ .bd,.br li,.bx ol,.q{font-size:10pt;line-height:1.5}
+ .dc{font-size:30pt}
+ .ex,table,.os{font-size:9pt}
+ .kk,.src,.qs,.ans{font-size:8.5pt}
+ .src a,.bx a{min-height:0;line-height:1.4}
+ th,td{padding:3px 4px}
+ .side{display:block;columns:3;column-gap:6mm;margin-top:4mm}
+ .bx{break-inside:avoid;margin-bottom:4mm}
+ .ex,table,.bx,.q{break-inside:avoid}
+ h2,.hd,.kk{break-after:avoid}
  .lead .no{background:none;color:#13294b}
  .act{display:none}
  .omr{opacity:.5}
