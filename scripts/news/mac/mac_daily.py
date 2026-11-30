@@ -646,6 +646,12 @@ def main() -> int:
             log((r.stdout or "").strip().splitlines()[-1])
     except Exception as e:  # noqa: BLE001
         log(f"প্রতিবেদন লেখা গেল না: {e}")
+    try:                                                     # দ-১২৭: ক্যাডারদের প্রকাশ্য পরামর্শ → অনুমোদন-সারি (ছাপা নয়)
+        r = sh(sys.executable, str(REPO / "scripts/news/advice.py"), cwd=REPO, check=False, timeout=300)
+        if (r.stdout or "").strip():
+            log((r.stdout or "").strip().splitlines()[-1])
+    except Exception as e:  # noqa: BLE001
+        log(f"পরামর্শের সারি চলল না: {e}")
     pending = sorted(ds for ds, st in state.items()
                      if st.get("status") == "draft" and (DRAFTS / ds / "day.json").exists())
     if not pending:
