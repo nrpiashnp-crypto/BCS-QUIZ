@@ -269,6 +269,18 @@ def run_update(ds: str) -> int:
     return r.returncode
 
 
+def _beat(rid: str, where: str, n: int, ok: bool = True, note: str = "") -> None:
+    """দ-১৩৭: রিপোর্টার-খাতায় এক লাইন (SSD-র logs/beats.jsonl); কোনো ভুলে বট থামে না।"""
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import beat  # noqa: E402
+        beat.safe(rid, where, n, ok, note)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def hourly_update(now: dt.datetime, state: dict) -> bool:
     """দ-১১০: সকাল থেকে প্রতি ঘণ্টায় আজকের দিনে শুধু নতুন খবর জোড়া → যাচাই → Mac-এ কমিট (push নয়; খেপ-ফটক পাঠায়)।
     True = নতুন কমিট হলো। হাতে বানানো দিন, খসড়া-অপেক্ষার দিন বা MANUAL থাকলে কিছু নয়।"""
@@ -282,6 +294,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
         reset_news()                                     # আগের ভাঙা চালানোর আধা-লেখা কিছু যেন কমিটে না ঢোকে
     code = run_update(ds)
     if code != 0 or not _news_dirty():
+        _beat("sompadok", "ঘণ্টার হালনাগাদ", 0, code == 0, "নতুন খবর নেই" if code == 0 else f"শেষ-কোড {code}")
         if code not in (0,):
             log(f"{ds}: ঘণ্টার হালনাগাদ চলল না (শেষ-কোড {code}; দেখুন {DRAFTS / ds / 'update.log'})")
         reset_news()
@@ -294,6 +307,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
         build_site(ds, day, with_issue=False)
     except Exception as e:  # noqa: BLE001
         reset_news()
+        _beat("sompadok", "ঘণ্টার হালনাগাদ", 0, False, "যাচাই পেরোয়নি")
         log(f"{ds}: ঘণ্টার হালনাগাদ বাতিল ({e.__class__.__name__}: {str(e)[:160]}); সাইটে আগেরটা থাকে")
         return False
     n = len(day.get("top", [])) + len(day.get("more", []))
@@ -303,6 +317,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
     state[ds] = {**st, "status": st.get("status") or "hourly", "at": now.isoformat(),
                  "updates": st.get("updates", 0) + 1, "where": QUEUED}
     log(f"{ds}: ঘণ্টার হালনাগাদ কমিট (মোট {n}টা খবর) — {QUEUED}")
+    _beat("sompadok", "ঘণ্টার হালনাগাদ", n, True, "Mac-এ কমিট")
     return True
 
 
@@ -644,6 +659,7 @@ def main() -> int:
         r = sh(sys.executable, str(REPO / "scripts/news/mac/editor_report.py"), "--if-due", cwd=REPO, check=False, timeout=300)
         if (r.stdout or "").strip():
             log((r.stdout or "").strip().splitlines()[-1])
+            _beat("prodhan", "দিনের প্রতিবেদন", 1, r.returncode == 0)
     except Exception as e:  # noqa: BLE001
         log(f"প্রতিবেদন লেখা গেল না: {e}")
     try:                                                     # দ-১২৭: ক্যাডারদের প্রকাশ্য পরামর্শ → অনুমোদন-সারি (ছাপা নয়)

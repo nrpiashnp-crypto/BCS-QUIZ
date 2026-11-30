@@ -160,3 +160,7 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 ## সময়সূচি আর পাহারা (দ-১৩১, ৩০/১১/২০২৬; `mac/SCHEDULE.md`, `mac/pahara.py`)
 - সব launchd কাজের ছক `mac/SCHEDULE.md`-এ। `run.sh` প্রতি খেপে SSD-র `logs/heartbeat/news` লেখে।
 - `com.lyanna.dainik-pahara` ৩০ মিনিটে `pahara.py` চালায়: বট ২ ঘণ্টা না চললে বা অনুমোদন-সারি বন্ধ হলে Mac-এর বার্তা একবার, ফিরলে একবার।
+
+## রিপোর্টার-খাতা (দ-১৩৭)
+- `reporters.json`: বার্তাকক্ষের রিপোর্টার (কাল্পনিক নাম; বটের পরিচয়) আর ডেস্ক — id, নাম, ভূমিকা, সূত্র, স্ক্রিপ্ট, রং।
+- `mac/beat.py`: প্রতিটা বট চালানোর শেষে SSD-র `logs/beats.jsonl`-এ এক লাইন (কে, কখন, কোথায়, কত, ঠিক/ভুল; টীকা ≤৮০ অক্ষর, লিংক নয়)। এখন লেখে: রাশেদ (`pool.py collect`), মিতু আর জুঁই (`mac_jobs`), সম্পাদক (ঘণ্টার হালনাগাদ), প্রধান সম্পাদক (প্রতিবেদন)। `python3 mac/beat.py status` দেখায়। পরীক্ষায় `LYANNA_BEATS=off`।

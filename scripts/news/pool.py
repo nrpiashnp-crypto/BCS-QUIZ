@@ -144,6 +144,12 @@ def main() -> int:
         if r is None:
             return 1
         print(f"{dt.datetime.now(DHAKA):%Y-%m-%d %H:%M} ভাণ্ডার: নতুন {r[0]}টা (ফিডে এসেছে {r[1]}টা)")
+        try:                                             # দ-১৩৭: রিপোর্টার রাশেদের খাতা
+            sys.path.insert(0, str(Path(__file__).resolve().parent / "mac"))
+            import beat  # noqa: E402
+            beat.safe("rashed", "খবরের ফিড", r[0], True, f"ফিডে এসেছে {r[1]}টা")
+        except Exception:  # noqa: BLE001
+            pass
         return 0
     if cmd == "status":
         path = default_path()
