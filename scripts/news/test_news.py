@@ -853,7 +853,13 @@ class IssueTest(unittest.TestCase):
             build_pages.build_all(nd, root)
             self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))
             p27 = (nd / "2026" / "11" / "27" / "index.html").read_text(encoding="utf-8")
-            self.assertIn("চলছে, হালনাগাদ বিকেল ৩:০০", p27)
+            self.assertIn('<p class="sub upd">হালনাগাদ: ২৭ নভেম্বর, সন্ধ্যা ৬টা</p>', p27)   # দ-১২৯: খেপের সময়, "চলছে" নয়
+            self.assertNotIn("চলছে", p27)
+            land = (nd / "index.html").read_text(encoding="utf-8")
+            if "সর্বশেষ" in land:                                                   # দ-১২৯: সর্বশেষ ফালি — একটা লিংক, আজকের পাতায়
+                self.assertIn('<a class="sl m" href="/news/2026/11/27/"><b>সর্বশেষ</b>', land)
+                self.assertIn("হালনাগাদ: ২৭ নভেম্বর, সন্ধ্যা ৬টা", land)
+            self.assertIn("দিনে ৫ বার হালনাগাদ", land)
             self.assertNotIn("হালনাগাদ", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # বন্ধ দিনে নয়
             d27.pop("partial")
             common.write_json(nd / "day" / "2026-11-27.json", d27)
@@ -864,6 +870,27 @@ class IssueTest(unittest.TestCase):
             build_pages.build_all(nd, root)
             self.assertNotIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))   # সংখ্যা নেই → আগের মতো
             self.assertNotIn(".bx{", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # নিজের CSS শুধু নিজের পাতায়
+
+    def test_latest_strip_and_slot(self):
+        """দ-১২৯: সর্বশেষ ফালি — প্রধান খবর বাদ, ২-এর কম হলে নেই, পুরোনো দিনে নেই; খেপের সময়ের লেখা।"""
+        L = build_pages.slot_label
+        self.assertEqual(L("2026-11-30T06:10+06:00"), "৩০ নভেম্বর, সকাল ৭টা")
+        self.assertEqual(L("2026-11-30T07:00+06:00"), "৩০ নভেম্বর, সকাল ৭টা")
+        self.assertEqual(L("2026-11-30T13:40+06:00"), "৩০ নভেম্বর, দুপুর ২টা")
+        self.assertEqual(L("2026-11-30T21:59+06:00"), "৩০ নভেম্বর, রাত ১০টা")
+        self.assertEqual(L("2026-11-30T23:30+06:00"), "১ ডিসেম্বর, সকাল ৭টা")
+        self.assertEqual(L(""), "")
+        data = {"news_date": "2026-11-29", "top": [{"title": "ক"}]}
+        it = lambda t: {"title": t, "id": t}
+        fresh = {"date": "2026-11-30", "top": [it("ক"), it("খ")], "more": [it("গ"), it("ঘ"), it("ঙ"), it("চ"), it("ছ")]}
+        h = build_pages.latest_block(data, fresh)
+        self.assertEqual(h.count("<span>"), 5)                       # ≤৫ (ফোনে CSS-এ ৩)
+        self.assertNotIn("<span>ক</span>", h)                        # প্রধান খবর বাদ
+        self.assertIn('href="/news/2026/11/30/"', h)
+        self.assertEqual(h.count("<a "), 1)                          # পুরো ব্লক একটাই লিংক
+        self.assertEqual(build_pages.latest_block(data, {"date": "2026-11-30", "top": [it("ক"), it("খ")]}), "")   # বাদের পরে ১
+        self.assertEqual(build_pages.latest_block(data, {**fresh, "date": "2026-11-29"}), "")   # একই দিন → নয়
+        self.assertEqual(build_pages.latest_block(data, None), "")
 
     def test_bishoy_page(self):
         """দ-২৩: সর্বশেষ সংখ্যার বিষয়ের পাতা — খবর, প্রশ্নব্যাংকের ২টা প্রশ্ন (বুদবুদ, ব্যাখ্যা লুকানো), পুরো কুইজের লিংক।"""
