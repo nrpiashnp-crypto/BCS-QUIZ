@@ -42,6 +42,7 @@
 <p class="tp-done" id="done" hidden>এই টপিকের সব প্রশ্ন একবার হয়ে গেছে। এখন ভুলগুলো দেখুন, অথবা টপিক টেস্ট দিন।</p>
 <ul class="tp-ls">
 <li id="wrRow" hidden><a id="wrA" href="#wrong"><span><b>ভুলগুলো আবার</b><small id="wrN"></small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></li>
+<li id="vdRow" hidden><a id="vdA" href="/videos/"><span><b>এই টপিকের ভিডিও</b><small id="vdN"></small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></li>
 <li><a id="tsA" href="/subject/q/"><span><b>টপিক টেস্ট</b><small>২০টি প্রশ্ন, সময় ধরে</small></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a8f98" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></li>
 </ul>
 <p class="tp-note">ভুল হওয়া প্রশ্ন ১, ৩ আর ৭ দিন পরে আবার সামনে আসবে। রিভিশন ছাড়া পড়া মনে থাকে না।</p>
@@ -95,7 +96,7 @@ var bn=function(n){return String(n).replace(/[0-9]/g,function(d){return '০১�
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var SUBJ=[['samprotik','সাম্প্রতিক বিষয়াবলি'],['science','সাধারণ বিজ্ঞান'],['bangla','বাংলা ভাষা ও সাহিত্য'],['english','ইংরেজি ভাষা ও সাহিত্য'],['bangladesh','বাংলাদেশ বিষয়াবলি'],['international','আন্তর্জাতিক বিষয়াবলি'],['geography','ভূগোল, পরিবেশ ও দুর্যোগ ব্যবস্থাপনা'],['ict','কম্পিউটার ও তথ্যপ্রযুক্তি'],['math','গাণিতিক যুক্তি'],['mental','মানসিক দক্ষতা'],['ethics','নৈতিকতা, মূল্যবোধ ও সুশাসন'],['law','আইন'],['economics','অর্থনীতি, ব্যাংকিং ও ব্যবসায়']];
 /* টপিক: ?t=<id> অথবা /topic/<id>/ */
-var TID=new URLSearchParams(location.search).get('t');
+var VD=0;var TID=new URLSearchParams(location.search).get('t');
 if(!TID){var m=/^\/topic\/([a-z0-9-]+)\/?$/.exec(location.pathname);if(m)TID=m[1]}
 TID=TID&&/^[a-z0-9-]{2,80}$/.test(TID)?TID:null;
 var get=function(u){return fetch(u,{cache:'default'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})};
@@ -140,6 +141,11 @@ function render(T,I){
   }
   $('wrRow').hidden=!W;$('wrN').textContent=bn(W)+'টি প্রশ্ন, ঠিক হলে ৩ আর ৭ দিন পরে আবার আসে';
   $('tsA').href='/subject/q/?t='+encodeURIComponent(T.id)+'&s=test';
+  // ভিডিও (ঘ-১খ): ছোট তালিকা পরে আনা, প্রথম পর্দা আটকায় না; এই টপিকের ভিডিও থাকলে তবেই সারি
+  if(!VD)VD=setTimeout(function(){fetch('/videos/data.json').then(function(r){return r.ok?r.json():{}}).then(function(j){
+    var n=(j.items||[]).filter(function(v){return v&&v[3]===T.id&&/^[A-Za-z0-9_-]{11}$/.test(v[0])}).length;
+    if(n){$('vdA').href='/videos/?t='+encodeURIComponent(T.id);$('vdN').textContent=bn(n)+'টি, YouTube-এ ফ্রি';$('vdRow').hidden=false}
+  }).catch(function(){})},800);
   $('nAll').textContent=bn(T.n)+'টি';$('nB').textContent=bn(T.b)+'টি';$('nX').textContent=bn(T.x)+'টি';
   var cur=store(SRC_K)||'all';if((cur==='b'&&!T.b)||(cur==='x'&&!T.x))cur='all';
   [].forEach.call(document.querySelectorAll('.tp-src button'),function(b){
