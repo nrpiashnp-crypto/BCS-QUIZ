@@ -6,15 +6,15 @@
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.lyanna.dainik-review</string>
+  <!-- launchd নিজে SSD-তে লগ খুলতে পারে না (৭৮ EX_CONFIG, ৩০/১১), তাই bash দিয়ে; বটের plist-ও তাই করে -->
   <key>ProgramArguments</key>
   <array>
-    <string>/usr/bin/python3</string>
-    <string>/Volumes/LyannaKaj/lyanna-news/work/BCS-QUIZ/scripts/news/mac/review_server.py</string>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>exec /usr/bin/python3 /Volumes/LyannaKaj/lyanna-news/work/BCS-QUIZ/scripts/news/mac/review_server.py &gt;&gt; /Volumes/LyannaKaj/lyanna-news/logs/review-server.log 2&gt;&amp;1</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ThrottleInterval</key><integer>300</integer>
-  <key>StandardOutPath</key><string>/Volumes/LyannaKaj/lyanna-news/logs/review-server.log</string>
-  <key>StandardErrorPath</key><string>/Volumes/LyannaKaj/lyanna-news/logs/review-server.log</string>
 </dict>
 </plist>
