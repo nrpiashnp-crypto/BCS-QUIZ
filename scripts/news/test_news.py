@@ -1799,5 +1799,78 @@ class ReviewQueue(unittest.TestCase):
         self.assertEqual(len(sent), 1)
 
 
+class Advice(unittest.TestCase):
+    """দ-১২৭: পরামর্শের সারি — শুধু প্রকাশ্য, স্থায়ী লিংক, ≤৬০ শব্দ, টানা মিল <৮; বন্ধ গ্রুপ কখনো নয়; একবারই।"""
+
+    def setUp(self):
+        import advice
+        self.a = advice
+        self.td = tempfile.TemporaryDirectory()
+        self.base = Path(self.td.name)
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def row(self, **kw):
+        r = {"id": "a91c03e2b7d4", "public": True, "permalink": "https://www.facebook.com/groups/bcsprep/posts/1234567890",
+             "speaker_name": "নমুনা নাম", "speaker_role": "৪৩তম বিসিএস, প্রশাসন", "speaker_basis": "post",
+             "posted_on": "2026-11-28", "topic": "strategy", "summary": "প্রিলিতে আগে সিলেবাস ভাগ করে নিন।", "overlap8": 3}
+        r.update(kw)
+        return r
+
+    def ok_fetch(self, url):
+        return 200, url, '<meta property="og:description" content="x">'
+
+    def test_good_row_goes_once(self):
+        a = self.a
+        self.assertEqual(a.to_review([self.row(), self.row()], self.base, fetch=self.ok_fetch, log=lambda *_: None), 1)
+        self.assertEqual(a.to_review([self.row()], self.base, fetch=self.ok_fetch, log=lambda *_: None), 0)
+        rows = [json.loads(l) for l in (self.base / "poramorsho.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["url"], "https://www.facebook.com/groups/bcsprep/posts/1234567890")
+        self.assertIn("৪৩তম বিসিএস", rows[0]["title"])
+
+    def test_closed_or_private_never_queued(self):
+        a, q = self.a, lambda *_: None
+        bad = [self.row(id="1", public=False), self.row(id="2", group_privacy="private"),
+               self.row(id="3", group_privacy="unknown")]
+        self.assertEqual(a.to_review(bad, self.base, fetch=self.ok_fetch, log=q), 0)
+        login = lambda u: (200, "https://www.facebook.com/login/?next=x", "")
+        wall = lambda u: (200, u, "<html>This content isn't available right now</html>")
+        self.assertEqual(a.to_review([self.row(id="4")], self.base, fetch=login, log=q), 0)
+        self.assertEqual(a.to_review([self.row(id="5")], self.base, fetch=wall, log=q), 0)
+
+        def boom(u):
+            raise OSError("নেট নেই")
+        self.assertEqual(a.to_review([self.row(id="6")], self.base, fetch=boom, log=q), 0)
+        self.assertFalse((self.base / "poramorsho.jsonl").exists())
+
+    def test_link_words_overlap_rules(self):
+        a, q = self.a, lambda *_: None
+        bad = [self.row(id="l1", permalink="https://web.facebook.com/groups/x/posts/1"),
+               self.row(id="l2", permalink="https://www.facebook.com/groups/x/posts/1?__cft__=abc"),
+               self.row(id="l3", permalink="https://www.facebook.com/permalink.php?story_fbid=1"),
+               self.row(id="w", summary=" ".join(["শব্দ"] * 61)),
+               self.row(id="o1", overlap8=8), self.row(id="o2", overlap8=None),
+               self.row(id="n", speaker_role=""), self.row(id="b", speaker_basis="guess"),
+               self.row(id="t", topic="circular"), self.row(id="s", summary="")]
+        for r in bad:
+            self.assertTrue(a.problems(r), r["id"])
+        self.assertEqual(a.to_review(bad, self.base, fetch=self.ok_fetch, log=q), 0)
+        self.assertEqual(a.problems(self.row()), [])
+        self.assertEqual(a.longest_run("এক দুই তিন চার পাঁচ", "শূন্য দুই তিন চার ছয়"), 3)
+
+    def test_main_empty_says_no_posts(self):
+        import os
+        import io
+        import contextlib
+        with mock.patch.dict(os.environ, {"LYANNA_PORAMORSHO_DIR": str(self.base / "nai"),
+                                          "LYANNA_REVIEW_DIR": str(self.base)}):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(self.a.main([]), 0)
+        self.assertIn("প্রকাশ্য পোস্ট নেই", buf.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
