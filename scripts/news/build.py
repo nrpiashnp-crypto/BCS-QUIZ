@@ -67,6 +67,36 @@ def write_day(date: str, items: list[dict], method: str, note: str = "", qc: dic
     return day
 
 
+def append_day(date: str, old: dict | None, new_items: list[dict], method: str = "auto-gemini",
+               note: str = "", qc: dict | None = None, partial: bool = True) -> dict:
+    """ঘণ্টার হালনাগাদ (দ-১০৯খ): আগে ছাপা সারি অক্ষরে অক্ষরে থাকে (id, ক্রম, লেখা), নতুনগুলো শুধু শেষে জোড়া।
+    `write_day` সব নতুন করে সাজায় ও নম্বর দেয় — লিংক-করা id বদলে যেত, তাই আলাদা পথ।"""
+    if not old or not (old.get("top") or old.get("more")):
+        day = write_day(date, new_items, method, note, qc)
+    else:
+        day = dict(old)
+        top, more = list(old.get("top") or []), list(old.get("more") or [])
+        nums = [int(str(x.get("id", "")).rsplit("-", 1)[-1]) for x in top + more
+                if str(x.get("id", "")).rsplit("-", 1)[-1].isdigit()]
+        n = max(nums, default=0)
+        for it in order(new_items):
+            n += 1
+            pub = public_item(it, n, date)
+            (top if len(top) < TOP_N else more).append(pub)
+        day.update(top=top, more=more)
+        if note:
+            day["note"] = note
+        if qc:
+            day["qc"] = {"v": QC_VERSION, **qc}
+    day["updated"] = now_dhaka().isoformat(timespec="minutes")
+    if partial:
+        day["partial"] = True
+    else:
+        day.pop("partial", None)
+    write_json(NEWS_DIR / "day" / f"{date}.json", day)
+    return day
+
+
 def update_month(day: dict) -> dict:
     date = day["date"]
     path = NEWS_DIR / "month" / f"{date[:7]}.json"

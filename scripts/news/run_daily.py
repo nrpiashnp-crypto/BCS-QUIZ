@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from build import TOP_N, update_index, update_month, write_day  # noqa: E402
+from build import TOP_N, append_day, update_index, update_month, write_day  # noqa: E402
 from build_pages import build_all as build_pages  # noqa: E402
 from collect import collect  # noqa: E402
 from common import CALLS, DHAKA, NEWS_DIR, domain, log, now_dhaka, read_json, write_json  # noqa: E402
@@ -104,7 +104,11 @@ def main() -> int:
     ap.add_argument("--archive", action="store_true", help="পুরোনো দিন: ফিড নয়, পত্রিকার আর্কাইভ/দিনের sitemap থেকে (archive.py)")
     ap.add_argument("--from-summary", help="পুরোনো দিন: সেদিনের summary.md-এর আটকে থাকা লিংক থেকে আবার চেষ্টা; "
                                            "আগের প্রকাশিত সংবাদ থাকে, নতুন যাচাই-পেরোনোগুলো যোগ হয়")
+    ap.add_argument("--update", action="store_true", help="ঘণ্টার হালনাগাদ (দ-১০৯খ): ভাণ্ডারের নতুন শিরোনাম থেকে শুধু "
+                                                          "নতুন খবর শেষে জোড়া; আগে ছাপা সারি অক্ষত; AI-ডাক খাতা মেনে")
     args = ap.parse_args()
+    if args.update:
+        return run_update(args)
 
     missed: list[dict] = []
     today = now_dhaka().date()
@@ -264,6 +268,148 @@ def main() -> int:
     if proof_fixes:
         log("বানান-ধাপে বদল: " + ", ".join(proof_fixes[:20]))
     report(args.summary, ds, published, review, health, note)
+    log(f"Gemini ডাকা হয়েছে {CALLS['n']} বার")
+    return 0
+
+
+def _state_dir() -> Path | None:
+    """হালনাগাদের খাতা (`ai-calls.jsonl`, `update-<দিন>.json`) কোথায়: LYANNA_NEWS_STATE, নইলে SSD-র logs ঘর।"""
+    import os
+    env = os.environ.get("LYANNA_NEWS_STATE")
+    if env:
+        return Path(env)
+    sys.path.insert(0, str(Path(__file__).parent / "mac"))
+    import ssd  # noqa: E402
+    return ssd.room("logs")
+
+
+def run_update(args) -> int:
+    """দ-১০৯খ: ভাণ্ডার (pool.py) → আগে ছাপা/আগে দেখা বাদ → বাছাই → নতুন দল → লেখা → যাচাই → শেষে জোড়া।
+    একই শিরোনাম দ্বিতীয়বার AI-তে যায় না (`update-<দিন>.json`-এর "tried"); AI-ডাক `update.Budget` মেনে।"""
+    import json as _json
+
+    import pool
+    import update
+
+    now = now_dhaka()
+    date = dt.date.fromisoformat(args.date) if args.date else now.date()
+    ds = date.isoformat()
+    old = read_json(NEWS_DIR / "day" / f"{ds}.json") or {}
+    if str(old.get("method", "")).startswith("manual") and not args.force:
+        log("এই দিনের ফাইল হাতে বানানো — হালনাগাদ নয়")
+        return 0
+    state_dir, db_path = _state_dir(), pool.default_path()
+    if state_dir is None or db_path is None or not Path(db_path).exists():
+        log("হালনাগাদ: ভাণ্ডার বা খাতার জায়গা নেই (SSD?) — কিছু করা হলো না")
+        return 1
+    state_dir.mkdir(parents=True, exist_ok=True)
+    spath = state_dir / f"update-{ds}.json"
+    state = read_json(spath) or {"date": ds, "tried": []}
+    tried = set(state.get("tried") or [])
+    budget = update.Budget(state_dir / "ai-calls.jsonl")
+
+    def save():
+        if args.dry_run:                                 # দেখার চালানো: "tried" খাতায় নয়, নইলে পরে ছাপা আটকে যেত
+            return
+        state["tried"] = sorted(tried)
+        state["last_run"] = now.isoformat(timespec="seconds")
+        spath.write_text(_json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    db = pool.connect(Path(db_path))
+    try:
+        start = dt.datetime.combine(date, dt.time(0, 0), DHAKA)
+        items = pool.items_between(db, start, now if date >= now.date() else start + dt.timedelta(days=1))
+    finally:
+        db.close()
+    items = headlines_by_source(update.fresh_items(items, old))
+    for it in items:
+        it["desc"] = it.get("desc") or ""
+        it["urlkey"] = it.get("urlkey") or pool.urlkey(it.get("url", ""))
+    new = [it for it in items if it["urlkey"] not in tried]
+    log(f"হালনাগাদ {ds}: ভাণ্ডারে আজকের অছাপা {len(items)}, নতুন {len(new)}")
+    if not new:
+        save()
+        report(args.summary, ds, [], [], [], "নতুন শিরোনাম নেই — AI ডাকা হয়নি।")
+        return 0
+    if not budget.take(now, "বাছাই"):
+        log("AI-ডাকের সীমা শেষ — পরের ঘণ্টায়")
+        report(args.summary, ds, [], [], [], "এই ঘণ্টার AI-ডাকের সীমা শেষ।")
+        return 0
+    groups = group(items)
+    tried |= {it["urlkey"] for it in items}
+    newkeys = {it["urlkey"] for it in new}
+    groups = [g for g in update.new_groups(groups, old)
+              if any(m.get("urlkey") in newkeys for m in g["members"])
+              and not excluded(g["topic"], *(m["title"] for m in g["members"][:3]))]
+    multi = [g for g in groups if ok_sources(domain(m["url"]) for m in g["members"])]
+    review = [{"title": g["topic"], "score": g["score"], "why": ["মাত্র একটা উৎসে পাওয়া গেছে"],
+               "links": [m["url"] for m in g["members"]][:3]} for g in groups if g not in multi and g["score"] >= 7]
+    ready = []
+    for g in multi[:BATCH]:                              # ঘণ্টায় এক খেপ লেখা (Budget: বাছাই + লেখা + বানান = ৩)
+        texts = gather_texts(g["members"])
+        if ok_sources(t["domain"] for t in texts):
+            ready.append((g, texts, [t["url"] for t in texts]))
+    for g in multi[BATCH:]:                              # এ ঘণ্টায় লেখা হলো না: পরের ঘণ্টায় আবার
+        tried -= {m.get("urlkey") for m in g["members"]}
+    allow = {float(date.year), float(date.month), float(date.day)}
+    published = []
+    if ready and budget.take(now, "লেখা"):
+        try:
+            results = write_batch([(g, t) for g, t, _ in ready])
+        except RuntimeError as e:
+            log(f"  লেখা গেল না: {e}")
+            results = [None] * len(ready)
+            for g, _, _ in ready:
+                tried -= {m.get("urlkey") for m in g["members"]}
+        for (g, texts, links), res in zip(ready, results):
+            if not res:
+                continue
+            res["sources"] = sources_of(res, texts)
+            if excluded(res.get("title", ""), res.get("short", "")):
+                continue
+            ok, why = finish(res, texts, allow)
+            if ok:
+                published.append(res)
+                log(f"  ✓ {res['title']}")
+            else:
+                review.append({"title": res.get("title") or g["topic"], "score": res.get("score", 0), "why": why,
+                               "links": links})
+    elif ready:
+        for g, _, _ in ready:
+            tried -= {m.get("urlkey") for m in g["members"]}
+    published = update.new_groups([{"topic": p["title"], "members": [{"url": s["url"], "title": p["title"]}
+                                                                     for s in p["sources"]], "_it": p}
+                                   for p in published], old)
+    published = [g["_it"] for g in published]
+    proof_ok, fixes = (proofread(published) if published and budget.take(now, "বানান") else (False, []))
+    final = []
+    for it in published:
+        polish(it)
+        probs = item_problems(it)
+        if probs:
+            review.append({"title": it["title"], "score": it["score"], "why": probs, "links": [s["url"] for s in it["sources"]]})
+        else:
+            final.append(it)
+    save()
+    if final and not args.dry_run:
+        qc = {"spell": "dict+ai" if proof_ok else "dict", "spell_fixes": len(fixes)}
+        day = append_day(ds, old, final, old.get("method", "auto-gemini") if old else "auto-gemini",
+                         qc=qc if not old else None)
+        errs = check_day(day)
+        if errs:
+            (NEWS_DIR / "day" / f"{ds}.json").unlink(missing_ok=True)
+            if old:
+                write_json(NEWS_DIR / "day" / f"{ds}.json", old)
+            log("✗ মান-যাচাই পেরোয়নি, হালনাগাদ লেখা হলো না: " + "; ".join(errs[:5]))
+            report(args.summary, ds, [], review, [], "মান-যাচাই পেরোয়নি: " + "; ".join(errs[:5]))
+            return 1
+        update_month(day)
+        update_index(day)
+        try:
+            build_pages(NEWS_DIR)
+        except Exception as e:  # noqa: BLE001
+            log(f"✗ /news/ পাতা বানানো যায়নি: {e.__class__.__name__}: {e}")
+    report(args.summary, ds, final, review, [], "ঘণ্টার হালনাগাদ")
     log(f"Gemini ডাকা হয়েছে {CALLS['n']} বার")
     return 0
 
