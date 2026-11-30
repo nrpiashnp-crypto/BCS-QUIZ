@@ -11,6 +11,9 @@ if [ ! -d "$BOT/" ]; then
 fi
 LOG="$BOT/news-bot.log"
 exec >>"$LOG" 2>&1
+# দ-১৩১: হৃদস্পন্দন (pahara.py ২ ঘণ্টা না পেলে বার্তা দেয়)
+HB="$(dirname "$(cd "$BOT" 2>/dev/null && pwd -P)")/logs/heartbeat"   # সিমলিংক পেরিয়ে SSD-র lyanna-news/logs
+mkdir -p "$HB" 2>/dev/null && date '+%Y-%m-%dT%H:%M:%S' > "$HB/news"
 if [ ! -d "$BOT/BCS-QUIZ/.git" ]; then
   case "$(cd "$BOT" && pwd -P)" in
     /Volumes/*) git clone -q --depth 20 https://github.com/nrpiashnp-crypto/BCS-QUIZ.git "$BOT/BCS-QUIZ" || exit 1 ;;

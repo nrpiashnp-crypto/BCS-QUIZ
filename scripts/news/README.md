@@ -156,3 +156,7 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 - চাবি Mac-এ, রিপোর বাইরে: `~/.lyanna/telegram.token` (BotFather-এর টোকেন), `~/.lyanna/telegram.chat` (চ্যানেলের @নাম)। না থাকলে লগে দিনে এক লাইন, বাকি বট চলে।
 - প্রস্তুতির বাক্সের জন্য বট `~/Lyanna_data` থেকে যৌথ রুটিন শুধু পড়ে (`LYANNA_DATA`; না থাকলে বাক্স লুকানো)।
 - হাতে দেখা (কিছু পাঠায় না): `python3 scripts/news/telegram.py 2026-11-30`
+
+## সময়সূচি আর পাহারা (দ-১৩১, ৩০/১১/২০২৬; `mac/SCHEDULE.md`, `mac/pahara.py`)
+- সব launchd কাজের ছক `mac/SCHEDULE.md`-এ। `run.sh` প্রতি খেপে SSD-র `logs/heartbeat/news` লেখে।
+- `com.lyanna.dainik-pahara` ৩০ মিনিটে `pahara.py` চালায়: বট ২ ঘণ্টা না চললে বা অনুমোদন-সারি বন্ধ হলে Mac-এর বার্তা একবার, ফিরলে একবার।
