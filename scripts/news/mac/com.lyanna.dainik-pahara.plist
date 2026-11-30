@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- দৈনিক লিয়ানার পাহারা (দ-১৩১): ৩০ মিনিটে একবার; বট ২ ঘণ্টা না চললে Mac-এর বার্তা। বসানো: ~/Library/LaunchAgents/-এ কপি, তারপর
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.lyanna.dainik-pahara.plist
+     PR-গ মার্জের পরে পথ বটের কপিতে: /Volumes/LyannaKaj/lyanna-news/news-bot/BCS-QUIZ/scripts/news/mac/pahara.py -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.lyanna.dainik-pahara</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>/usr/bin/python3 /Volumes/LyannaKaj/lyanna-news/work/BCS-QUIZ/scripts/news/mac/pahara.py &gt;&gt; /Volumes/LyannaKaj/lyanna-news/logs/pahara-run.log 2&gt;&amp;1</string>
+  </array>
+  <key>StartInterval</key><integer>1800</integer>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>

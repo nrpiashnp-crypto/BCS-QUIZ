@@ -126,9 +126,21 @@ def flush(now: dt.datetime, has_pending, ship, repo: Path | None = None, path: P
     except Exception as e:  # noqa: BLE001
         write_ledger({**row, "result": "fail", "where": str(e)[:200]}, path)
         log(f"খেপ {slot}: পাঠানো গেল না: {e}")
+        _beat("সাইটে খেপ " + slot, 0, False, "পাঠানো গেল না")
         return f"খেপ {slot}: ব্যর্থ"
     write_ledger({**row, "result": "push", "where": str(where)[:200]}, path)
+    _beat("সাইটে খেপ " + slot, 1, True, f"এ মাসে {count + 1}/{MONTH_LIMIT}")
     return f"খেপ {slot}: push ✓ ({where}); এ মাসে {count + 1}/{MONTH_LIMIT}"
+
+
+def _beat(where: str, n: int, ok: bool, note: str = "") -> None:
+    """দ-১৩৯: প্রকাশকের খাতা (beat.py); কোনো ভুলে খেপ থামে না।"""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import beat  # noqa: E402
+        beat.safe("prokashok", where, n, ok, note)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def flush_repo(repo: Path, now: dt.datetime | None = None, path: Path = LEDGER, log=print) -> str:

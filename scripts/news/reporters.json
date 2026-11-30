@@ -1,0 +1,14 @@
+{
+ "_note": "দৈনিক লিয়ানার বার্তাকক্ষ (দ-১৩৭)। নামগুলো কাল্পনিক, বটের পরিচয় মাত্র; কোনো আসল মানুষ নয়। রং সাইটের নিজের (omr.css)। নাম-ভূমিকা Fable-যাচাইয়ের আগে খসড়া।",
+ "reporters": [
+  {"id": "rashed", "name": "রাশেদ", "role": "পত্রিকা-ডেস্ক", "beat": "দেশি-বিদেশি খবরের ফিড (sources.json)", "script": "scripts/news/pool.py", "color": "#13294b", "kind": "reporter"},
+  {"id": "mitu", "name": "মিতু", "role": "নিয়োগ-বিজ্ঞপ্তি", "beat": "প্রতিষ্ঠানের নিজের নোটিশ-পাতা (jobs/sources.json)", "script": "scripts/jobs/mac_jobs.py", "color": "#c8326a", "kind": "reporter"},
+  {"id": "jui", "name": "জুঁই", "role": "ফেসবুক-সূত্র", "beat": "শুধু প্রতিষ্ঠানের নাম আর গ্রুপ গোনা; লেখা কখনো ছাপা নয়", "script": "scripts/jobs/fb_leads.py", "color": "#2f6b3a", "kind": "reporter"},
+  {"id": "tanvir", "name": "তানভীর", "role": "ইউটিউব", "beat": "প্রকাশ্য সংবাদ/সরকারি চ্যানেল (দ-১৩৮)", "script": "", "color": "#8a5a00", "kind": "reporter", "active": false},
+  {"id": "nasrin", "name": "নাসরিন", "role": "সরকারি দপ্তর", "beat": "জাতিসংঘ, বিশ্বব্যাংক, এডিবি, সরকারি পাতা (দ-১১৭, Chrome)", "script": "scripts/news/pool.py", "color": "#4a4741", "kind": "reporter", "feeds": ["জাতিসংঘ সংবাদ", "জাতিসংঘ সংবাদ এশিয়া", "জাতিসংঘ সংবাদ অর্থনীতি", "জাতিসংঘ সংবাদ জলবায়ু", "এডিবি", "বিশ্বব্যাংক", "নাসা"]},
+  {"id": "abir", "name": "আবির", "role": "আর্কাইভ", "beat": "পুরোনো দিনের খবর (archive.py)", "script": "scripts/news/archive.py", "color": "#5d5a55", "kind": "reporter"},
+  {"id": "sompadok", "name": "সম্পাদক", "role": "যাচাই আর লেখা", "beat": "ঘণ্টার হালনাগাদ (run_daily --update)", "script": "scripts/news/mac/mac_daily.py", "color": "#13294b", "kind": "desk"},
+  {"id": "prodhan", "name": "প্রধান সম্পাদক", "role": "দিনের প্রতিবেদন", "beat": "editor_report.py", "script": "scripts/news/mac/editor_report.py", "color": "#13294b", "kind": "desk"},
+  {"id": "prokashok", "name": "প্রকাশক", "role": "খেপ-ফটক", "beat": "দিনে ৫ খেপে সাইটে (slots.py)", "script": "scripts/news/mac/slots.py", "color": "#c8326a", "kind": "desk"}
+ ]
+}

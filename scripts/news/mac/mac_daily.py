@@ -269,6 +269,18 @@ def run_update(ds: str) -> int:
     return r.returncode
 
 
+def _beat(rid: str, where: str, n: int, ok: bool = True, note: str = "") -> None:
+    """দ-১৩৭: রিপোর্টার-খাতায় এক লাইন (SSD-র logs/beats.jsonl); কোনো ভুলে বট থামে না।"""
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import beat  # noqa: E402
+        beat.safe(rid, where, n, ok, note)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def hourly_update(now: dt.datetime, state: dict) -> bool:
     """দ-১১০: সকাল থেকে প্রতি ঘণ্টায় আজকের দিনে শুধু নতুন খবর জোড়া → যাচাই → Mac-এ কমিট (push নয়; খেপ-ফটক পাঠায়)।
     True = নতুন কমিট হলো। হাতে বানানো দিন, খসড়া-অপেক্ষার দিন বা MANUAL থাকলে কিছু নয়।"""
@@ -282,6 +294,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
         reset_news()                                     # আগের ভাঙা চালানোর আধা-লেখা কিছু যেন কমিটে না ঢোকে
     code = run_update(ds)
     if code != 0 or not _news_dirty():
+        _beat("sompadok", "ঘণ্টার হালনাগাদ", 0, code == 0, "নতুন খবর নেই" if code == 0 else f"শেষ-কোড {code}")
         if code not in (0,):
             log(f"{ds}: ঘণ্টার হালনাগাদ চলল না (শেষ-কোড {code}; দেখুন {DRAFTS / ds / 'update.log'})")
         reset_news()
@@ -294,6 +307,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
         build_site(ds, day, with_issue=False)
     except Exception as e:  # noqa: BLE001
         reset_news()
+        _beat("sompadok", "ঘণ্টার হালনাগাদ", 0, False, "যাচাই পেরোয়নি")
         log(f"{ds}: ঘণ্টার হালনাগাদ বাতিল ({e.__class__.__name__}: {str(e)[:160]}); সাইটে আগেরটা থাকে")
         return False
     n = len(day.get("top", [])) + len(day.get("more", []))
@@ -303,6 +317,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
     state[ds] = {**st, "status": st.get("status") or "hourly", "at": now.isoformat(),
                  "updates": st.get("updates", 0) + 1, "where": QUEUED}
     log(f"{ds}: ঘণ্টার হালনাগাদ কমিট (মোট {n}টা খবর) — {QUEUED}")
+    _beat("sompadok", "ঘণ্টার হালনাগাদ", n, True, "Mac-এ কমিট")
     return True
 
 
@@ -390,6 +405,27 @@ def deploy_cloudflare() -> tuple[bool, str]:
     return True, QUEUED
 
 
+def advice_pages() -> None:
+    """দ-১৩০: ✅ পাওয়া পরামর্শ → news/poramorsho.json → পাতা → Mac-এ কমিট (push খেপ-ফটকে)।
+    news/-এ আগে থেকে অকমিট বদল থাকলে কিছু নয় (অন্যের আধা-কাজ যেন এই কমিটে না ঢোকে)।"""
+    try:
+        if _news_dirty():
+            return
+        r = sh(sys.executable, str(REPO / "scripts/news/advice.py"), "--export", str(REPO / "news/poramorsho.json"),
+               cwd=REPO, check=False, timeout=120)
+        if "বদলাল" not in (r.stdout or ""):
+            return
+        b = sh(sys.executable, str(REPO / "scripts/news/build_pages.py"), cwd=REPO, check=False, timeout=300)
+        if b.returncode != 0:
+            log("পরামর্শের পাতা বানানো গেল না; ফেরত")
+            reset_news()
+            return
+        if _commit_news("দৈনিক লিয়ানা: ক্যাডারদের পরামর্শ হালনাগাদ (✅ পাওয়া কার্ড)"):
+            log("পরামর্শের পাতা: Mac-এ কমিট (push পরের খেপে)")
+    except Exception as e:  # noqa: BLE001
+        log(f"পরামর্শের পাতা হলো না: {e.__class__.__name__}: {str(e)[:120]}")
+
+
 def ship_stock() -> None:
     """খেপ-ফটক দিয়ে জমা কাজ পাঠানো। run.sh নিজে শেষে `slots.py flush` চালালে (LYANNA_SLOTS_BY_RUNSH=1)
     এখানে কিছু নয়, যাতে খবর আর নিয়োগ এক খেপে এক push-এ যায়। পুরোনো run.sh হলে এখান থেকেই ফটক।"""
@@ -441,6 +477,14 @@ def build_site(ds: str, day: dict, with_issue: bool = True) -> None:
         log(f"দৈনিক লিয়ানার সংখ্যা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
     import build_pages  # noqa: E402
     build_pages.build_all()
+    try:                                          # ই-পেপারের PDF (দ-১৩৬খ): পাতা না বদলালে আবার নয়; ভাঙলে খবর আটকায় না
+        import epaper_pdf  # noqa: E402
+        got = epaper_pdf.ensure()
+        if got:
+            log(f"ই-পেপারের PDF: {got[0]}")
+            build_pages.build_all()               # এবার পাতায় "PDF নামান" বোতাম
+    except Exception as e:  # noqa: BLE001
+        log(f"ই-পেপারের PDF বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
     y, m, dd = ds.split("-")
     page = REPO / "news" / y / m / dd / "index.html"
     listed = {x["date"] for x in json.loads((REPO / "news" / "index.json").read_text(encoding="utf-8")).get("days", [])}
@@ -644,8 +688,16 @@ def main() -> int:
         r = sh(sys.executable, str(REPO / "scripts/news/mac/editor_report.py"), "--if-due", cwd=REPO, check=False, timeout=300)
         if (r.stdout or "").strip():
             log((r.stdout or "").strip().splitlines()[-1])
+            _beat("prodhan", "দিনের প্রতিবেদন", 1, r.returncode == 0)
     except Exception as e:  # noqa: BLE001
         log(f"প্রতিবেদন লেখা গেল না: {e}")
+    try:                                                     # দ-১২৭: ক্যাডারদের প্রকাশ্য পরামর্শ → অনুমোদন-সারি (ছাপা নয়)
+        r = sh(sys.executable, str(REPO / "scripts/news/advice.py"), cwd=REPO, check=False, timeout=300)
+        if (r.stdout or "").strip():
+            log((r.stdout or "").strip().splitlines()[-1])
+    except Exception as e:  # noqa: BLE001
+        log(f"পরামর্শের সারি চলল না: {e}")
+    advice_pages()
     pending = sorted(ds for ds, st in state.items()
                      if st.get("status") == "draft" and (DRAFTS / ds / "day.json").exists())
     if not pending:
