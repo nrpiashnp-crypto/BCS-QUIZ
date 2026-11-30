@@ -892,6 +892,41 @@ class IssueTest(unittest.TestCase):
         self.assertEqual(build_pages.latest_block(data, {**fresh, "date": "2026-11-29"}), "")   # একই দিন → নয়
         self.assertEqual(build_pages.latest_block(data, None), "")
 
+    def test_poramorsho_page(self):
+        """দ-১৩০: ✅ কার্ড ৩টার কম হলে পাতা-দরজা নেই; ৩টা হলে পাতা (নাম, ক্যাডার, সারাংশ, মূল পোস্ট নতুন ট্যাবে) আর দরজা।"""
+        import issue, advice
+        card = lambda i: {"id": f"fb-{i}", "speaker_name": f"নাম {i}", "speaker_role": "প্রশাসন ক্যাডার, ৪৩তম",
+                          "topic": "viva", "posted_on": f"2026-11-2{i}", "summary": "ভাইভায় শান্ত থাকুন আর নিজের জেলার খবর জানুন।",
+                          "url": f"https://www.facebook.com/groups/abc/posts/{i}00"}
+        bad = {**card(9), "url": "https://web.facebook.com/x?__cft__=1"}
+        self.assertEqual(len(advice.cards([card(1), bad, {**card(8), "summary": "শব্দ " * 70}])), 1)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            nd = self._setup(root)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-26", "n": 4}], "latest": "2026-11-26"})
+            issue.ensure(dt.date(2026, 11, 27), nd, root)
+            out = nd / "poramorsho.json"
+            self.assertFalse(advice.export(None, out, approved=[card(1), card(2)]))     # ২টা → ফাইল নয়
+            self.assertFalse(out.exists())
+            build_pages.build_all(nd, root)
+            self.assertFalse((nd / "poramorsho" / "index.html").exists())
+            self.assertNotIn("ক্যাডারদের পরামর্শ", (nd / "index.html").read_text(encoding="utf-8"))
+            self.assertTrue(advice.export(None, out, approved=[card(1), card(2), card(3)]))
+            self.assertFalse(advice.export(None, out, approved=[card(1), card(2), card(3)]))   # একই → বদল নয়
+            build_pages.build_all(nd, root)
+            pg = (nd / "poramorsho" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("সারাংশ আমাদের ভাষায়; পুরো লেখা মূল পোস্টে", pg)
+            self.assertEqual(pg.count('target="_blank" rel="noopener nofollow">মূল পোস্ট →'), 3)
+            self.assertLess(pg.index("নাম 3"), pg.index("নাম 1"))                       # নতুন আগে
+            main = pg[pg.index("<h1>"):]
+            self.assertNotIn("<img", main)
+            self.assertNotIn("“", main)
+            self.assertNotIn("সংবাদগুলো আমাদের নিজের ভাষায়", main)
+            land = (nd / "index.html").read_text(encoding="utf-8")
+            self.assertIn('href="/news/poramorsho/"', land)
+            self.assertLess(land.index("বিষয় ধরে"), land.index("ক্যাডারদের পরামর্শ"))      # বিষয়ের নিচে
+            self.assertNotIn(".ac{", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))
+
     def test_bishoy_page(self):
         """দ-২৩: সর্বশেষ সংখ্যার বিষয়ের পাতা — খবর, প্রশ্নব্যাংকের ২টা প্রশ্ন (বুদবুদ, ব্যাখ্যা লুকানো), পুরো কুইজের লিংক।"""
         import issue
