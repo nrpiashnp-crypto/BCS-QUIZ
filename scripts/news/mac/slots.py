@@ -131,6 +131,13 @@ def flush(now: dt.datetime, has_pending, ship, repo: Path | None = None, path: P
     return f"খেপ {slot}: push ✓ ({where}); এ মাসে {count + 1}/{MONTH_LIMIT}"
 
 
+def flush_repo(repo: Path, now: dt.datetime | None = None, path: Path = LEDGER, log=print) -> str:
+    """বটের কপির জন্য flush: জমা দেখা আর push দুটোই scripts/bot_lane.py দিয়ে (lane.ship শুধু এখান থেকে)।"""
+    lane = _bot_lane(repo)
+    return flush(now or dt.datetime.now(DHAKA), lambda: lane.pending(repo), lambda: lane.ship(repo, log=log),
+                 repo, path=path, log=log)
+
+
 def _bot_lane(repo: Path):
     sys.path.insert(0, str(repo / "scripts"))
     import bot_lane  # noqa: E402
@@ -149,8 +156,7 @@ def main() -> int:
         print("এখন:", due(now, rows, count) or "খেপ নয় / এই খেপে পাঠানো হয়ে গেছে")
         return 0
     if cmd == "flush":
-        lane = _bot_lane(repo)
-        print(now.strftime("%Y-%m-%d %H:%M:%S"), flush(now, lambda: lane.pending(repo), lambda: lane.ship(repo), repo))
+        print(now.strftime("%Y-%m-%d %H:%M:%S"), flush_repo(repo, now))
         return 0
     print(__doc__)
     return 2

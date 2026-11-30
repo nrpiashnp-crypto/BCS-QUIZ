@@ -5,8 +5,9 @@ launchd প্রতি ঘণ্টায় এটা চালায় (Mac 
 2. দিনটা আগে তৈরি না হলে run_daily.py চালিয়ে খসড়া বানায় (Gemini চাবি ~/.lyanna/gemini.key থেকে, রিপোর বাইরে)।
 3. **নিজে থেকে প্রকাশ** (PIASH, ২০২৬-১১-০৭): যাচাই পেরোনো খবর সাইটে যায়; দুই উৎসে না মেলা খবর
    আটকে থাকে, সেগুলোর কথা Mac-এর বিজ্ঞপ্তিতে আর drafts/<দিন>/preview.html-এ।
-4. প্রকাশ মানে: রিপোর কপিতে এক কমিট → scripts/bot_lane.py GitHub-এর সর্বশেষ main-এর ওপর শুধু news/ আর circular/
-   বসিয়ে push (PR-এর সঙ্গে conflict অসম্ভব; PIASH, ২০২৬-১১-১৫), Cloudflare সেখান থেকে নিজে তোলে। GitHub না গেলে
+4. প্রকাশ মানে: রিপোর কপিতে এক কমিট (Mac-এ জমা) → খেপে (slots.py, দ-১০৭: ৭/৯/১৪/১৮/২২টা) scripts/bot_lane.py
+   GitHub-এর সর্বশেষ main-এর ওপর শুধু news/ আর circular/ বসিয়ে push (PR-এর সঙ্গে conflict অসম্ভব; PIASH, ২০২৬-১১-১৫),
+   Cloudflare সেখান থেকে নিজে তোলে। GitHub না গেলে
    কাজ Mac-এ জমা থাকে, পরের চালানোয় যায়। Mac থেকে সরাসরি Cloudflare-এ তোলা আর নেই (১৩/১১-এর মতো পুরোনো সাইট
    ওঠার ভয় নেই)।
 5. GitHub থেকে নতুন কোড আনা না গেলে Mac-এর কপি দিয়েই চলে (আটকে যায় না)।
@@ -60,8 +61,7 @@ ARCHIVE_FROM = dt.date(2026, 1, 1)   # পুরোনো দিন আর্ক
 ARCHIVE_PER_RUN = 4          # প্রতি খেপে কতটা পুরোনো দিন (২০/১১: ২ → ৪, Gemma-র সীমা অনেক)
 ARCHIVE_TRIES = 2            # একটা পুরোনো দিনে সর্বোচ্চ কতবার চেষ্টা
 ARCHIVE_ENV = {"NEWS_PICK_MODEL": "gemma-4-31b*", "NEWS_WRITE_MODEL": "gemma-4-31b*"}   # Gemini-র দৈনিক সীমা আজকের জন্য থাকুক
-SHIP_EVERY_H = 20            # জমা থাকা পুরোনো দিন GitHub-এ পাঠানো অন্তত এতক্ষণ পরপর (মাসে ৫০০ বিল্ডের সীমা)
-LAST_SHIP = BOT / ".last-ship"
+QUEUED = "Mac-এ জমা; পরের খেপে সাইটে (slots.py)"   # দ-১০৭: push শুধু খেপ-ফটক দিয়ে
 LOOKBACK = 3                 # সাইটে না থাকা কত দিন পেছন পর্যন্ত খোঁজা (Mac বন্ধ বা বট আটকে থাকার দিন)
 if not os.environ.get("LYANNA_DATA") and (HOME / "Lyanna_data" / ".git").exists():
     os.environ["LYANNA_DATA"] = str(HOME / "Lyanna_data")   # প্রস্তুতির বাক্স (prep.py) যৌথ রুটিন এখান থেকে শুধু পড়ে (দ-১৪)
@@ -275,27 +275,24 @@ h1{{font-size:22px}} .c{{background:#fff;border-left:4px solid #1E5B4A;padding:1
 
 
 def deploy_cloudflare() -> tuple[bool, str]:
-    """সাইটে তোলা: বটের আলাদা রাস্তা (scripts/bot_lane.py; PIASH, ২০২৬-১১-১৫)।
-    GitHub-এর সর্বশেষ main-এর ওপর শুধু news/ আর circular/ বসিয়ে push; Cloudflare GitHub থেকে নিজে তোলে।
-    PR-এর সঙ্গে conflict হয় না, PR-এর দিনের মার্জ-সীমায়ও গোনা হয় না।
-    GitHub না গেলে কাজ Mac-এ জমা থাকে, পরের চালানোয় আবার চেষ্টা।
-    ফেরত: (হলো কি না, কোথায় গেল বা কেন থামল)।"""
-    lane = _lane()
-    try:
-        where = lane.ship(REPO, log=log)
-        LAST_SHIP.touch()
-        return True, where
-    except lane.LaneError as e:
-        return False, str(e)
+    """সাইটে তোলার অনুরোধ (দ-১০৭, ৩০/১১/২০২৬): এখান থেকে আর সরাসরি push নয়।
+    কাজ রিপোর কপিতে কমিট হয়ে Mac-এ জমা থাকে; GitHub-এ (→ Cloudflare) যায় শুধু খেপ-ফটক দিয়ে
+    (`slots.py flush`: ঢাকার ৭, ৯, ১৪, ১৮, ২২টা, প্রতি খেপে একবার; মাসে ৫০০ বিল্ডের সীমা)।
+    নাম পুরোনোই রাখা হলো, কারণ mac_jobs.py-ও এটা ডাকে। ফেরত: (True, কোথায় আছে)।"""
+    return True, QUEUED
 
 
-def ship_due() -> bool:
-    """জমা পুরোনো দিন পাঠানোর সময় হয়েছে কি না (শেষ পাঠানোর SHIP_EVERY_H ঘণ্টা পরে)।"""
+def ship_stock() -> None:
+    """খেপ-ফটক দিয়ে জমা কাজ পাঠানো। run.sh নিজে শেষে `slots.py flush` চালালে (LYANNA_SLOTS_BY_RUNSH=1)
+    এখানে কিছু নয়, যাতে খবর আর নিয়োগ এক খেপে এক push-এ যায়। পুরোনো run.sh হলে এখান থেকেই ফটক।"""
+    if os.environ.get("LYANNA_SLOTS_BY_RUNSH") == "1":
+        return
     try:
-        age = dt.datetime.now().timestamp() - LAST_SHIP.stat().st_mtime
-    except OSError:
-        return True
-    return age >= SHIP_EVERY_H * 3600
+        sys.path.insert(0, str(REPO / "scripts/news/mac"))
+        import slots  # noqa: E402  (রিপোর নিজের কোড)
+        log(slots.flush_repo(REPO, log=log))
+    except Exception as e:  # noqa: BLE001
+        log(f"খেপ-ফটক চালানো গেল না: {e.__class__.__name__}: {str(e)[:160]}")
 
 
 def day_errors(day) -> list[str]:
@@ -359,7 +356,7 @@ def publish(ds: str, ship: bool = True) -> str:
     sh("git", "commit", "-q", "-m", f"news: আজকের গুরুত্বপূর্ণ সংবাদ {ds} (Mac থেকে" + ("" if ship else ", আর্কাইভ") + ")",
        cwd=REPO, check=False)
     if not ship:
-        return "Mac-এ জমা (পুরোনো দিন; দিনে একবার একসঙ্গে সাইটে যায়)"
+        return "Mac-এ জমা (পুরোনো দিন; খেপে একসঙ্গে সাইটে যায়)"
     ok, where = deploy_cloudflare()
     if not ok:
         log(f"{ds}: সাইটে তোলা থামানো হলো: {where}")
@@ -542,19 +539,6 @@ def main() -> int:
     ship_stock()
     return 0
 
-
-def ship_stock() -> None:
-    """Mac-এ জমা পুরোনো দিন: শেষ পাঠানোর ২০ ঘণ্টা পরে একসঙ্গে GitHub-এ (একটা বিল্ড)।"""
-    try:
-        lane = _lane()
-        if not lane.pending(REPO) or not ship_due():
-            return
-    except Exception:  # noqa: BLE001
-        return
-    ok, where = deploy_cloudflare()
-    log(("জমা পুরোনো দিন সাইটে: " if ok else "জমা পুরোনো দিন পাঠানো গেল না: ") + where)
-    if ok:
-        notify("খবরের বট", "পুরোনো দিনের সংবাদ সাইটে গেল ✓")
 
 
 if __name__ == "__main__":

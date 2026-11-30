@@ -1072,5 +1072,70 @@ class Slots(unittest.TestCase):
         self.assertEqual(self.s.month_count(now, [{"month": "2026-12", "result": "push"}] * 4, shal), (4, False))
 
 
+class Gate(unittest.TestCase):
+    """দ-১০৭: সব push খেপ-ফটক দিয়ে; খবর + নিয়োগ এক খেপে এক push।"""
+    def setUp(self):
+        self.td = Path(tempfile.mkdtemp())
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import mac_daily
+        import slots
+        self.M, self.s = mac_daily, slots
+
+    def test_no_direct_push(self):
+        lane = mock.Mock()
+        with mock.patch.object(self.M, "_lane", return_value=lane):
+            ok, where = self.M.deploy_cloudflare()
+        self.assertTrue(ok)
+        self.assertEqual(where, self.M.QUEUED)
+        lane.ship.assert_not_called()
+
+    def test_only_slots_calls_ship(self):
+        root = Path(__file__).resolve().parents[1]
+        hits = []
+        for f in root.rglob("*.py"):
+            if f.name.startswith("test_"):
+                continue
+            t = f.read_text(encoding="utf-8")
+            if "lane.ship(" in t:
+                hits.append(f.name)
+        self.assertEqual(hits, ["slots.py"])
+
+    def test_runsh_flag_skips_inner_flush(self):
+        with mock.patch.dict("os.environ", {"LYANNA_SLOTS_BY_RUNSH": "1"}), \
+                mock.patch.object(self.s, "flush_repo") as fr:
+            self.M.ship_stock()
+        fr.assert_not_called()
+        with mock.patch.dict("os.environ", {"LYANNA_SLOTS_BY_RUNSH": ""}), \
+                mock.patch.object(self.s, "flush_repo", return_value="নকল") as fr, \
+                mock.patch.object(self.M, "log"):
+            self.M.ship_stock()
+        fr.assert_called_once()
+
+    def test_day_news_and_jobs_one_push_per_slot(self):
+        class Lane:
+            def __init__(self):
+                self.stock, self.pushes = [], []
+            def pending(self, repo):
+                return bool(self.stock)
+            def ship(self, repo, log=print):
+                self.pushes.append(list(self.stock))
+                self.stock.clear()
+                return "নকল"
+        lane = Lane()
+        led = self.td / "ship-ledger.jsonl"
+        start = dt.datetime(2026, 12, 10, 0, 40, tzinfo=self.s.DHAKA)
+        with mock.patch.object(self.s, "_bot_lane", return_value=lane):
+            for h in range(24):
+                now = start + dt.timedelta(hours=h)
+                lane.stock.append(f"news@{now.hour}")       # ঘণ্টার খবর-কমিট
+                if now.hour in (8, 13, 22):
+                    lane.stock.append(f"jobs@{now.hour}")   # নিয়োগ-কমিট, একই চালানোয়
+                self.s.flush_repo(self.td, now, path=led, log=lambda *_: None)
+        self.assertEqual(len(lane.pushes), 5)
+        self.assertEqual(lane.pushes[-1][-2:], ["news@22", "jobs@22"])  # একই চালানোর খবর + নিয়োগ এক push-এ
+        self.assertEqual(lane.stock, [news for news in lane.stock if news.startswith("news@23")])
+        self.assertEqual(sum(len(p) for p in lane.pushes) + len(lane.stock), 27)  # কিছু হারায়নি
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

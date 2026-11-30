@@ -49,7 +49,8 @@ state.json, news-bot.log)। Gemini চাবি `~/.lyanna/gemini.key`-এ, র
 - সাইটে push শুধু খেপে: ঢাকার ৭, ৯, ১৪, ১৮, ২২টা; প্রতি খেপে একবার; জমা না থাকলে খেপ খরচ হয় না।
 - খাতা `<বট>/ship-ledger.jsonl` (শুধু বাড়ে)। মাসের push = খাতা আর main-এর `--first-parent` কমিটের বড়টা (অগভীর কপিতে "অন্তত")।
 - সিঁড়ি: মাসে ৩৫০ পেরোলে ৩ খেপ (৭, ১৪, ২২), ৪২০-এ ১ খেপ (৭), ৪৭০-এ থামা। দেখতে: `python3 scripts/news/mac/slots.py status`।
-- দ-১০৭ থেকে সব push (`mac_daily`, `mac_jobs`) এই ফটক দিয়ে।
+- দ-১০৭ থেকে সব push এই ফটক দিয়ে: `mac_daily.deploy_cloudflare()` আর সরাসরি তোলে না, শুধু Mac-এ জমা রাখে (`mac_jobs`-ও এটাই ডাকে); `lane.ship` শুধু `slots.py`-তে।
+- `run.sh` শেষে `slots.py flush` চালায় (`LYANNA_SLOTS_BY_RUNSH=1`), তাই একই চালানোর খবর + নিয়োগ এক push-এ। পুরোনো run.sh হলে `mac_daily` নিজেই শেষে ফটক চালায়।
 
 ## বটের আলাদা রাস্তা (PIASH, ২০২৬-১১-১৫; `scripts/bot_lane.py`)
 - `news/` আর `circular/` শুধু বটের। বট GitHub-এর সর্বশেষ main-এর ওপর শুধু এই দুই ফোল্ডার বসিয়ে একটা কমিট push করে (rebase/merge নয়), তাই PR-এর সঙ্গে conflict হয় না, বট পুরোনো সাইটও তুলতে পারে না। PR নয়, তাই দিনের মার্জ-সীমায় গোনা হয় না।

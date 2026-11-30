@@ -20,9 +20,15 @@ fi
 # বটের আলাদা রাস্তা (PIASH, ২০২৬-১১-১৫; scripts/bot_lane.py): বটের কপি প্রতি খেপে GitHub-এর সর্বশেষ main-এ ফেরে,
 # আর প্রকাশের সময় শুধু news/ আর circular/ GitHub-এ যায়।
 # কাজ চলার সময় Mac ঘুমাবে না (caffeinate), শেষ হলে আবার স্বাভাবিক
+# দ-১০৭: push শুধু শেষে খেপ-ফটক দিয়ে (খবর + নিয়োগ মিলে এক খেপে এক push)
+export LYANNA_NEWS_BOT="$BOT"
+[ -f "$BOT/BCS-QUIZ/scripts/news/mac/slots.py" ] && export LYANNA_SLOTS_BY_RUNSH=1
 caffeinate -i python3 "$BOT/BCS-QUIZ/scripts/news/mac/mac_daily.py"
 # নিয়োগ বিজ্ঞপ্তির বট (দিনে তিন খেপ; খেপের সময় না হলে সঙ্গে সঙ্গে ফেরে)
 if [ -f "$BOT/BCS-QUIZ/scripts/jobs/mac_jobs.py" ]; then
   caffeinate -i python3 "$BOT/BCS-QUIZ/scripts/jobs/mac_jobs.py" >>"$BOT/jobs.log" 2>&1
+fi
+if [ "${LYANNA_SLOTS_BY_RUNSH:-}" = "1" ]; then
+  caffeinate -i python3 "$BOT/BCS-QUIZ/scripts/news/mac/slots.py" flush
 fi
 tail -n 3000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
