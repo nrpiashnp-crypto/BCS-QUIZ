@@ -62,6 +62,7 @@ ARCHIVE_PER_RUN = 4          # প্রতি খেপে কতটা পু�
 ARCHIVE_TRIES = 2            # একটা পুরোনো দিনে সর্বোচ্চ কতবার চেষ্টা
 ARCHIVE_ENV = {"NEWS_PICK_MODEL": "gemma-4-31b*", "NEWS_WRITE_MODEL": "gemma-4-31b*"}   # Gemini-র দৈনিক সীমা আজকের জন্য থাকুক
 QUEUED = "Mac-এ জমা; পরের খেপে সাইটে (slots.py)"   # দ-১০৭: push শুধু খেপ-ফটক দিয়ে
+HOURLY_FROM = 6              # দ-১১০: সকাল ৬টা থেকে প্রতি ঘণ্টায় আজকের দিনে নতুন খবর জোড়া (রাত ১২টার পরে দিন বন্ধ)
 LOOKBACK = 3                 # সাইটে না থাকা কত দিন পেছন পর্যন্ত খোঁজা (Mac বন্ধ বা বট আটকে থাকার দিন)
 if not os.environ.get("LYANNA_DATA") and (HOME / "Lyanna_data" / ".git").exists():
     os.environ["LYANNA_DATA"] = str(HOME / "Lyanna_data")   # প্রস্তুতির বাক্স (prep.py) যৌথ রুটিন এখান থেকে শুধু পড়ে (দ-১৪)
@@ -233,6 +234,113 @@ def make_draft(ds: str, state: dict, backfill: bool = False, archive: bool = Fal
     return True
 
 
+def _day_file(ds: str) -> Path:
+    return REPO / "news" / "day" / f"{ds}.json"
+
+
+def _read_day(ds: str) -> dict:
+    try:
+        return json.loads(_day_file(ds).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _news_dirty() -> bool:
+    r = sh("git", "status", "--porcelain", "--", "news", cwd=REPO, check=False)
+    return bool((r.stdout or "").strip())
+
+
+def _commit_news(msg: str) -> bool:
+    sh("git", "add", "news", cwd=REPO)
+    r = sh("git", "commit", "-q", "-m", msg, cwd=REPO, check=False)
+    return r.returncode == 0
+
+
+def run_update(ds: str) -> int:
+    """run_daily.py --update (দ-১০৯খ) চালানো; ফেরত তার শেষ-কোড। খাতা SSD-তে, চাবি ফাইল থেকে।"""
+    env = dict(os.environ, GEMINI_API_KEY=KEYFILE.read_text().strip())
+    d = DRAFTS / ds
+    d.mkdir(parents=True, exist_ok=True)
+    r = sh(sys.executable, str(REPO / "scripts/news/run_daily.py"), "--update", "--date", ds,
+           "--summary", str(d / "update-summary.md"), cwd=REPO, env=env, check=False, timeout=1800)
+    with open(d / "update.log", "a", encoding="utf-8") as f:
+        f.write(f"\n--- {dt.datetime.now(DHAKA).isoformat(timespec='minutes')} · শেষ-কোড {r.returncode}\n"
+                + (r.stdout or "")[-3000:] + "\n" + (r.stderr or "")[-3000:])
+    return r.returncode
+
+
+def hourly_update(now: dt.datetime, state: dict) -> bool:
+    """দ-১১০: সকাল থেকে প্রতি ঘণ্টায় আজকের দিনে শুধু নতুন খবর জোড়া → যাচাই → Mac-এ কমিট (push নয়; খেপ-ফটক পাঠায়)।
+    True = নতুন কমিট হলো। হাতে বানানো দিন, খসড়া-অপেক্ষার দিন বা MANUAL থাকলে কিছু নয়।"""
+    if now.hour < HOURLY_FROM or MANUAL.exists():
+        return False
+    ds = now.date().isoformat()
+    st = state.get(ds, {})
+    if st.get("status") in ("draft", "rejected"):
+        return False
+    if _news_dirty():
+        reset_news()                                     # আগের ভাঙা চালানোর আধা-লেখা কিছু যেন কমিটে না ঢোকে
+    code = run_update(ds)
+    if code != 0 or not _news_dirty():
+        if code not in (0,):
+            log(f"{ds}: ঘণ্টার হালনাগাদ চলল না (শেষ-কোড {code}; দেখুন {DRAFTS / ds / 'update.log'})")
+        reset_news()
+        return False
+    day = _read_day(ds)
+    try:
+        errs = day_errors(day)
+        if errs:
+            raise RuntimeError("যাচাই পেরোয়নি: " + "; ".join(errs[:5]))
+        build_site(ds, day, with_issue=False)
+    except Exception as e:  # noqa: BLE001
+        reset_news()
+        log(f"{ds}: ঘণ্টার হালনাগাদ বাতিল ({e.__class__.__name__}: {str(e)[:160]}); সাইটে আগেরটা থাকে")
+        return False
+    n = len(day.get("top", [])) + len(day.get("more", []))
+    if not _commit_news(f"news: হালনাগাদ {ds} {now:%H:%M} (Mac, ঘণ্টার; মোট {n}টা)"):
+        reset_news()
+        return False
+    state[ds] = {**st, "status": st.get("status") or "hourly", "at": now.isoformat(),
+                 "updates": st.get("updates", 0) + 1, "where": QUEUED}
+    log(f"{ds}: ঘণ্টার হালনাগাদ কমিট (মোট {n}টা খবর) — {QUEUED}")
+    return True
+
+
+def close_days(now: dt.datetime, state: dict) -> list[str]:
+    """দ-১১০: মধ্যরাতের পরে আগের দিন(গুলো) বন্ধ — শেষবার হালনাগাদ, `partial` সরানো, দিনের সংখ্যা বানানো, কমিট।
+    Mac বন্ধ থাকলে পরে চালু হওয়ার প্রথম খেপে LOOKBACK দিন পর্যন্ত বন্ধ করে।"""
+    closed = []
+    for k in range(LOOKBACK, 0, -1):
+        ds = (now.date() - dt.timedelta(days=k)).isoformat()
+        if not _day_file(ds).exists() or not _read_day(ds).get("partial"):
+            continue
+        if k == 1 and not MANUAL.exists():
+            if _news_dirty():
+                reset_news()
+            if run_update(ds) != 0 or (_news_dirty() and day_errors(_read_day(ds))):
+                reset_news()                             # শেষ হালনাগাদ না হলেও দিন বন্ধ হবে, আগের লেখা দিয়ে
+        day = _read_day(ds)
+        day.pop("partial", None)
+        day["closed"] = now.isoformat(timespec="minutes")
+        try:
+            errs = day_errors(day)
+            if errs:
+                raise RuntimeError("যাচাই পেরোয়নি: " + "; ".join(errs[:5]))
+            from common import write_json  # noqa: E402  (রিপোর নিজের কোড; day_errors পথ জুড়েছে)
+            write_json(_day_file(ds), day)
+            build_site(ds, day, with_issue=True)
+        except Exception as e:  # noqa: BLE001
+            reset_news()
+            log(f"{ds}: দিন বন্ধ করা গেল না ({e.__class__.__name__}: {str(e)[:160]}); পরের খেপে আবার")
+            continue
+        if _commit_news(f"news: দিন বন্ধ {ds} (Mac; মোট {len(day.get('top', [])) + len(day.get('more', []))}টা)"):
+            st = state.get(ds, {})
+            state[ds] = {**st, "status": "published", "at": now.isoformat(), "where": QUEUED, "closed": True}
+            closed.append(ds)
+            log(f"{ds}: দিন বন্ধ ✓ ({QUEUED})")
+    return closed
+
+
 def held_count(ds: str) -> int:
     """দুই উৎসে না মেলায় আটকে থাকা খবরের সংখ্যা (run_daily-এর সারাংশ থেকে)।"""
     p = DRAFTS / ds / "summary.md"
@@ -309,6 +417,37 @@ def reset_news() -> None:
     sh("git", "clean", "-qfd", "news", cwd=REPO, check=False)
 
 
+def build_site(ds: str, day: dict, with_issue: bool = True) -> None:
+    """রিপোর news/day/<দিন>.json থেকে মাস, সূচি, মাসিক, সংখ্যা আর পাতা বানানো। ভাঙলে Exception (ডাকনেওয়ালা reset_news)।
+    with_issue=False: ঘণ্টার হালনাগাদ (দ-১১০) — দিনের সংখ্যা বানানো হয় দিন বন্ধের সময়, অসম্পূর্ণ দিন থেকে নয়।"""
+    import build  # noqa: E402  (রিপোর নিজের কোড; day_errors পথ জুড়েছে)
+    build.update_month(day)
+    build.update_index(day)
+    build.rebuild_all()                           # পুরোনো দিন বদলালেও সূচি আর মাস ঠিক থাকে
+    try:                                          # মাসিক লিয়ানা: আগের মাসের সংখ্যা (দ-৪১); ভাঙলে দিনের খবর আটকায় না
+        import masik  # noqa: E402
+        for f in masik.ensure_all(dt.datetime.now(DHAKA).date()):   # সব শেষ হওয়া মাস + ত্রৈমাসিক + বাৎসরিক (দ-৪২)
+            log(f"মাসিক/ত্রৈমাসিক/বাৎসরিক লিয়ানা: {f}")
+        import masik_pdf  # noqa: E402  (দ-৪১খ: Chrome দিয়ে PDF; JSON না বদলালে আবার নয়)
+        for f in masik_pdf.ensure(masik.prev_month(dt.datetime.now(DHAKA).date())):
+            log(f"মাসিক লিয়ানার PDF: {f}")
+    except Exception as e:  # noqa: BLE001
+        log(f"মাসিক লিয়ানা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
+    try:                                          # দৈনিক লিয়ানা: এই দিনের খবরের সংখ্যা = পরের দিনের তারিখে (দ-১২/১৩)
+        import issue  # noqa: E402
+        for f in ([] if not with_issue else issue.ensure(dt.date.fromisoformat(ds) + dt.timedelta(days=1))):
+            log(f"দৈনিক লিয়ানা: {f}")
+    except Exception as e:  # noqa: BLE001
+        log(f"দৈনিক লিয়ানার সংখ্যা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
+    import build_pages  # noqa: E402
+    build_pages.build_all()
+    y, m, dd = ds.split("-")
+    page = REPO / "news" / y / m / dd / "index.html"
+    listed = {x["date"] for x in json.loads((REPO / "news" / "index.json").read_text(encoding="utf-8")).get("days", [])}
+    if not page.exists() or ds not in listed:
+        raise RuntimeError("দিনের পাতা বা সূচি তৈরি হয়নি")
+
+
 def publish(ds: str, ship: bool = True) -> str:
     """খসড়া রিপোর কপিতে কমিট → GitHub (পারলে) + Cloudflare (সরাসরি)। ফেরত: কোথায় গেল।
     যেকোনো ধাপ ভাঙলে RuntimeError, আর news/ আগের অবস্থায় (সাইটে কিছু যায় না)।"""
@@ -323,32 +462,7 @@ def publish(ds: str, ship: bool = True) -> str:
     day_path = REPO / "news" / "day" / f"{ds}.json"
     try:
         shutil.copy2(DRAFTS / ds / "day.json", day_path)
-        import build  # noqa: E402  (রিপোর নিজের কোড; day_errors পথ জুড়েছে)
-        build.update_month(day)
-        build.update_index(day)
-        build.rebuild_all()                           # পুরোনো দিন বদলালেও সূচি আর মাস ঠিক থাকে
-        try:                                          # মাসিক লিয়ানা: আগের মাসের সংখ্যা (দ-৪১); ভাঙলে দিনের খবর আটকায় না
-            import masik  # noqa: E402
-            for f in masik.ensure_all(dt.datetime.now(DHAKA).date()):   # সব শেষ হওয়া মাস + ত্রৈমাসিক + বাৎসরিক (দ-৪২)
-                log(f"মাসিক/ত্রৈমাসিক/বাৎসরিক লিয়ানা: {f}")
-            import masik_pdf  # noqa: E402  (দ-৪১খ: Chrome দিয়ে PDF; JSON না বদলালে আবার নয়)
-            for f in masik_pdf.ensure(masik.prev_month(dt.datetime.now(DHAKA).date())):
-                log(f"মাসিক লিয়ানার PDF: {f}")
-        except Exception as e:  # noqa: BLE001
-            log(f"মাসিক লিয়ানা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
-        try:                                          # দৈনিক লিয়ানা: এই দিনের খবরের সংখ্যা = পরের দিনের তারিখে (দ-১২/১৩)
-            import issue  # noqa: E402
-            for f in issue.ensure(dt.date.fromisoformat(ds) + dt.timedelta(days=1)):
-                log(f"দৈনিক লিয়ানা: {f}")
-        except Exception as e:  # noqa: BLE001
-            log(f"দৈনিক লিয়ানার সংখ্যা বানানো গেল না ({e.__class__.__name__}: {str(e)[:120]}); দিনের খবর চলবে")
-        import build_pages  # noqa: E402
-        build_pages.build_all()
-        y, m, dd = ds.split("-")
-        page = REPO / "news" / y / m / dd / "index.html"
-        listed = {x["date"] for x in json.loads((REPO / "news" / "index.json").read_text(encoding="utf-8")).get("days", [])}
-        if not page.exists() or ds not in listed:
-            raise RuntimeError("দিনের পাতা বা সূচি তৈরি হয়নি")
+        build_site(ds, day)
     except Exception as e:  # noqa: BLE001
         reset_news()
         raise RuntimeError(f"পাতা বানানো মাঝপথে ভাঙল ({e.__class__.__name__}: {str(e)[:160]}); কিছু প্রকাশ হয়নি") from None
@@ -500,6 +614,11 @@ def main() -> int:
         if state.get(ds, {}).get("status") == "draft" and (DRAFTS / ds / "day.json").exists():
             continue
         make_draft(ds, state)
+        save_state(state)
+        did = True
+    if close_days(now, state):                              # দ-১১০: মধ্যরাতের পরে আগের দিন বন্ধ
+        save_state(state)
+    if hourly_update(now, state):                           # দ-১১০: আজকের দিনে ঘণ্টায় নতুন খবর
         save_state(state)
         did = True
     bf = state.setdefault("_backfill", {"days": [d for d in BACKFILL if (DRAFTS / d / "summary.md").exists()], "done": []})

@@ -2,6 +2,7 @@
 import datetime as dt
 import json
 import sys
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -1135,6 +1136,102 @@ class Gate(unittest.TestCase):
         self.assertEqual(lane.pushes[-1][-2:], ["news@22", "jobs@22"])  # একই চালানোর খবর + নিয়োগ এক push-এ
         self.assertEqual(lane.stock, [news for news in lane.stock if news.startswith("news@23")])
         self.assertEqual(sum(len(p) for p in lane.pushes) + len(lane.stock), 27)  # কিছু হারায়নি
+
+
+class HourlyCycle(unittest.TestCase):
+    """দ-১১০: mac_daily-র ঘণ্টার চক্র — ঘণ্টায় Mac-এ কমিট, push নয়; মধ্যরাতের পরে দিন বন্ধ।"""
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).parent / "mac"))
+        import mac_daily
+        self.M = mac_daily
+        self.td = Path(tempfile.mkdtemp())
+        self.repo = self.td / "BCS-QUIZ"
+        (self.repo / "news" / "day").mkdir(parents=True)
+        (self.repo / "news" / "keep.txt").write_text("x")
+        g = lambda *a: subprocess.run(["git", *a], cwd=self.repo, check=True, capture_output=True)
+        g("init", "-q"); g("config", "user.name", "t"); g("config", "user.email", "t@t")
+        g("add", "."); g("commit", "-q", "-m", "শুরু")
+        key = self.td / "gemini.key"
+        key.write_text("নকল")
+        self.n = 0
+        self.fail_check = False
+        self.patches = [mock.patch.object(self.M, "REPO", self.repo), mock.patch.object(self.M, "DRAFTS", self.td / "drafts"),
+                        mock.patch.object(self.M, "MANUAL", self.td / "manual"), mock.patch.object(self.M, "KEYFILE", key),
+                        mock.patch.object(self.M, "run_update", side_effect=self.fake_update),
+                        mock.patch.object(self.M, "build_site"), mock.patch.object(self.M, "log"),
+                        mock.patch.object(self.M, "day_errors", side_effect=lambda d: ["নকল ভুল"] if self.fail_check else []),
+                        mock.patch.object(self.M, "ship_stock")]
+        for p in self.patches:
+            p.start()
+        self.addCleanup(lambda: [p.stop() for p in self.patches])
+
+    def fake_update(self, ds, new=True):
+        """run_daily --update-এর নকল: প্রতি ডাকে ১টা নতুন খবর শেষে জোড়া, `partial`।"""
+        if not getattr(self, "news_now", True):
+            return 0
+        f = self.repo / "news" / "day" / f"{ds}.json"
+        day = json.loads(f.read_text()) if f.exists() else {"date": ds, "top": [], "more": []}
+        self.n += 1
+        day["top"].append({"id": f"{ds}-{self.n:02d}", "title": f"খবর {self.n}"})
+        day["partial"] = True
+        f.write_text(json.dumps(day, ensure_ascii=False))
+        return 0
+
+    def commits(self):
+        r = subprocess.run(["git", "log", "--format=%s"], cwd=self.repo, capture_output=True, text=True)
+        return r.stdout.splitlines()
+
+    def at(self, d, h, m=40):
+        return dt.datetime(2026, 12, d, h, m, tzinfo=self.M.DHAKA)
+
+    def test_three_hours_three_local_commits_no_push(self):
+        state = {}
+        self.assertFalse(self.M.hourly_update(self.at(2, 5), state))          # সকাল ৬টার আগে কিছু নয়
+        for h in (9, 10, 11):
+            self.assertTrue(self.M.hourly_update(self.at(2, h), state))
+        log = self.commits()
+        self.assertEqual(sum("হালনাগাদ 2026-12-02" in c for c in log), 3)
+        self.assertEqual(state["2026-12-02"]["updates"], 3)
+        self.assertEqual(state["2026-12-02"]["where"], self.M.QUEUED)
+        r = subprocess.run(["git", "remote"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), "")                                   # push-এর রাস্তাই নেই; ফটক ডাকা হয়নি
+        self.M.ship_stock.assert_not_called()
+        day = json.loads((self.repo / "news/day/2026-12-02.json").read_text())
+        self.assertEqual([x["title"] for x in day["top"]], ["খবর 1", "খবর 2", "খবর 3"])   # আগেরগুলো অটুট, শেষে জোড়া
+
+    def test_no_news_no_commit_and_bad_check_rolls_back(self):
+        state = {}
+        self.M.hourly_update(self.at(2, 9), state)
+        before = self.commits()
+        self.news_now = False
+        self.assertFalse(self.M.hourly_update(self.at(2, 10), state))
+        self.news_now, self.fail_check = True, True
+        self.assertFalse(self.M.hourly_update(self.at(2, 11), state))
+        self.assertEqual(self.commits(), before)
+        day = json.loads((self.repo / "news/day/2026-12-02.json").read_text())
+        self.assertEqual(len(day["top"]), 1)                                     # ভাঙা হালনাগাদ ফেরত গেছে
+        r = subprocess.run(["git", "status", "--porcelain"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), "")
+
+    def test_skip_manual_and_draft(self):
+        self.assertFalse(self.M.hourly_update(self.at(2, 9), {"2026-12-02": {"status": "draft"}}))
+        (self.td / "manual").write_text("")
+        self.assertFalse(self.M.hourly_update(self.at(2, 9), {}))
+        self.assertEqual(self.n, 0)
+
+    def test_close_day_after_midnight(self):
+        state = {}
+        for h in (9, 14):
+            self.M.hourly_update(self.at(2, h), state)
+        self.assertEqual(self.M.close_days(self.at(3, 0, 10), state), ["2026-12-02"])
+        day = json.loads((self.repo / "news/day/2026-12-02.json").read_text())
+        self.assertNotIn("partial", day)
+        self.assertEqual(len(day["top"]), 3)                                     # শেষবারের হালনাগাদও ঢুকেছে
+        self.assertEqual(state["2026-12-02"]["status"], "published")
+        self.assertTrue(self.commits()[0].startswith("news: দিন বন্ধ 2026-12-02"))
+        self.M.build_site.assert_called_with("2026-12-02", mock.ANY, with_issue=True)
+        self.assertEqual(self.M.close_days(self.at(3, 1, 40), state), [])         # একবারই
+        self.assertFalse(self.M.targets(self.at(3, 19), state).count("2026-12-02"))
 
 
 class Pool(unittest.TestCase):
