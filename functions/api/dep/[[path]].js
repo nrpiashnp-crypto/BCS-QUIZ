@@ -174,6 +174,23 @@ const shuf = r => {
   const ord = mix(o.map((_, i) => i));
   return {id: r.id, q: r.q, o: ord.map(i => o[i]), a: ord.indexOf(r.a), e: r.e || '', t: r.t};
 };
+/* টপিকের খোলা প্রশ্ন থেকে ঝুড়ি: qref থাকলে টপিকের সর্বোচ্চ ২টা ফাইল এলোমেলো বেছে (গ-৪গ-এর সীমা: এক start-এ অল্প ফাইল),
+   অনুশীলনের সেদিনের ক্রম (s…s+k) বাদ; সূচি না মিললে পুরো টপিক পড়া। */
+async function openPool(load, pool, tid, s, k) {
+  let R = null;
+  try { R = await cached(load, '/courses/qref.json'); } catch (e) { R = null; }
+  const r = R && R.v === pool.v && R.t && R.t[tid];
+  if (r) {
+    const names = r[0] ? r[0].split(' ') : [], lens = r[1] ? r[1].split(' ').map(Number) : [];
+    const pos = (r[2] ? r[2].split(' ') : []).map((x, i) => [i, ...x.split('.').map(Number)]).filter(x => x[0] < s || x[0] >= s + k);
+    const fis = mix([...new Set(pos.map(x => x[1]))]), pickF = [];
+    for (const fi of fis) { if (pickF.length >= 2 && pos.filter(x => pickF.includes(x[1])).length >= 3 * k) break; if (pickF.length >= 3) break; pickF.push(fi); }
+    const got = new Map(await Promise.all(pickF.map(async fi => [fi, await cached(load, '/subject/data/t/' + tid + '/' + names[fi] + '.json')])));
+    if (pickF.every(fi => Array.isArray(got.get(fi)) && got.get(fi).length === lens[fi]))
+      return pos.filter(x => got.has(x[1])).map(x => got.get(x[1])[x[2]]).filter(q => q && q.id && q.q);
+  }
+  return (await topicQs(load, pool, tid)).filter((q, i) => (i < s || i >= s + k) && q && q.id && q.q);
+}
 export async function secretQs(db, load, c, d) {
   const pool = await cached(load, '/courses/pool.json'), al = JSON.parse(c.al), opt = JSON.parse(c.opt);
   const st = {al, sj: al.map(a => (pool.topics[a[0]] || [])[1]), subj: opt.subj, per: opt.per, dn: al.map(() => 0)};
@@ -190,11 +207,10 @@ export async function secretQs(db, load, c, d) {
   const near = tops.length ? (await db.prepare('SELECT id, t FROM dep_q WHERE t IN (' + tops.map(() => '?').join(',') + ')').bind(...tops).all()).results : [];
   for (const [t, k] of plan) {
     let list = [];
-    try { list = await topicQs(load, pool, t); } catch (e) { list = []; }
     const s = off[t] || 0;
-    list.slice(s, s + k).forEach(q => used.add(q.id));                       // অনুশীলনের সেদিনের ক্রম নয়
+    try { list = await openPool(load, pool, t, s, k); } catch (e) { list = []; } // অনুশীলনের সেদিনের ক্রম নয়
     const g = take(near.filter(r => r.t === t), Math.ceil(k / 2), r => sec.push(r.id));
-    const h = take(list.filter(q => q && q.id && q.q), k - g, q => opn.set(q.id, {...q, t}));
+    const h = take(list, k - g, q => opn.set(q.id, {...q, t}));
     if (g + h < k) take(near.filter(r => r.t === t), k - g - h, r => sec.push(r.id));
   }
   if (n() < want) {
