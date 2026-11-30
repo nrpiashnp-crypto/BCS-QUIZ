@@ -238,7 +238,7 @@ def item_problems(it: dict) -> list[str]:
         p.append(f"'যা পরীক্ষায় লাগে' ছকে {bn_digits(len(good))} সারি (চাই {bn_digits(FACTS_MIN)}-{bn_digits(FACTS_MAX)})")
     srcs = [s for s in it.get("sources") or [] if str(s.get("url", "")).startswith("http") and s.get("name")]
     doms = {_domain(s["url"]) for s in srcs}
-    if len(doms) < 2 and not any(trusted(d) for d in doms):
+    if len(doms) < 2 and not any(trusted(d) for d in doms) and not (it.get("approved") and doms):   # দ-১২১: পিয়াসের ✅
         p.append("দুটো আলাদা তথ্যসূত্র নেই (একটা হলে বিশ্বস্ত পত্রিকার হতে হবে)")
     word = excluded(it.get("title", ""), it.get("short", ""))
     if word:
