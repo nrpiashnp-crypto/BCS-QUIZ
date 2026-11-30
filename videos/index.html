@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ভিডিও · লিয়ানা বুকস</title>
+<meta name="description" content="বিসিএস আর চাকরির প্রস্তুতির ছোট ভিডিও, বিষয় আর টপিক ধরে সাজানো। সব ফ্রি, YouTube-এ দেখুন।">
+<link rel="canonical" href="https://lyannabooks.com/videos/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:title" content="ভিডিও · লিয়ানা বুকস">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* ভিডিও অংশ (কাজ ঘ-১)। তালিকা /videos/data.json (tools/videos_fetch.py বানায়, পিয়াস Mac-এ চালান):
+   {"v":1,"ch":চ্যানেলের ঠিকানা,"at":তারিখ,"items":[[ভিডিও-id, শিরোনাম, বিষয়-id, টপিক-id, তারিখ]]}
+   ভিডিও সাইটে চলে না: চাপলে youtube.com-এ নতুন ট্যাবে (চ্যানেলের ভালোর জন্য, পিয়াস ২৯/১১)।
+   ?s=<বিষয়> শুধু সেই বিষয়, ?t=<টপিক> শুধু সেই টপিক (টপিকের পাতা থেকে লিংক)। বিষয়ের নাম /search/idx.json-এর s থেকে নয়, নিচের SUB থেকে (ছোট রাখতে)। */
+:root{--paper:#f8f5ee;--ink:#1d1f21;--muted:#5d5a55;--rule:#e6d3d9;--card:#fffdf7;--navy:#13294b;--pink:#c8326a;
+  --body:'Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+a{color:var(--navy)}
+.wrap{max-width:900px;margin:0 auto;padding:14px 16px 64px}
+h1{font:600 24px/1.3 'Tiro Bangla',serif;margin:0 0 4px}
+.lead{margin:0 0 12px;color:var(--muted);font-size:15px}
+.fl[hidden]{display:none}
+.fl{display:flex;gap:8px;align-items:center;margin:0 0 6px}
+.fl label{font-size:15px;color:var(--muted)}
+.fl select{height:44px;min-width:0;flex:1;max-width:320px;border:1.4px solid var(--pink);border-radius:3px;background:var(--card);font:16px var(--body);color:var(--ink);padding:0 8px}
+h2{font:600 18px/1.4 var(--body);color:var(--navy);margin:22px 0 8px}
+ul.v{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;gap:14px}
+ul.v a{display:flex;gap:12px;text-decoration:none;color:var(--ink);min-height:44px}
+ul.v img{width:144px;height:81px;flex:none;object-fit:cover;border-radius:3px;background:#e9e3d6;border:1px solid var(--rule)}
+ul.v b{display:block;font-weight:600;font-size:16px;line-height:1.45}
+ul.v small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.yt{display:inline-block;margin-left:2px;font-size:12px;color:var(--pink)}
+.none{margin:18px 0 0;padding:14px 16px;background:var(--card);border:1.4px solid rgba(200,50,106,.45);border-radius:3px}
+.none p{margin:0 0 6px}
+.none a{display:inline-block;padding:9px 0}
+.nw{white-space:nowrap}
+.ch{margin:24px 0 0;font-size:15px}
+.ch a{display:inline-block;padding:10px 0;font-weight:600}
+@media(min-width:900px){ul.v{grid-template-columns:1fr 1fr;gap:18px 24px}}
+</style>
+<link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
+<link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+<h1>ভিডিও</h1>
+<p class="lead">বিষয় আর টপিক ধরে ছোট ভিডিও। চাপলে YouTube-এ খোলে।</p>
+<div class="fl" id="fl" hidden><label for="sub">বিষয়</label><select id="sub"></select></div>
+<div id="out" aria-live="polite"></div>
+</main>
+<script>
+(function(){
+var d=document,$=function(s){return d.getElementById(s)},out=$('out');
+var bn=function(n){return String(n).replace(/[0-9]/g,function(x){return '০১২৩৪৫৬৭৮৯'[x]})};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+var day=function(s){var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?bn(+m[3])+' '+MON[+m[2]-1]+' '+bn(m[1]):''};
+var SUB={samprotik:'সাম্প্রতিক বিষয়াবলি',bangla:'বাংলা',english:'ইংরেজি',bangladesh:'বাংলাদেশ বিষয়াবলি',international:'আন্তর্জাতিক বিষয়াবলি',
+  geography:'ভূগোল ও পরিবেশ',science:'সাধারণ বিজ্ঞান',ict:'কম্পিউটার ও তথ্যপ্রযুক্তি',math:'গাণিতিক যুক্তি',mental:'মানসিক দক্ষতা',
+  ethics:'নৈতিকতা ও সুশাসন',law:'আইন',economics:'অর্থনীতি'};
+var q=new URLSearchParams(location.search),fs=q.get('s')||'',ft=q.get('t')||'';
+var ID=/^[A-Za-z0-9_-]{11}$/;
+function row(v){
+  return '<li><a href="https://www.youtube.com/watch?v='+v[0]+'" target="_blank" rel="noopener">'+
+    '<img src="https://i.ytimg.com/vi/'+v[0]+'/mqdefault.jpg" alt="" width="144" height="81" loading="lazy" decoding="async" onerror="this.style.visibility=\'hidden\'">'+
+    '<span><b>'+esc(v[1])+'</b><small>'+(day(v[4])?day(v[4])+', ':'')+'<span class="nw">YouTube-এ দেখুন<span class="yt" aria-hidden="true">↗</span></span></small></span></a></li>';
+}
+function none(ch,all){
+  return '<div class="none"><p><b>'+(all?'ভিডিও শিগগিরই আসছে।':'এই বিষয়ে এখনো ভিডিও নেই।')+'</b></p>'+
+    '<p>ততক্ষণ <a href="/subject/">বিষয় আর টপিক ধরে প্রশ্ন</a> অনুশীলন করুন।'+(ch?' নতুন ভিডিওর খবর পেতে <a href="'+esc(ch)+'" target="_blank" rel="noopener">চ্যানেলটা দেখুন</a>।':'')+'</p></div>';
+}
+function draw(D){
+  var all=(D.items||[]).filter(function(v){return v&&ID.test(v[0])});
+  var ch=/^https:\/\/(www\.)?youtube\.com\//.test(D.ch||'')?D.ch:'';
+  var subs=[];all.forEach(function(v){if(v[2]&&SUB[v[2]]&&subs.indexOf(v[2])<0)subs.push(v[2])});
+  subs.sort(function(a,b){return Object.keys(SUB).indexOf(a)-Object.keys(SUB).indexOf(b)});
+  if(subs.length>1&&!ft){
+    var sel=$('sub');sel.innerHTML='<option value="">সব বিষয় ('+bn(all.length)+'টি)</option>'+subs.map(function(s){
+      var n=all.filter(function(v){return v[2]===s}).length;return '<option value="'+s+'"'+(s===fs?' selected':'')+'>'+SUB[s]+' ('+bn(n)+'টি)</option>'}).join('');
+    $('fl').hidden=false;
+    sel.onchange=function(){fs=sel.value;history.replaceState(null,'',fs?'?s='+fs:location.pathname);show(all,ch)};
+  }
+  show(all,ch);
+}
+function show(all,ch){
+  var L=all.filter(function(v){return ft?v[3]===ft:(!fs||v[2]===fs)});
+  if(!L.length){out.innerHTML=none(ch,!all.length);return}
+  var h='';
+  if(ft||fs){h='<ul class="v">'+L.map(row).join('')+'</ul>'}
+  else{
+    var by={},keys=[];L.forEach(function(v){var k=SUB[v[2]]?v[2]:'';if(!by[k]){by[k]=[];keys.push(k)}by[k].push(v)});
+    keys.sort(function(a,b){return (a?Object.keys(SUB).indexOf(a):99)-(b?Object.keys(SUB).indexOf(b):99)});
+    if(keys.length===1)h='<ul class="v">'+L.map(row).join('')+'</ul>';
+    else keys.forEach(function(k){h+='<h2>'+(SUB[k]||'অন্যান্য')+'</h2><ul class="v">'+by[k].map(row).join('')+'</ul>'});
+  }
+  if(ch)h+='<p class="ch"><a href="'+esc(ch)+'" target="_blank" rel="noopener">পুরো চ্যানেল YouTube-এ ↗</a></p>';
+  out.innerHTML=h;
+}
+fetch('/videos/data.json').then(function(r){if(!r.ok)throw r.status;return r.json()}).then(draw,function(){
+  out.innerHTML='<p class="lead">তালিকা আনা যায়নি। নেট দেখে আবার চেষ্টা করুন।</p>'});
+})();
+</script>
+</body>
+</html>
