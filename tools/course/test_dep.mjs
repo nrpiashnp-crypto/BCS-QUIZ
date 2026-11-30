@@ -3,7 +3,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {handle, dayQs, dayOf, dayEnd, CFG, SCHEMA, goal, TICKS, TV, HOLD} from '../../functions/api/dep/[[path]].js';
+import {handle, dayQs, dayOf, dayEnd, CFG, SCHEMA, goal, TICKS, TV, HOLD, ended} from '../../functions/api/dep/[[path]].js';
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
@@ -270,5 +270,59 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   const ok9 = await call('/api/dep/admok', {tok: 'tokC', body: {uid: 5, c: N}, now: T(1, 15)});
   assert.equal(ok9.b.od, '2026-12-01'); // দিনে মেলালে আজই
   ok('মেলেনি → আবার লেনদেন নম্বর দেওয়া যায়; দিনে মেলালে আজই দিন ১');
+}
+
+// গ-৩খ: কোর্স শেষে ফেরতের তালিকা, "Refunded", সন্দেহের চিহ্ন
+{
+  D.raw.exec("INSERT INTO users(id, sub, email, name) VALUES(6,'f','f@x.test','Fa'),(7,'g','g@x.test','Ga')");
+  D.raw.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await sha('tokF'), 6, Date.now() + 864e5 * 9e3);
+  D.raw.prepare('INSERT INTO sessions VALUES(?,?,?)').run(await sha('tokG'), 7, Date.now() + 864e5 * 9e3);
+  const opt = JSON.stringify({days: 30, per: 45, subj: null});
+  for (const [u, c] of [[6, 'r-1'], [7, 'r-2']]) {
+    D.raw.prepare("INSERT INTO dep_c(uid, cid, g, opt, al, od, st, ts) VALUES(?,?,'bcs',?,'[]','2026-11-01','on',0)").run(u, c, opt);
+    D.raw.prepare("INSERT INTO dep_pay(uid, cid, txn, frm, amt, st, ts, at) VALUES(?,?,?,?,200,'ok',0,0)").run(u, c, 'RF' + u + '0000000', '0130000000' + u);
+  }
+  const qs = Array.from({length: 45}, (_, i) => 'q' + i).join(',');
+  const sit = D.raw.prepare('INSERT INTO dep_sit(uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  for (let d = 1; d <= 25; d++) { // ফ: ২৪টা গোনা (৮০% = ২৪), তার ২০টায় ৫০%+; একটা আগে-জমা; একটায় ৪ বার অ্যাপ বদল
+    const t = Date.UTC(2026, 10, d, 4), early = d === 25;
+    sit.run(6, 'r-1', d, t, t + 30 * MIN, qs, t + (early ? 2 : 20) * MIN, early ? 0 : 1, d <= 20 ? 30 : 10, 4, 11, (d <= 20 ? 30 : 10) - 2, d === 3 ? 4 : 0);
+  }
+  for (let d = 1; d <= 10; d++) { const t = Date.UTC(2026, 10, d, 4); sit.run(7, 'r-2', d, t, t + 30 * MIN, qs, t + 20 * MIN, 1, 40, 2, 3, 39, 0); }
+  D.raw.prepare("INSERT INTO dep_ans(uid, cid, day, qid, pick, ok, ts, late) VALUES(6,'r-1',2,'q0',1,1,0,1)").run();
+
+  const c6 = D.raw.prepare("SELECT * FROM dep_c WHERE uid = 6").get();
+  assert.equal(ended(c6, T(7, 23)), false); assert.equal(ended(c6, T(8, 0, 1)), true); // শেষ দিন ৩০/১১ + নতুন তারিখের ৭ দিন
+  const run = await call('/api/dep/adm?st=run', {tok: 'tokC', now: T(1, 10)});
+  const r6 = run.b.rows.find(r => r.uid === 6);
+  assert.ok(r6 && r6.day === 31 && r6.end === '2026-11-30');
+  assert.equal((await call('/api/dep/admref', {tok: 'tokC', body: {uid: 6, c: 'r-1'}, now: T(1, 10)})).b.error, 'notend');
+  assert.equal((await call('/api/dep/join', {tok: 'tokF', body: {c: 'n-6', g: 'bcs', subj: null, days: 30, tv: TV, ticks: TICKS.map(x => x[0])}, now: T(1, 10)})).b.error, 'has');
+  ok('শেষের আগে: চলতির তালিকায়, ফেরত নয়, নতুন কোর্স নয়');
+
+  const E = await call('/api/dep/adm?st=end', {tok: 'tokC', now: T(8, 10)});
+  assert.equal(E.s, 200);
+  const e6 = E.b.rows.find(r => r.uid === 6), e7 = E.b.rows.find(r => r.uid === 7);
+  assert.deepEqual(e6.goal.att, [24, 24]); assert.deepEqual(e6.goal.pass, [20, 15]); assert.equal(e6.goal.ok, 1);
+  assert.equal(e6.frm, '01300000006');
+  assert.deepEqual(e6.sus, {sw: 4, swDays: 1, early: 1, late: 1});
+  assert.equal(e7.goal.ok, 0); assert.deepEqual(e7.goal.att, [10, 24]);
+  assert.ok(!E.b.rows.some(r => r.cid === C)); // ডিসেম্বরের কোর্স এখনো চলছে
+  assert.equal(E.b.rows[0].uid, 6); // ফেরত বাকি আর শর্ত মেলা আগে
+  ok('শেষের তালিকা: হাজিরা ২৪/২৪, ৫০% ২০/১৫, ফেরতের বিকাশ, সন্দেহ (অ্যাপ বদল, আগে-জমা, দেরির দাগ), শর্ত না মেলা আলাদা');
+
+  assert.equal((await call('/api/dep/admref', {tok: 'tokF', body: {uid: 6, c: 'r-1'}, now: T(8, 10)})).s, 403);
+  assert.equal((await call('/api/dep/admref', {tok: 'tokC', body: {uid: 7, c: 'r-2'}, now: T(8, 10)})).b.error, 'goal');
+  const rf = await call('/api/dep/admref', {tok: 'tokC', body: {uid: 6, c: 'r-1', note: 'bKash TrxID ABC'}, now: T(8, 11)});
+  assert.equal(rf.s, 200); assert.equal(rf.b.amt, 190);
+  assert.equal((await call('/api/dep/admref', {tok: 'tokC', body: {uid: 6, c: 'r-1'}, now: T(8, 12)})).b.error, 'done');
+  const E2 = await call('/api/dep/adm?st=end', {tok: 'tokC', now: T(8, 13)});
+  const f6 = E2.b.rows.find(r => r.uid === 6);
+  assert.equal(f6.rat, T(8, 11)); assert.equal(f6.rby, 'boss@x.test'); assert.equal(f6.rnote, 'bKash TrxID ABC');
+  const m6 = await call('/api/dep/me?c=r-1', {tok: 'tokF', now: T(8, 14)});
+  assert.equal(m6.b.fin, 1); assert.equal(m6.b.ref.amt, 190); assert.equal(m6.b.day, null);
+  assert.equal((await call('/api/dep/me?c=r-2', {tok: 'tokG', now: T(8, 14)})).b.ref, null);
+  assert.equal((await call('/api/dep/join', {tok: 'tokF', body: {c: 'n-6', g: 'bcs', subj: null, days: 30, tv: TV, ticks: TICKS.map(x => x[0])}, now: T(8, 15)})).s, 200);
+  ok('ফেরত: অ্যাডমিন ছাড়া নয়, শর্ত না মিললে নয়, একবারই; কে কখন; প্রার্থী দেখে; শেষের পরে নতুন কোর্স');
 }
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');

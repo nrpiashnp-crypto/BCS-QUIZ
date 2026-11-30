@@ -25,6 +25,11 @@
    অ্যাডমিন (ADMIN_EMAILS): GET /api/dep/adm?st=sent|ok|bad|all → তালিকা; POST /api/dep/admok {uid,cid,od?} → মিলল, কোর্স চালু
      (od না দিলে ঢাকায় সন্ধ্যা ৬টার আগে আজ, পরে কাল); POST /api/dep/admno {uid,cid,why} → মেলেনি; POST /api/dep/admcfg {to} → টাকা নেওয়ার বিকাশ
      নতুন টেবিল: dep_tick(uid, cid, tv, ticks, ts) · dep_pay(uid, cid, txn, frm, amt, st, why, ts, at, by) · dep_cfg(k, v)
+   কোর্স শেষে ফেরত (কাজ গ-৩খ): কোর্স "শেষ" = শেষ দিনের পরে নতুন-তারিখের ৭ দিনও পেরিয়েছে (dep_c-এর st বদলায় না, হিসাব করে বের হয়)।
+   GET /api/dep/adm?st=end → শেষ হওয়া কোর্স: শর্ত মিলল কি না, ফেরতের বিকাশ (dep_pay.frm), ফেরত দেওয়া হলো কি না, সন্দেহের চিহ্ন;
+   GET /api/dep/adm?st=run → চলতি কোর্সের একই হিসাব; POST /api/dep/admref {uid,c,note?} → ১৯০ টাকা পাঠানো হলো (dep_ref)।
+     সন্দেহ শুধু দেখানো (কিছু নিজে বাতিল নয়): sw (অ্যাপ বদল, মোট আর ≥৩ বারের দিন), early (এক-তৃতীয়াংশের আগে জমা), late (সময় শেষের পরের দাগ)।
+     নতুন টেবিল: dep_ref(uid, cid, amt, at, by, note)
    লগইন না থাকলে 401; অন্য সাইটের POST 403। */
 import LC from '../../../js/course.js';
 import LQ from '../../../js/search-norm.js';
@@ -59,6 +64,7 @@ export const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS dep_pay(uid INTEGER NOT NULL, cid TEXT NOT NULL, txn TEXT NOT NULL, frm TEXT NOT NULL, amt INTEGER NOT NULL, st TEXT NOT NULL, why TEXT, ts INTEGER NOT NULL, at INTEGER, by TEXT, PRIMARY KEY(uid, cid))',
   'CREATE UNIQUE INDEX IF NOT EXISTS dep_pay_txn ON dep_pay(txn)',
   'CREATE TABLE IF NOT EXISTS dep_cfg(k TEXT PRIMARY KEY, v TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS dep_ref(uid INTEGER NOT NULL, cid TEXT NOT NULL, amt INTEGER NOT NULL, at INTEGER NOT NULL, by TEXT, note TEXT, PRIMARY KEY(uid, cid))',
   'CREATE TABLE IF NOT EXISTS dep_ans(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, qid TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, ts INTEGER NOT NULL, late INTEGER, PRIMARY KEY(uid, cid, day, qid))'
 ];
 const CID = /^[a-z0-9-]{1,60}$/, QID = /^[A-Za-z0-9_.:-]{1,80}$/, TXN = /^[A-Z0-9]{8,12}$/, BK = /^01[3-9]\d{8}$/;
@@ -158,6 +164,30 @@ async function close(db, load, c, sit, now, at) {
 }
 const summary = (s, n) => s && s.done ? {ok: s.ok, no: s.no, sk: s.sk, sc: s.sc, n, cnt: s.cnt, pass: s.cnt && s.sc >= CFG.pass * n ? 1 : 0} : null;
 
+/* কোর্সের শেষ দিন আর "শেষ" (নতুন-তারিখের পরীক্ষার ৭ দিনও পেরোলে) */
+const lastDay = c => LC.dnum(c.od) + (+JSON.parse(c.opt).days || 0) - 1;
+export const ended = (c, now) => !!(c && c.st === 'on' && c.od && LC.dnum(LC.today(now)) > lastDay(c) + CFG.rsAfter);
+/* এক জনের এখনকার চলতি কোর্স (শেষ হওয়াটা নয়) */
+async function liveOf(db, uid, now) {
+  const {results} = await db.prepare("SELECT cid, st, od, opt FROM dep_c WHERE uid = ? AND st = 'on'").bind(uid).all();
+  return results.find(c => !ended(c, now)) || null;
+}
+/* কোর্সের হিসাব: হাজিরা, ৫০% পাওয়া, শর্ত, সন্দেহের চিহ্ন (সময় পেরোনো খোলা বসা আগে বন্ধ করে) */
+export const SUS = {sw: 3}; // এক বসায় এতবার বা বেশি অ্যাপ বদল = চিহ্ন
+async function report(db, load, c, now) {
+  const days = +JSON.parse(c.opt).days || 0;
+  const {results} = await db.prepare('SELECT * FROM dep_sit WHERE uid = ? AND cid = ? ORDER BY day').bind(c.uid, c.cid).all();
+  const S = [];
+  for (let s of results) { if (!s.done && now >= s.dl + CFG.grace) s = await close(db, load, c, s, now); S.push(s); }
+  const sum = S.map(s => summary(s, s.qs.split(',').length)).filter(Boolean);
+  const att = sum.filter(r => r.cnt).length, pass = sum.filter(r => r.pass).length;
+  const lt = await db.prepare('SELECT COUNT(*) AS n FROM dep_ans WHERE uid = ? AND cid = ? AND late = 1').bind(c.uid, c.cid).first();
+  const rs = await db.prepare('SELECT COUNT(*) AS n FROM dep_rs WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).first();
+  return {days, sat: S.length, goal: goal(days, att, pass), rs: rs ? rs.n : 0,
+    sus: {sw: S.reduce((a, s) => a + (s.sw || 0), 0), swDays: S.filter(s => (s.sw || 0) >= SUS.sw).length,
+      early: S.filter(s => s.done && !s.cnt).length, late: lt ? lt.n : 0}};
+}
+
 /* জামানত নেওয়া আর অ্যাডমিনে মেলানো (গ-২ক); কোর্সের সারি এখানেই জন্মায় */
 async function pay(path, url, body, db, load, u, env, now) {
   if (path === 'pay') {
@@ -173,7 +203,7 @@ async function pay(path, url, body, db, load, u, env, now) {
     if (subj !== null && !(Array.isArray(subj) && subj.length && subj.length <= 20 && subj.every(x => typeof x === 'string' && x.length <= 40))) return json({error: 'bad'}, 400);
     const t = Array.isArray(body.ticks) ? body.ticks : [];
     if (body.tv !== TV || TICKS.some(([k]) => !t.includes(k))) return json({error: 'ticks'}, 400);
-    const live = await db.prepare("SELECT cid FROM dep_c WHERE uid = ? AND st = 'on'").bind(u.id).first();
+    const live = await liveOf(db, u.id, now);
     if (live && live.cid !== cid) return json({error: 'has', c: live.cid}, 409);
     const old = await db.prepare('SELECT st FROM dep_c WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
     const paid = await db.prepare("SELECT st FROM dep_pay WHERE uid = ? AND cid = ? AND st <> 'bad'").bind(u.id, cid).first();
@@ -206,6 +236,19 @@ async function pay(path, url, body, db, load, u, env, now) {
   }
   /* অ্যাডমিন */
   if (!isAdmin(u, env)) return json({error: 'admin'}, 403);
+  if (path === 'adm' && ['end', 'run'].includes(url.searchParams.get('st'))) {
+    const st = url.searchParams.get('st');
+    const {results} = await db.prepare('SELECT c.uid, c.cid, c.g, c.opt, c.st AS cst, c.od, c.ts AS cts, p.txn, p.frm, p.amt, p.st, ' +
+      'r.amt AS ramt, r.at AS rat, r.by AS rby, r.note AS rnote, us.name, us.email FROM dep_c c LEFT JOIN dep_pay p ON p.uid = c.uid AND p.cid = c.cid ' +
+      "LEFT JOIN dep_ref r ON r.uid = c.uid AND r.cid = c.cid LEFT JOIN users us ON us.id = c.uid WHERE c.st = 'on' AND c.od IS NOT NULL ORDER BY c.od LIMIT 500").all();
+    const rows = [];
+    for (const c of results.filter(c => ended({...c, st: c.cst}, now) === (st === 'end'))) {
+      const r = await report(db, load, c, now);
+      rows.push({...c, ...r, end: LC.dstr(lastDay(c)), day: st === 'run' ? dayOf(c.od, now) : null});
+    }
+    if (st === 'end') rows.sort((a, b) => (a.rat ? 1 : 0) - (b.rat ? 1 : 0) || b.goal.ok - a.goal.ok); // ফেরত বাকি আর শর্ত মেলা আগে
+    return json({rows: rows.slice(0, 300), back: CFG.back});
+  }
   if (path === 'adm') {
     const st = url.searchParams.get('st') || 'sent';
     if (!['sent', 'ok', 'bad', 'all', 'wait'].includes(st)) return json({error: 'bad'}, 400);
@@ -227,6 +270,17 @@ async function pay(path, url, body, db, load, u, env, now) {
   const p = await db.prepare('SELECT st FROM dep_pay WHERE uid = ? AND cid = ?').bind(uid, cid).first();
   const c = await db.prepare('SELECT st FROM dep_c WHERE uid = ? AND cid = ?').bind(uid, cid).first();
   if (!p || !c) return json({error: 'nopay'}, 404);
+  if (path === 'admref') {
+    const cc = await db.prepare('SELECT uid, cid, g, opt, st, od FROM dep_c WHERE uid = ? AND cid = ?').bind(uid, cid).first();
+    if (!ended(cc, now)) return json({error: 'notend'}, 409);
+    if (p.st !== 'ok') return json({error: 'nopay'}, 404);
+    const r = await report(db, load, cc, now);
+    if (!r.goal.ok) return json({error: 'goal'}, 409);
+    const w = await db.prepare('INSERT OR IGNORE INTO dep_ref(uid, cid, amt, at, by, note) VALUES(?,?,?,?,?,?)')
+      .bind(uid, cid, CFG.back, now, u.email, String(body.note || '').slice(0, 200)).run();
+    if (!w.meta || !w.meta.changes) return json({error: 'done'}, 409);
+    return json({ok: true, amt: CFG.back, at: now});
+  }
   if (path === 'admno') {
     if (c.st !== 'wait') return json({error: 'on'}, 409);
     await db.prepare("UPDATE dep_pay SET st = 'bad', why = ?, at = ?, by = ? WHERE uid = ? AND cid = ?")
@@ -238,7 +292,7 @@ async function pay(path, url, body, db, load, u, env, now) {
     const t = LC.today(now), h = new Date(now + 6 * H).getUTCHours();
     let od = body.od == null ? (h < 18 ? t : LC.dstr(LC.dnum(t) + 1)) : String(body.od);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(od) || LC.dstr(LC.dnum(od)) !== od || LC.dnum(od) < LC.dnum(t) || LC.dnum(od) > LC.dnum(t) + 7) return json({error: 'date'}, 400);
-    const on = await db.prepare("SELECT cid FROM dep_c WHERE uid = ? AND st = 'on'").bind(uid).first();
+    const on = await liveOf(db, uid, now);
     if (on) return json({error: 'has', c: on.cid}, 409);
     await db.batch([
       db.prepare("UPDATE dep_pay SET st = 'ok', why = NULL, at = ?, by = ? WHERE uid = ? AND cid = ?").bind(now, u.email, uid, cid),
@@ -247,12 +301,12 @@ async function pay(path, url, body, db, load, u, env, now) {
   }
   return json({error: 'not found'}, 404);
 }
-const PAYP = ['pay', 'join', 'paid', 'adm', 'admok', 'admno', 'admcfg'];
+const PAYP = ['pay', 'join', 'paid', 'adm', 'admok', 'admno', 'admcfg', 'admref'];
 
 export async function handle(req, db, load, now = Date.now(), env = {}) {
   const url = new URL(req.url), m = req.method, path = url.pathname.replace(/^\/api\/dep\/?/, '').replace(/\/+$/, '');
   if (!['me', 'start', 'ans', 'sw', 'done', 'review', 'rs', ...PAYP].includes(path)) return json({error: 'not found'}, 404);
-  const post = ['start', 'ans', 'sw', 'done', 'rs', 'join', 'paid', 'admok', 'admno', 'admcfg'].includes(path);
+  const post = ['start', 'ans', 'sw', 'done', 'rs', 'join', 'paid', 'admok', 'admno', 'admcfg', 'admref'].includes(path);
   if (m !== (post ? 'POST' : 'GET')) return json({error: 'method'}, 405);
   if (post) { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({error: 'origin'}, 403); }
   if (!db) return json({error: 'setup'}, 503);
@@ -282,7 +336,8 @@ export async function handle(req, db, load, now = Date.now(), env = {}) {
     const missed = [];
     if (c.st === 'on' && c.od) for (let d = 1; d < Math.min(day, days + 1); d++) if (!took.has(d)) missed.push([d, rsd.get(d) || null]);
     const py = await db.prepare('SELECT st, why, ts FROM dep_pay WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
-    return json({pay: py ? {st: py.st, why: py.why || '', ts: py.ts} : null, until: c.st === 'wait' ? c.ts + HOLD : null, rs: {used: RS.length, max: CFG.rs, today: RS.filter(r => r.at === tstr && !took.has(r.day)).map(r => r.day), missed},
+    const rf = await db.prepare('SELECT amt, at FROM dep_ref WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
+    return json({fin: ended(c, now) ? 1 : 0, ref: rf ? {amt: rf.amt, at: rf.at} : null, pay: py ? {st: py.st, why: py.why || '', ts: py.ts} : null, until: c.st === 'wait' ? c.ts + HOLD : null, rs: {used: RS.length, max: CFG.rs, today: RS.filter(r => r.at === tstr && !took.has(r.day)).map(r => r.day), missed},
 st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
       today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : {done: null, ends: dayEnd(c.od, day)}) : null,
       att: past.filter(x => x[1] && x[1].cnt).length, past,

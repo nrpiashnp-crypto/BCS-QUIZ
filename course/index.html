@@ -333,6 +333,10 @@ function half(x){return bn(String(x).replace('.5','.৫').replace('-','−'))}
 function depBox(){var el=document.getElementById('depBox');if(!el||!logged())return;
   dep('me').then(function(m){el=document.getElementById('depBox');if(!el||m._s!==200||m.st!=='on')return;
     var g=m.goal,h='',t=m.today;
+    if(m.fin){h='<h2>কোর্স শেষ</h2><p>'+(m.ref?'<b>'+bn(m.ref.amt)+' টাকা</b> ফেরত পাঠানো হয়েছে, '+bdate(LC.today(m.ref.at))+'। যে বিকাশ নম্বর থেকে জামানত পাঠিয়েছিলেন, সেখানে দেখুন।':
+        g.ok?'দুই শর্তই পূরণ হয়েছে। <b>'+bn(g.back)+' টাকা</b> কয়েক দিনের মধ্যে আপনার বিকাশে যাবে।':'শর্ত পূরণ হয়নি, তাই এবার জামানত ফেরত হবে না।')+'</p>'+
+        '<p class="dx-g">হাজিরা <b>'+bn(g.att[0])+'/'+bn(g.att[1])+'</b> · ৫০% পাওয়া <b>'+bn(g.pass[0])+'/'+bn(g.pass[1])+'</b></p><a class="alt" href="/course/?new=1">নতুন কোর্স বানান</a>';
+      el.className='dx';el.innerHTML=h;return}
     if(m.day&&t){
       if(t.done===1){var r=t.r;h+='<h2>আজকের দিনের পরীক্ষা দেওয়া হয়েছে</h2><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b>'+(r.cnt?(r.pass?', ৫০% পেরিয়েছে।':', ৫০%-এর কম।'):'। সময়ের আগে জমা, তাই গোনা হয়নি।')+'</p><a href="#" class="alt" data-rv="'+m.day+'">উত্তর আর ব্যাখ্যা দেখুন</a>'}
       else{h+='<h2>আজকের দিনের পরীক্ষা</h2><p>'+(t.done===0?'পরীক্ষা চলছে। সময় শেষ হওয়ার আগে ফিরে আসুন।':'সময় <b>'+bn(m.mins)+' মিনিট</b>, আজ রাত ১২টা পর্যন্ত দেওয়া যাবে। একবার শুরু করলে ঘড়ি চলতে থাকে।')+'</p>'+

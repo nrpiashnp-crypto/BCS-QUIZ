@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* Course deposits (task g-2c): match the bKash TrxID a learner sent, then start the course.
+   Refunds (task g-3b): GET adm?st=end|run (attendance, 50% days, refund number, flags), POST admref {uid,c,note?}.
    Data: GET /api/dep/adm?st=sent|ok|bad|wait|all, POST admok {uid,c,od?} / admno {uid,c,why} / admcfg {to}
    (functions/api/dep/[[path]].js; admin login = ADMIN_EMAILS). The receiving bKash number lives only in D1 (dep_cfg). */
 :root{--paper:#fbfaf7;--ink:#1d1f21;--muted:#5f6366;--rule:#d9d6cf;--card:#fff;--navy:#13294b;--ok:#1d6b3a;--bad:#9b2c2c;--body:'Noto Sans Bengali',system-ui,sans-serif}
@@ -42,6 +43,8 @@ button:disabled{opacity:.5;cursor:default}
 .act label{font-size:14px;color:var(--muted)}
 .res{font-size:14.5px;margin-top:6px}
 .res.e{color:var(--bad)}
+.kv dd .nw{white-space:nowrap}
+.flag{color:var(--bad);font-size:14.5px;margin:4px 0 0}
 </style>
 <link rel="stylesheet" href="/admin/admin.css">
 </head>
@@ -64,6 +67,8 @@ button:disabled{opacity:.5;cursor:default}
 <button type="button" data-st="ok">Matched</button>
 <button type="button" data-st="bad">Not matched</button>
 <button type="button" data-st="wait">Not paid yet</button>
+<button type="button" data-st="run">Running</button>
+<button type="button" data-st="end">Finished → refund</button>
 </div>
 <div id="list" class="msg">Loading…</div>
 </main>
@@ -79,7 +84,7 @@ function api(p,b){
 /* Dhaka time = UTC+6 */
 function dk(ts){if(!ts)return '';var d=new Date(ts+6*36e5);return d.toISOString().slice(0,16).replace('T',' ')}
 function dkDay(add){return new Date(Date.now()+6*36e5+(add||0)*864e5).toISOString().slice(0,10)}
-var ERR={login:'Admin login needed.',admin:'This email is not an admin.',bad:'Wrong number format.',date:'Date must be today or within 7 days.',on:'Already started or closed.',has:'This learner already has a running course.',nopay:'No payment on record.'};
+var ERR={login:'Admin login needed.',admin:'This email is not an admin.',bad:'Wrong number format.',date:'Date must be today or within 7 days.',on:'Already started or closed.',has:'This learner already has a running course.',nopay:'No payment on record.',notend:'Course not finished yet.',goal:'Conditions not met.',done:'Already refunded.'};
 function emsg(j){return ERR[j.error]||('Error ('+esc(j.error||j._s)+')')}
 fetch('/courses/pool.json').then(function(r){return r.json()}).then(function(p){var g=p.groups||{};Object.keys(g).forEach(function(k){G[k]=g[k].name||k});}).catch(function(){}).then(function(){load(ST)});
 
@@ -99,11 +104,35 @@ function card(r){
     '<div class="act"><input type="text" class="why" placeholder="Reason (learner sees it)" maxlength="200" aria-label="Reason"><button type="button" class="no" data-a="no">Not matched</button></div>';
   return h+'<div class="res"></div></div>';
 }
+/* Running / Finished: the refund conditions and flags (flags only show; nothing is cancelled by itself) */
+function pl(n,w){return n+' '+w+(n===1?'':'s')}
+function card2(r){
+  var g=r.goal,s=r.sus,fin=ST==='end';
+  var badge=r.rat?'<span class="st ok">refunded</span>':!fin?'<span class="st">day '+r.day+' of '+r.days+'</span>':g.ok?'<span class="st ok">refund due</span>':'<span class="st bad">no refund</span>';
+  var h='<div class="it" data-uid="'+r.uid+'" data-c="'+esc(r.cid)+'"><h3>'+esc(r.name||('User '+r.uid))+' '+badge+'</h3><div class="em">'+esc(r.email)+'</div><dl class="kv">'+
+    '<dt>Course</dt><dd>'+esc(G[r.g]||r.g)+', '+r.days+' days, <span class="nw">'+esc(r.od)+'</span> to <span class="nw">'+esc(r.end)+'</span></dd>'+
+    '<dt>Attended</dt><dd>'+g.att[0]+' of '+g.att[1]+' needed</dd><dt>50%+ days</dt><dd>'+g.pass[0]+' of '+g.pass[1]+' needed</dd>'+
+    '<dt>New dates</dt><dd>'+r.rs+' used</dd>';
+  if(r.frm)h+='<dt>Refund to</dt><dd class="txn">'+esc(r.frm)+'</dd><dt>Deposit TrxID</dt><dd>'+esc(r.txn)+'</dd>';
+  if(r.rat)h+='<dt>Refunded</dt><dd>'+r.ramt+' taka, '+dk(r.rat)+(r.rby?', '+esc(r.rby):'')+(r.rnote?'<br>'+esc(r.rnote):'')+'</dd>';
+  h+='</dl>';
+  var f=[];
+  if(s.swDays)f.push('left the app '+pl(s.sw,'time')+' ('+pl(s.swDays,'test')+' with 3 or more)');
+  if(s.early)f.push(pl(s.early,'test')+' sent before a third of the time');
+  if(s.late)f.push(pl(s.late,'answer')+' after time was up');
+  if(f.length)h+='<p class="flag">Check: '+esc(f.join('; '))+'.</p>';
+  if(fin&&g.ok&&!r.rat)h+='<div class="act"><input type="text" class="note" placeholder="bKash TrxID of the refund (optional)" maxlength="200" aria-label="Note"><button type="button" class="pri" data-a="ref">Sent '+(BACK||190)+' taka → Refunded</button></div>';
+  return h+'<div class="res"></div></div>';
+}
+var BACK=0;
 function load(st){
   ST=st;[].forEach.call($('tabs').children,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-st')===st?'true':'false')});
   $('list').className='msg';$('list').textContent='Loading…';
   api('adm?st='+st).then(function(j){
     if(j._s!==200){$('list').innerHTML=emsg(j)+(j._s===401||j._s===403?' <a href="/account/">Log in</a> with an admin email.':'');$('cfgNow').textContent='';return}
+    if(st==='end'||st==='run'){BACK=j.back;$('list').className='';
+      $('list').innerHTML=j.rows&&j.rows.length?j.rows.map(card2).join(''):'<p class="msg">Nothing here.</p>';
+      if($('cfgNow').textContent==='Loading…')$('cfgNow').textContent='';return}
     $('cfgNow').innerHTML=j.to?'Now: <b class="txn">'+esc(j.to)+'</b>. Learners see this number on the deposit page.':'<b>Not set.</b> Learners see "deposit opens in a few days" until you save a number.';
     $('list').className='';
     $('list').innerHTML=j.rows&&j.rows.length?j.rows.map(card).join(''):'<p class="msg">Nothing here.</p>';
@@ -117,6 +146,12 @@ $('save').addEventListener('click',function(){
 $('list').addEventListener('click',function(e){
   var b=e.target.closest('button[data-a]');if(!b)return;
   var it=b.closest('.it'),res=it.querySelector('.res'),body={uid:+it.getAttribute('data-uid'),c:it.getAttribute('data-c')};
+  if(b.getAttribute('data-a')==='ref'){
+    [].forEach.call(it.querySelectorAll('button'),function(x){x.disabled=true});res.className='res';res.textContent='Saving…';
+    api('admref',{uid:body.uid,c:body.c,note:it.querySelector('.note').value.trim()}).then(function(j){
+      if(j.ok){res.textContent='Marked refunded.';setTimeout(function(){load(ST)},900)}
+      else{res.className='res e';res.textContent=emsg(j);[].forEach.call(it.querySelectorAll('button'),function(x){x.disabled=false})}});
+    return}
   if(b.getAttribute('data-a')==='ok'){var od=it.querySelector('.od').value;if(od)body.od=od}
   else{var w=it.querySelector('.why').value.trim();if(!w){res.className='res e';res.textContent='Write a reason first.';return}body.why=w}
   [].forEach.call(it.querySelectorAll('button'),function(x){x.disabled=true});res.className='res';res.textContent='Saving…';
