@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Course deposits · Lyanna Books</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* Course deposits (task g-2c): match the bKash TrxID a learner sent, then start the course.
+   Data: GET /api/dep/adm?st=sent|ok|bad|wait|all, POST admok {uid,c,od?} / admno {uid,c,why} / admcfg {to}
+   (functions/api/dep/[[path]].js; admin login = ADMIN_EMAILS). The receiving bKash number lives only in D1 (dep_cfg). */
+:root{--paper:#fbfaf7;--ink:#1d1f21;--muted:#5f6366;--rule:#d9d6cf;--card:#fff;--navy:#13294b;--ok:#1d6b3a;--bad:#9b2c2c;--body:'Noto Sans Bengali',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+h1{font:400 26px/1.3 'Tiro Bangla',Georgia,serif;margin:0 0 4px}
+h2{font:600 17px/1.4 var(--body);margin:22px 0 6px}
+.sub{color:var(--muted);font-size:14.5px;margin:0 0 12px}
+.msg{color:var(--muted)}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:12px 14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=tel],input[type=date]{min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:3px;font:16px var(--body);background:#fff;max-width:100%}
+button{min-height:44px;padding:0 14px;border:1px solid var(--rule);background:var(--card);border-radius:3px;font:15px var(--body);cursor:pointer}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.no{color:var(--bad);border-color:#e0bcbc}
+button:disabled{opacity:.5;cursor:default}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.tabs button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.it{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;margin:0 0 10px}
+.it h3{font:600 16px/1.4 var(--body);margin:0}
+.it .em{color:var(--muted);font-size:14px;word-break:break-all}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:8px 0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-all}
+.txn{font:600 17px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.03em}
+.st{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;border:1px solid var(--rule);color:var(--muted)}
+.st.ok{color:var(--ok);border-color:#b9d8c3}.st.bad{color:var(--bad);border-color:#e0bcbc}
+.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.act label{font-size:14px;color:var(--muted)}
+.res{font-size:14.5px;margin-top:6px}
+.res.e{color:var(--bad)}
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div class="adbar"><a class="adback" href="/admin/">← Admin</a><span class="adname">Course deposits</span></div>
+<main class="wrap">
+<h1>Course deposits</h1>
+<p class="sub">Learners who made their own course and sent the 200 taka deposit. Check the TrxID and the sender number in the bKash app, then press <b>Matched → start</b>. Day 1 is today if you match before 6 pm (Dhaka), otherwise tomorrow; pick a date to change it (up to 7 days ahead).</p>
+
+<section class="box" id="cfg">
+<h2 style="margin-top:0">Receiving bKash number</h2>
+<p class="sub" id="cfgNow">Loading…</p>
+<div class="row"><input type="tel" id="to" inputmode="numeric" placeholder="01XXXXXXXXX" aria-label="Receiving bKash number" autocomplete="off"><button type="button" class="pri" id="save">Save</button></div>
+<div class="res" id="cfgRes"></div>
+</section>
+
+<h2>List</h2>
+<div class="tabs" id="tabs">
+<button type="button" data-st="sent" aria-pressed="true">To check</button>
+<button type="button" data-st="ok">Matched</button>
+<button type="button" data-st="bad">Not matched</button>
+<button type="button" data-st="wait">Not paid yet</button>
+</div>
+<div id="list" class="msg">Loading…</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var ST='sent',G={};
+function api(p,b){
+  return fetch('/api/dep/'+p,b?{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{credentials:'same-origin',cache:'no-store'})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})});
+}
+/* Dhaka time = UTC+6 */
+function dk(ts){if(!ts)return '';var d=new Date(ts+6*36e5);return d.toISOString().slice(0,16).replace('T',' ')}
+function dkDay(add){return new Date(Date.now()+6*36e5+(add||0)*864e5).toISOString().slice(0,10)}
+var ERR={login:'Admin login needed.',admin:'This email is not an admin.',bad:'Wrong number format.',date:'Date must be today or within 7 days.',on:'Already started or closed.',has:'This learner already has a running course.',nopay:'No payment on record.'};
+function emsg(j){return ERR[j.error]||('Error ('+esc(j.error||j._s)+')')}
+fetch('/courses/pool.json').then(function(r){return r.json()}).then(function(p){var g=p.groups||{};Object.keys(g).forEach(function(k){G[k]=g[k].name||k});}).catch(function(){}).then(function(){load(ST)});
+
+function card(r){
+  var o={};try{o=JSON.parse(r.opt||'{}')}catch(e){}
+  var subj=Array.isArray(o.subj)?o.subj.length+' subjects':'';
+  var st=r.st||'', badge=st==='ok'?'<span class="st ok">matched</span>':st==='bad'?'<span class="st bad">not matched</span>':st==='sent'?'<span class="st">to check</span>':'<span class="st">not paid</span>';
+  var h='<div class="it" data-uid="'+r.uid+'" data-c="'+esc(r.cid)+'"><h3>'+esc(r.name||('User '+r.uid))+' '+badge+'</h3><div class="em">'+esc(r.email)+'</div><dl class="kv">'+
+    '<dt>Course</dt><dd>'+esc(G[r.g]||r.g)+(o.days?', '+o.days+' days':'')+(subj?', '+subj:'')+'</dd>';
+  if(r.txn)h+='<dt>TrxID</dt><dd class="txn">'+esc(r.txn)+'</dd><dt>From</dt><dd class="txn">'+esc(r.frm)+'</dd><dt>Amount</dt><dd>'+esc(r.amt)+' taka</dd><dt>Sent</dt><dd>'+dk(r.ts)+'</dd>';
+  else h+='<dt>Made</dt><dd>'+dk(r.cts)+'</dd>';
+  if(r.cst==='on'&&r.od)h+='<dt>Day 1</dt><dd>'+esc(r.od)+'</dd>';
+  if(r.at)h+='<dt>Checked</dt><dd>'+dk(r.at)+(r.by?' · '+esc(r.by):'')+'</dd>';
+  if(r.why)h+='<dt>Reason</dt><dd>'+esc(r.why)+'</dd>';
+  h+='</dl>';
+  if(st==='sent'&&r.cst==='wait')h+='<div class="act"><label>Day 1 <input type="date" class="od" min="'+dkDay(0)+'" max="'+dkDay(7)+'"></label><button type="button" class="pri" data-a="ok">Matched → start</button></div>'+
+    '<div class="act"><input type="text" class="why" placeholder="Reason (learner sees it)" maxlength="200" aria-label="Reason"><button type="button" class="no" data-a="no">Not matched</button></div>';
+  return h+'<div class="res"></div></div>';
+}
+function load(st){
+  ST=st;[].forEach.call($('tabs').children,function(b){b.setAttribute('aria-pressed',b.getAttribute('data-st')===st?'true':'false')});
+  $('list').className='msg';$('list').textContent='Loading…';
+  api('adm?st='+st).then(function(j){
+    if(j._s!==200){$('list').innerHTML=emsg(j)+(j._s===401||j._s===403?' <a href="/account/">Log in</a> with an admin email.':'');$('cfgNow').textContent='';return}
+    $('cfgNow').innerHTML=j.to?'Now: <b class="txn">'+esc(j.to)+'</b>. Learners see this number on the deposit page.':'<b>Not set.</b> Learners see "deposit opens in a few days" until you save a number.';
+    $('list').className='';
+    $('list').innerHTML=j.rows&&j.rows.length?j.rows.map(card).join(''):'<p class="msg">Nothing here.</p>';
+  }).catch(function(){$('list').textContent='Could not load (no network?).'});
+}
+$('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)load(b.getAttribute('data-st'))});
+$('save').addEventListener('click',function(){
+  var v=$('to').value.trim();$('cfgRes').className='res';$('cfgRes').textContent='Saving…';
+  api('admcfg',{to:v}).then(function(j){if(j.ok){$('cfgRes').textContent='Saved.';$('to').value='';load(ST)}else{$('cfgRes').className='res e';$('cfgRes').textContent=emsg(j)}});
+});
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;
+  var it=b.closest('.it'),res=it.querySelector('.res'),body={uid:+it.getAttribute('data-uid'),c:it.getAttribute('data-c')};
+  if(b.getAttribute('data-a')==='ok'){var od=it.querySelector('.od').value;if(od)body.od=od}
+  else{var w=it.querySelector('.why').value.trim();if(!w){res.className='res e';res.textContent='Write a reason first.';return}body.why=w}
+  [].forEach.call(it.querySelectorAll('button'),function(x){x.disabled=true});res.className='res';res.textContent='Saving…';
+  api(b.getAttribute('data-a')==='ok'?'admok':'admno',body).then(function(j){
+    if(j.ok){res.textContent=j.od?'Started. Day 1: '+j.od:'Marked not matched.';setTimeout(function(){load(ST)},900)}
+    else{res.className='res e';res.textContent=emsg(j);[].forEach.call(it.querySelectorAll('button'),function(x){x.disabled=false})}
+  });
+});
+})();
+</script>
+</body>
+</html>
