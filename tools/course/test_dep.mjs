@@ -17,7 +17,8 @@ function fakeD1() {
 }
 const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 let loads = 0;
-const load = p => { loads++; return JSON.parse(readFileSync('.' + p, 'utf8')); };
+let noOpen = false; // গ-৫গ-২-এর পরীক্ষায়: খোলা টপিক-ফাইল না পাওয়ার অবস্থা
+const load = p => { loads++; if (noOpen && p.startsWith('/subject/')) throw new Error('asset ' + p); return JSON.parse(readFileSync('.' + p, 'utf8')); };
 const D = fakeD1(), MIN = 60e3;
 D.raw.exec('CREATE TABLE users(id INTEGER PRIMARY KEY, sub TEXT, email TEXT, name TEXT); CREATE TABLE sessions(token TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL)');
 D.raw.exec("INSERT INTO users(id, sub, email) VALUES(1,'a','a@x.test'),(2,'b','b@x.test'),(3,'c','boss@x.test')");
@@ -428,39 +429,66 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   assert.equal(endq.r.s, 200); assert.ok(endq.q <= base.q + 1);
   ok('অ্যাডমিন Running/Finished: কোয়েরি ' + more.q + 'টা, ২০টা বাড়তি কোর্সেও একই; বসা/দেরি/নতুন তারিখের গোনা ঠিক, qd আনা হয় না');
 }
-// গ-৫খ: দিনের পরীক্ষা শুধু গোপন ঝুড়ি থেকে — খোলা ফাইলের কোনো প্রশ্ন নয়; বিকল্প এলোমেলো; ঝুড়ি খালি হলে noqs
+// গ-৫গ-২ (পিয়াস ৩০/১১ রাত): দিনের পরীক্ষা খোলা + গোপন মিশিয়ে, crypto-বাছাই; অনুশীলনের সেদিনের ক্রম নয়; বিকল্প এলোমেলো;
+// দুজনের সেট ভিন্ন; গোপন খালি হলেও পরীক্ষা হয়; দুটোই খালি হলে noqs আর বসা নয়
 {
-  const open = new Set(), openTxt = new Set();
-  for (const d of [1, 2]) (await dayQs(load, c1, d)).forEach(q => { open.add(q.id); openTxt.add(q.q); });
   const {results} = await (D.prepare('SELECT uid, day, qd FROM dep_sit WHERE cid = ? AND qd IS NOT NULL').bind(C).all());
-  let n = 0, moved = 0;
+  const pr = new Map(), okey = new Map();
+  for (const d of [1, 2]) pr.set(d, new Set((await dayQs(load, c1, d)).map(q => q.id)));
+  let n = 0, moved = 0, sec = 0, opn = 0;
   for (const r of results) for (const x of JSON.parse(r.qd)) {
-    n++; assert.ok(!open.has(x[0]) && !openTxt.has(x[1]) && /^গোপন-প্রশ্ন-\d+$/.test(x[1]), 'খোলা ফাইলের প্রশ্ন: ' + x[0]);
-    assert.equal(x[2][x[3]], KEYQ.get(x[0]), 'এলোমেলো বিকল্পে উত্তর-চাবি ঠিক');
-    if (x[2][0][0] !== 'ক') moved++;
+    n++; assert.ok(!(pr.get(r.day) || new Set()).has(x[0]), 'অনুশীলনের সেদিনের ক্রমের প্রশ্ন: ' + x[0]);
+    if (KEYQ.has(x[0])) { sec++; assert.equal(x[2][x[3]], KEYQ.get(x[0]), 'গোপন প্রশ্নে উত্তর-চাবি ঠিক'); if (x[2][0][0] !== 'ক') moved++; }
+    else { opn++; okey.set(x[0], x[2][x[3]]); }
   }
-  assert.ok(n > 100 && moved > n / 2, 'বিকল্পের ক্রম এলোমেলো ' + moved + '/' + n);
+  assert.ok(n > 100 && sec > 0 && opn > 0, 'দুই রকম মেশানো: গোপন ' + sec + ', খোলা ' + opn);
+  assert.ok(moved > sec / 2, 'বিকল্পের ক্রম এলোমেলো ' + moved + '/' + sec);
+  // খোলা প্রশ্নের উত্তর-চাবি আসল টপিক-ফাইলের সঙ্গে মেলে (এলোমেলো বিকল্পেও)
+  const al1 = JSON.parse(row.al), real = new Map();
+  for (const [t] of al1.slice(0, 40)) { const T0 = POOL.topics[t]; if (!T0) continue;
+    const ix = load('/subject/idx/' + T0[1] + '.json'), tt = (ix.t || []).find(x => x.id === t);
+    for (const [nm] of (tt && tt.sets || [])) if (/^[bx]\d+$/.test(nm)) for (const q of load('/subject/data/t/' + t + '/' + nm + '.json')) if (q && q.id && Array.isArray(q.o)) real.set(q.id, q.o[q.a]); }
+  let chk = 0; for (const [id, v] of okey) if (real.has(id)) { chk++; assert.equal(v, real.get(id), 'খোলা প্রশ্নের উত্তর-চাবি: ' + id); }
+  assert.ok(chk > 0, 'খোলা প্রশ্নের চাবি মেলানো হলো ' + chk);
+  // দুজনের দিন ১-এর সেট ভিন্ন
+  const s1 = new Set(D.raw.prepare("SELECT qs FROM dep_sit WHERE uid = 1 AND cid = ? AND day = 1").get(C).qs.split(','));
+  const s2 = D.raw.prepare("SELECT qs FROM dep_sit WHERE uid = 2 AND cid = ? AND day = 1").get(C).qs.split(',');
+  assert.ok(s2.filter(x => s1.has(x)).length < s2.length, 'দুজনের সেট একই');
   // একই কোর্সে আগের বসার প্রশ্ন আবার নয়
   const seen = D.raw.prepare('SELECT qs FROM dep_sit WHERE uid = 2 AND cid = ?').all(C).flatMap(r => r.qs.split(','));
   assert.equal(new Set(seen).size, seen.length, 'এক কোর্সে একই প্রশ্ন দুবার নয়');
-  // একই কোর্স-দিনে আবার বাছলে ভিন্ন সেট (আগে থেকে আন্দাজ করা যায় না)
-  const one = {...row, uid: 1, cid: 'x-none'};
-  const sets = []; for (let i = 0; i < 3; i++) sets.push((await secretQs(D, load, one, 3)).map(q => q.id).join(','));
+  // একই কোর্স-দিনে আবার বাছলে ভিন্ন সেট; অনুশীলনের দিন ৩-এর তালিকা নয়
+  const one = {...row, uid: 1, cid: 'x-none'}, p3 = new Set((await dayQs(load, one, 3)).map(q => q.id));
+  const sets = []; for (let i = 0; i < 3; i++) { const q3 = await secretQs(D, load, one, 3); assert.ok(q3.length > 0 && q3.every(q => !p3.has(q.id))); sets.push(q3.map(q => q.id).join(',')); }
   assert.ok(new Set(sets).size > 1, 'প্রতিবার নতুন বাছাই');
-  // ঝুড়ি খালি → noqs, খোলা ফাইলে ফেরা নয়
+  // গোপন ঝুড়ি খালি → তবুও পরীক্ষা (শুধু খোলা)
   D.raw.exec('ALTER TABLE dep_q RENAME TO dep_q_keep'); D.raw.exec(SCHEMA.find(x => x.includes('dep_q(')));
+  const onlyOpen = await secretQs(D, load, one, 3);
+  assert.ok(onlyOpen.length > 0 && onlyOpen.every(q => !KEYQ.has(q.id)), 'গোপন খালি হলেও পরীক্ষা হয়');
+  // দুটোই খালি → noqs, বসা নয়
+  noOpen = true; _clear();
   assert.deepEqual(await secretQs(D, load, one, 3), []);
   const e = await call('/api/dep/start', {body: {c: C}, now: T(3, 10)});
   assert.equal(e.s, 404); assert.equal(e.b.error, 'noqs');
   assert.equal(D.raw.prepare('SELECT COUNT(*) n FROM dep_sit WHERE uid = 1 AND day = 3').get().n, 0, 'বসা তৈরি নয়');
-  // শুধু অন্য বিষয়ের টপিকে প্রশ্ন থাকলে সেগুলো দিয়ে ভরে (কোর্সের ভেতরের টপিক); কোর্সের বাইরের নয়
+  // সেই দিন হিসাবের বাইরে: me-তে void আর today.noqs, পরের দিন বাদ-পড়ার তালিকায় নয়, goal-এর দিন এক কম
+  const m3 = await call('/api/dep/me?c=' + C, {now: T(3, 11)});
+  assert.equal(m3.b.today.noqs, 1); assert.deepEqual(m3.b.void, [3]);
+  const m4 = await call('/api/dep/me?c=' + C, {now: T(4, 11)});
+  assert.ok(!m4.b.rs.missed.some(x => x[0] === 3), 'void দিন বাদ-পড়ার তালিকায়');
+  assert.deepEqual(m4.b.goal.att[1], Math.ceil(CFG.att * 29)); assert.deepEqual(m4.b.goal.pass[1], Math.ceil(CFG.passDays * 29));
+  const rr = (await call('/api/dep/adm?st=run', {tok: 'tokC', now: T(4, 11)})).b;
+  const mine1 = (rr.rows || rr.list || rr).find ? (rr.rows || rr.list || rr).find(r => r.uid === 1 && (r.cid === C || r.c === C)) : null;
+  assert.ok(mine1 && mine1.vd === 1, 'অ্যাডমিনের হিসাবে void ' + JSON.stringify(mine1 && mine1.vd));
+  // খোলা নেই আর গোপন শুধু অন্য টপিকে: কোর্সের ভেতরের টপিক নেয়, বাইরের নয়
   const al = JSON.parse(row.al), inC = new Set(al.map(a => a[0])), outT = Object.keys(POOL.topics).find(t => !inC.has(t));
   const ins = D.raw.prepare("INSERT INTO dep_q(id, t, s, q, o, a, e, src, ts) VALUES(?,?,?,?,?,?,'','test',0)");
   ins.run('z1', al[al.length - 1][0], 'x', 'গোপন-প্রশ্ন-z1', '["ক","খ"]', 0); if (outT) ins.run('z2', outT, 'x', 'গোপন-প্রশ্ন-z2', '["ক","খ"]', 1);
   const few = await secretQs(D, load, one, 3);
   assert.deepEqual(few.map(q => q.id), ['z1'], 'কম পড়লে কোর্সের অন্য টপিক, বাইরের নয়');
+  noOpen = false; _clear();
   D.raw.exec('DROP TABLE dep_q'); D.raw.exec('ALTER TABLE dep_q_keep RENAME TO dep_q');
-  ok('দিনের পরীক্ষায় খোলা ফাইলের প্রশ্ন ০ (' + n + 'টি দেখা), বিকল্প এলোমেলো, এক কোর্সে পুনরাবৃত্তি নয়, ঝুড়ি খালি হলে noqs আর বসা নয়');
+  ok('খোলা + গোপন মেশানো (গোপন ' + sec + ', খোলা ' + opn + '), অনুশীলনের ক্রম নয়, চাবি ঠিক (' + chk + '), দুজনের সেট ভিন্ন, গোপন খালিতেও পরীক্ষা, দুটোই খালি হলে noqs');
 }
 // গ-৫গ: গোপন ঝুড়িতে তোলা (/api/dep/admq, তোলার চাবিতে; লগইন লাগে না)
 {

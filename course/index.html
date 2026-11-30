@@ -374,7 +374,8 @@ function depBox(){var el=document.getElementById('depBox');if(!el||!logged())ret
         '<p class="dx-g">হাজিরা <b>'+bn(g.att[0])+'/'+bn(g.att[1])+'</b> · ৫০% পাওয়া <b>'+bn(g.pass[0])+'/'+bn(g.pass[1])+'</b></p>';
       el.className='dx';el.innerHTML=h;return}
     if(m.day&&t){
-      if(t.done===1){var r=t.r;h+='<h2>আজকের পরীক্ষা দেওয়া হয়েছে</h2><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b>'+(r.cnt?(r.pass?', ৫০% পেরিয়েছে।':', ৫০%-এর কম।'):'। সময়ের আগে জমা, তাই গোনা হয়নি।')+'</p><a href="#" class="alt" data-rv="'+m.day+'">উত্তর আর ব্যাখ্যা দেখুন</a>'}
+      if(t.noqs)h+='<h2>আজ পরীক্ষা তৈরি হয়নি</h2><p>আজকের দিন হিসাবে ধরা হবে না। আজকের অনুশীলন নিচে আগের মতোই।</p>';
+      else if(t.done===1){var r=t.r;h+='<h2>আজকের পরীক্ষা দেওয়া হয়েছে</h2><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b>'+(r.cnt?(r.pass?', ৫০% পেরিয়েছে।':', ৫০%-এর কম।'):'। সময়ের আগে জমা, তাই গোনা হয়নি।')+'</p><a href="#" class="alt" data-rv="'+m.day+'">উত্তর আর ব্যাখ্যা দেখুন</a>'}
       else{h+='<h2>আজকের পরীক্ষা</h2><p>'+(t.done===0?'পরীক্ষা চলছে। সময় শেষ হওয়ার আগে ফিরে আসুন।':'সময় <b>'+bn(m.mins)+' মিনিট</b>, আজ রাত ১২টা পর্যন্ত দেওয়া যাবে। একবার শুরু করলে ঘড়ি চলতে থাকে।')+'</p>'+
         '<button class="go" data-go="'+m.day+'">'+(t.done===0?'পরীক্ষা চালিয়ে যান':'পরীক্ষা শুরু করুন')+'</button>'}
     }else if(m.day==null&&m.od&&LC.dnum(m.od)>LC.dnum(LC.today()))h+='<h2>দিনের পরীক্ষা শুরু '+bdate(m.od)+'</h2><p>সেদিন থেকে রোজ একটা করে।</p>';
@@ -384,7 +385,7 @@ function depBox(){var el=document.getElementById('depBox');if(!el||!logged())ret
       h+='<p class="dx-g" style="margin-top:12px!important">দিন '+bn(d0)+'-এর পরীক্ষা বাদ পড়েছে'+(miss.length>1?' (মোট '+bn(miss.length)+'টি)':'')+'। কবে দেবেন?</p>'+
         '<div class="dx-m"><input type="date" id="dxAt" min="'+mn+'" max="'+mx+'" aria-label="নতুন তারিখ"><button type="button" id="dxRs" data-d="'+d0+'">এই দিনে দেব</button></div><p class="dx-g" id="dxRsM"></p>'}
     h+='<p class="dx-g">ফেরতের পথে: হাজিরা <b>'+bn(g.att[0])+'/'+bn(g.att[1])+'</b> · ৫০% পাওয়া <b>'+bn(g.pass[0])+'/'+bn(g.pass[1])+'</b> · নতুন তারিখ বাকি <b>'+bn(left)+'/'+bn(m.rs.max)+'</b></p>';
-    el.className='dx';el.innerHTML=h;gate(m.day&&t&&t.done!==1);
+    el.className='dx';el.innerHTML=h;gate(m.day&&t&&t.done!==1&&!t.noqs);
     [].forEach.call(el.querySelectorAll('[data-go]'),function(b){b.onclick=function(){depRun(+b.getAttribute('data-go'),m.day)}});
     [].forEach.call(el.querySelectorAll('[data-rv]'),function(a){a.onclick=function(e){e.preventDefault();depReview(+a.getAttribute('data-rv'))}});
     var rb=document.getElementById('dxRs');if(rb)rb.onclick=function(){var at=document.getElementById('dxAt').value,M=document.getElementById('dxRsM');
@@ -396,7 +397,7 @@ function depRun(day,today){
   var body=day===today?{}:{day:day},Q=[],A={},P={},pos=0,tm=null,end=0,rt=null;
   V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>প্রশ্ন আনা হচ্ছে…</p>';scrollTo(0,0);
   dep('start',body).then(function(j){
-    if(j._s!==200){V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>'+({done:'এই পরীক্ষার সময় শেষ।',over:'কোর্সের দিন শেষ।',soon:'পরীক্ষা এখনো শুরু হয়নি।',login:'আগে লগইন করুন।'}[j.error]||'পরীক্ষা খোলা গেল না। নেট দেখে আবার চেষ্টা করুন।')+'</p><button class="go" id="bk">আজকের কাজে ফিরুন</button>';document.getElementById('bk').onclick=todayHome;return}
+    if(j._s!==200){V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>'+({done:'এই পরীক্ষার সময় শেষ।',over:'কোর্সের দিন শেষ।',soon:'পরীক্ষা এখনো শুরু হয়নি।',noqs:'আজ পরীক্ষা তৈরি হয়নি। আজকের দিন হিসাবে ধরা হবে না।',login:'আগে লগইন করুন।'}[j.error]||'পরীক্ষা খোলা গেল না। নেট দেখে আবার চেষ্টা করুন।')+'</p><button class="go" id="bk">আজকের কাজে ফিরুন</button>';document.getElementById('bk').onclick=todayHome;return}
     body={day:j.day}; // রাত ১২টা পেরোলেও দাগ আর জমা শুরু করা দিনেরই থাকে
     Q=j.qs;(j.done||[]).forEach(function(x){A[x[0]]=x[1]});end=Date.now()+j.left;
     while(pos<Q.length&&A[Q[pos].id]!=null)pos++;if(pos>=Q.length)pos=0;

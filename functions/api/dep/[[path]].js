@@ -34,7 +34,9 @@
      dep_q(id, t, s, q, o, a, e, src, ts) — সাইটে নেই এমন প্রশ্ন (কুইজ-মেকারের বানানো), শুধু D1-এ; পাবলিক রিপোতে কখনো নয়।
      start-এর মুহূর্তে secretQs(): সেদিনের রুটিনের টপিক থেকে crypto দিয়ে এলোমেলো বাছা (এই কোর্সের আগের বসার প্রশ্ন বাদ),
      কম পড়লে কোর্সের একই বিষয়ের অন্য টপিক, তারপর কোর্সের যেকোনো টপিক; বিকল্পের ক্রমও জনপ্রতি এলোমেলো (qd-তে নতুন o আর a)।
-     খোলা ফাইলে কখনো ফেরে না: কিছুই না পেলে 404 {error:'noqs'}। (dayQs থাকে শুধু অনুশীলনের ক্রমের পরীক্ষায়।)
+     গ-৫গ-২ (পিয়াস ৩০/১১ রাত): খোলা + গোপন মিশিয়ে — সেদিনের টপিকের পুরো খোলা তালিকা থেকে crypto-বাছাই (অনুশীলনের সেদিনের ক্রম বাদ),
+     গোপন থাকলে সেগুলোও মেশে; দুটোই খালি হলে 404 {error:'noqs'}, বসা নয়, আর দিনটা dep_void(uid, cid, day, ts)-এ —
+     সেই দিন হাজিরা/৫০%-এর হিসাবে (goal-এর দিন) গোনা হয় না, বাদ-পড়ার তালিকাতেও নয়; me-তে void আর today.noqs। (dayQs থাকে শুধু অনুশীলনের ক্রমের পরীক্ষায়।)
    লগইন না থাকলে 401; অন্য সাইটের POST 403। */
 import LC from '../../../js/course.js';
 import LQ from '../../../js/search-norm.js';
@@ -70,6 +72,7 @@ export const SCHEMA = [
   'CREATE UNIQUE INDEX IF NOT EXISTS dep_pay_txn ON dep_pay(txn)',
   'CREATE TABLE IF NOT EXISTS dep_cfg(k TEXT PRIMARY KEY, v TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS dep_ref(uid INTEGER NOT NULL, cid TEXT NOT NULL, amt INTEGER NOT NULL, at INTEGER NOT NULL, by TEXT, note TEXT, PRIMARY KEY(uid, cid))',
+  'CREATE TABLE IF NOT EXISTS dep_void(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY(uid, cid, day))',
   'CREATE TABLE IF NOT EXISTS dep_q(id TEXT PRIMARY KEY, t TEXT NOT NULL, s TEXT, q TEXT NOT NULL, o TEXT NOT NULL, a INTEGER NOT NULL, e TEXT, src TEXT, ts INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS dep_q_t ON dep_q(t)',
   'CREATE TABLE IF NOT EXISTS dep_ans(uid INTEGER NOT NULL, cid TEXT NOT NULL, day INTEGER NOT NULL, qid TEXT NOT NULL, pick INTEGER NOT NULL, ok INTEGER NOT NULL, ts INTEGER NOT NULL, late INTEGER, PRIMARY KEY(uid, cid, day, qid))'
@@ -160,35 +163,47 @@ export async function dayQs(load, c, d) {
 /* গ-৫খ: crypto দিয়ে এলোমেলো (আগে থেকে আন্দাজ করা যায় না; Math.random নয়) */
 const rint = n => { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; };
 function mix(list) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-/* দিন d-এর পরীক্ষা গোপন ঝুড়ি (dep_q) থেকে: [{id, q, o, a, e, t}] — o এলোমেলো, a সেই ক্রমে। খোলা ফাইলে ফেরা নয়। */
+/* দিন d-এর পরীক্ষা: সেদিনের টপিকের খোলা প্রশ্ন + গোপন ঝুড়ি (dep_q) মিশিয়ে, crypto দিয়ে এলোমেলো: [{id, q, o, a, e, t}]।
+   গ-৫গ-২ (পিয়াস ৩০/১১ রাত: "৮০ হাজার খোলা প্রশ্ন থেকে মিশিয়ে এলে কেউ আগে বের করতে পারবে না"):
+   প্রতি টপিকের ভাগ k-তে গোপন প্রশ্ন থাকলে অর্ধেক পর্যন্ত গোপন, বাকি টপিকের পুরো খোলা তালিকা থেকে এলোমেলো;
+   অনুশীলনের সেদিনের ক্রমের প্রশ্ন আর এই কোর্সের আগের বসার প্রশ্ন বাদ। কম পড়লে কোর্সের একই বিষয়ের, তারপর যেকোনো টপিকের গোপন প্রশ্ন।
+   বিকল্পের ক্রম জনপ্রতি এলোমেলো (a সেই ক্রমে)। দুটোই খালি হলে [] → noqs। */
+const shuf = r => {
+  let o = r.o; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return null; } }
+  if (!Array.isArray(o) || o.length < 2 || !(r.a >= 0 && r.a < o.length) || !r.q) return null;
+  const ord = mix(o.map((_, i) => i));
+  return {id: r.id, q: r.q, o: ord.map(i => o[i]), a: ord.indexOf(r.a), e: r.e || '', t: r.t};
+};
 export async function secretQs(db, load, c, d) {
   const pool = await cached(load, '/courses/pool.json'), al = JSON.parse(c.al), opt = JSON.parse(c.opt);
   const st = {al, sj: al.map(a => (pool.topics[a[0]] || [])[1]), subj: opt.subj, per: opt.per, dn: al.map(() => 0)};
   const rt = LC.routine(st, d);
   if (rt.length < d) return [];
-  const plan = rt[d - 1][1], want = Math.min(CFG.max, plan.reduce((x, p) => x + p[1], 0));
+  const plan = rt[d - 1][1], want = Math.min(CFG.max, plan.reduce((x, p) => x + p[1], 0)), off = {};
+  for (let i = 0; i < d - 1; i++) rt[i][1].forEach(([t, k]) => { off[t] = (off[t] || 0) + k; });
   const sj = t => (pool.topics[t] || [])[1], mine = new Set(al.map(a => a[0])), subs = new Set(plan.map(p => sj(p[0])));
   const old = (await db.prepare('SELECT qs FROM dep_sit WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).all()).results;
   const used = new Set(old.flatMap(r => String(r.qs || '').split(',')));
-  const pick = [], take = (rows, k) => { for (const r of mix(rows)) { if (k <= 0 || pick.length >= want) break; if (!used.has(r.id)) { used.add(r.id); pick.push(r.id); k--; } } };
+  const sec = [], opn = new Map(), n = () => sec.length + opn.size;
+  const take = (rows, k, to) => { let got = 0; for (const r of mix(rows)) { if (got >= k || n() >= want) break; if (!used.has(r.id)) { used.add(r.id); to(r); got++; } } return got; };
   const tops = plan.map(p => p[0]);
   const near = tops.length ? (await db.prepare('SELECT id, t FROM dep_q WHERE t IN (' + tops.map(() => '?').join(',') + ')').bind(...tops).all()).results : [];
-  for (const [t, k] of plan) take(near.filter(r => r.t === t), k);           // ১. সেদিনের টপিক, রুটিনের ভাগে
-  if (pick.length < want) {
+  for (const [t, k] of plan) {
+    let list = [];
+    try { list = await topicQs(load, pool, t); } catch (e) { list = []; }
+    const s = off[t] || 0;
+    list.slice(s, s + k).forEach(q => used.add(q.id));                       // অনুশীলনের সেদিনের ক্রম নয়
+    const g = take(near.filter(r => r.t === t), Math.ceil(k / 2), r => sec.push(r.id));
+    const h = take(list.filter(q => q && q.id && q.q), k - g, q => opn.set(q.id, {...q, t}));
+    if (g + h < k) take(near.filter(r => r.t === t), k - g - h, r => sec.push(r.id));
+  }
+  if (n() < want) {
     const all = (await db.prepare('SELECT id, t FROM dep_q').all()).results.filter(r => mine.has(r.t));
-    take(all.filter(r => subs.has(sj(r.t))), want);                          // ২. কোর্সের একই বিষয়ের অন্য টপিক
-    take(all, want);                                                         // ৩. কোর্সের যেকোনো টপিক
+    take(all.filter(r => subs.has(sj(r.t))), want, r => sec.push(r.id));      // কোর্সের একই বিষয়ের অন্য টপিক (গোপন)
+    take(all, want, r => sec.push(r.id));                                     // কোর্সের যেকোনো টপিক (গোপন)
   }
-  if (!pick.length) return [];
-  const full = (await db.prepare('SELECT id, t, q, o, a, e FROM dep_q WHERE id IN (' + pick.map(() => '?').join(',') + ')').bind(...pick).all()).results;
-  const out = [];
-  for (const r of full) {
-    let o; try { o = JSON.parse(r.o); } catch (e) { continue; }
-    if (!Array.isArray(o) || o.length < 2 || !(r.a >= 0 && r.a < o.length)) continue;
-    const ord = mix(o.map((_, i) => i));
-    out.push({id: r.id, q: r.q, o: ord.map(i => o[i]), a: ord.indexOf(r.a), e: r.e || '', t: r.t});
-  }
-  return mix(out);
+  const full = sec.length ? (await db.prepare('SELECT id, t, q, o, a, e FROM dep_q WHERE id IN (' + sec.map(() => '?').join(',') + ')').bind(...sec).all()).results : [];
+  return mix([...full, ...opn.values()].map(shuf).filter(Boolean));
 }
 
 /* কোর্সের ভাগ একবারই, চালুর পরে প্রথম ডাকে (তারপর ঝুড়ির সংস্করণ বদলালেও কোর্স একই থাকে) */
@@ -240,15 +255,17 @@ export const SUS = {sw: 3}; // এক বসায় এতবার বা ব
 const SIT_COLS = 'uid, cid, day, ts, dl, qs, done, cnt, ok, no, sk, sc, sw';
 const key2 = (u, c) => u + '\u0001' + c;
 async function reportPre(db) {
-  const [a, b, d] = await db.batch([
+  const [a, b, d, v] = await db.batch([
     db.prepare("SELECT " + SIT_COLS.split(', ').map(x => 's.' + x).join(', ') + " FROM dep_sit s JOIN dep_c c ON c.uid = s.uid AND c.cid = s.cid WHERE c.st = 'on' ORDER BY s.uid, s.cid, s.day"),
     db.prepare('SELECT uid, cid, COUNT(*) AS n FROM dep_ans WHERE late = 1 GROUP BY uid, cid'),
-    db.prepare('SELECT uid, cid, COUNT(*) AS n FROM dep_rs GROUP BY uid, cid')]);
-  const sits = new Map(), late = new Map(), rs = new Map();
+    db.prepare('SELECT uid, cid, COUNT(*) AS n FROM dep_rs GROUP BY uid, cid'),
+    db.prepare('SELECT uid, cid, COUNT(*) AS n FROM dep_void GROUP BY uid, cid')]);
+  const sits = new Map(), late = new Map(), rs = new Map(), vd = new Map();
+  for (const r of ((v && v.results) || [])) vd.set(key2(r.uid, r.cid), r.n);
   for (const r of (a.results || [])) { const k = key2(r.uid, r.cid); if (!sits.has(k)) sits.set(k, []); sits.get(k).push(r); }
   for (const r of (b.results || [])) late.set(key2(r.uid, r.cid), r.n);
   for (const r of (d.results || [])) rs.set(key2(r.uid, r.cid), r.n);
-  return {sits, late, rs};
+  return {sits, late, rs, vd};
 }
 async function report(db, load, c, now, pre) {
   const days = +JSON.parse(c.opt).days || 0, k = key2(c.uid, c.cid);
@@ -266,7 +283,8 @@ async function report(db, load, c, now, pre) {
   const att = sum.filter(r => r.cnt).length, pass = sum.filter(r => r.pass).length;
   const lt = pre ? (pre.late.get(k) || 0) : ((await db.prepare('SELECT COUNT(*) AS n FROM dep_ans WHERE uid = ? AND cid = ? AND late = 1').bind(c.uid, c.cid).first()) || {}).n || 0;
   const rn = pre ? (pre.rs.get(k) || 0) : ((await db.prepare('SELECT COUNT(*) AS n FROM dep_rs WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).first()) || {}).n || 0;
-  return {days, sat: S.length, goal: goal(days, att, pass), rs: rn,
+  const vn = pre ? (pre.vd.get(k) || 0) : ((await db.prepare('SELECT COUNT(*) AS n FROM dep_void WHERE uid = ? AND cid = ?').bind(c.uid, c.cid).first()) || {}).n || 0;
+  return {days, sat: S.length, goal: goal(days - vn, att, pass), rs: rn, vd: vn,
     sus: {sw: S.reduce((a, s) => a + (s.sw || 0), 0), swDays: S.filter(s => (s.sw || 0) >= SUS.sw).length,
       early: S.filter(s => s.done && !s.cnt).length, late: lt}};
 }
@@ -474,16 +492,17 @@ export async function handle(req, db, load, now = Date.now(), env = {}) {
       if (!s.done && now >= s.dl + CFG.grace) s = await close(db, load, c, await getSit(s.day), now);
       past.push([s.day, summary(s, s.qs.split(',').length)]);
     }
+    const V = new Set((await db.prepare('SELECT day FROM dep_void WHERE uid = ? AND cid = ?').bind(u.id, cid).all()).results.map(r => r.day));
     const t = past.find(x => x[0] === day), took = new Set(past.map(x => x[0])), rsd = new Map(RS.map(r => [r.day, r.at]));
     const missed = [];
-    if (c.st === 'on' && c.od) for (let d = 1; d < Math.min(day, days + 1); d++) if (!took.has(d)) missed.push([d, rsd.get(d) || null]);
+    if (c.st === 'on' && c.od) for (let d = 1; d < Math.min(day, days + 1); d++) if (!took.has(d) && !V.has(d)) missed.push([d, rsd.get(d) || null]);
     const py = await db.prepare('SELECT st, why, ts FROM dep_pay WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
     const rf = await db.prepare('SELECT amt, at FROM dep_ref WHERE uid = ? AND cid = ?').bind(u.id, cid).first();
     return json({fin: ended(c, now) ? 1 : 0, ref: rf ? {amt: rf.amt, at: rf.at} : null, pay: py ? {st: py.st, why: py.why || '', ts: py.ts} : null, until: c.st === 'wait' ? c.ts + HOLD : null, rs: {used: RS.length, max: CFG.rs, today: RS.filter(r => r.at === tstr && !took.has(r.day)).map(r => r.day), missed},
 st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
-      today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : {done: null, ends: dayEnd(c.od, day)}) : null,
-      att: past.filter(x => x[1] && x[1].cnt).length, past,
-      goal: goal(days, past.filter(x => x[1] && x[1].cnt).length, past.filter(x => x[1] && x[1].pass).length)});
+      today: open ? (t ? (t[1] ? {done: 1, r: t[1]} : {done: 0}) : V.has(day) ? {done: null, noqs: 1} : {done: null, ends: dayEnd(c.od, day)}) : null,
+      att: past.filter(x => x[1] && x[1].cnt).length, past, void: [...V].sort((a, b) => a - b),
+      goal: goal(days - V.size, past.filter(x => x[1] && x[1].cnt).length, past.filter(x => x[1] && x[1].pass).length)});
   }
   if (path === 'review') {
     const d = parseInt(url.searchParams.get('day'), 10) || day;
@@ -525,8 +544,11 @@ st: c.st, od: c.od, days, day: open ? day : null, mins: CFG.mins,
   if (path === 'start') {
     let s = sit;
     if (!s) {
-      const Q = await secretQs(db, load, c, td); // গ-৫খ: গোপন ঝুড়ি থেকে; খোলা ফাইলে ফেরা নয়
-      if (!Q.length) return json({error: 'noqs'}, 404);
+      const Q = await secretQs(db, load, c, td); // গ-৫গ-২: খোলা + গোপন মিশিয়ে, crypto-বাছাই
+      if (!Q.length) { // প্রশ্ন নেই: বসা নয়; দিনটা হাজিরা আর ৫০%-এর হিসাব থেকে বাদ (dep_void)
+        await db.prepare('INSERT OR IGNORE INTO dep_void(uid, cid, day, ts) VALUES(?,?,?,?)').bind(u.id, cid, td, now).run();
+        return json({error: 'noqs'}, 404);
+      }
       const qs = seeded(Q.map(q => q.id), u.id + ':' + cid + ':' + td).join(',');
       const qd = JSON.stringify(Q.map(q => [q.id, q.q, q.o, q.a, q.e || '', q.t]));
       const r = await db.prepare('INSERT OR IGNORE INTO dep_sit(uid, cid, day, ts, dl, qs, sw, qd) VALUES(?,?,?,?,?,?,0,?)')
