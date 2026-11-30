@@ -388,5 +388,36 @@
     "https://www.worldbank.org/content/vdam/sitemap/www-worldbank-org/en-news-sitemap-2.xml"
    ]
   }
- ]
+ ],
+ "video": [
+  {
+   "name": "বিটিভি নিউজ",
+   "handle": "BTVNewsofficial",
+   "channel_id": "UCkJg3G8D_MumH9KTb4ylMOg",
+   "kind": "video",
+   "owner": "সরকারি"
+  },
+  {
+   "name": "চ্যানেল ২৪",
+   "handle": "channel24digital",
+   "channel_id": "UCHLqIOMPk20w-6cFgkA90jw",
+   "kind": "video",
+   "owner": "সংবাদ"
+  },
+  {
+   "name": "এটিএন নিউজ",
+   "handle": "ATNNewsLtd",
+   "channel_id": "UC9Rgo0CrNyd7OWliLekqqGA",
+   "kind": "video",
+   "owner": "সংবাদ"
+  },
+  {
+   "name": "এনটিভি নিউজ",
+   "handle": "NTVNews",
+   "channel_id": "UC4LWNegp6rg21PMebmbmrOw",
+   "kind": "video",
+   "owner": "সংবাদ"
+  }
+ ],
+ "_ভিডিও_নোট": "video = ইউটিউব-রিপোর্টার তানভীরের চ্যানেল (দ-১৩৮, youtube.py): শুধু শিরোনাম-সময়-লিংক, ভেতরের সূত্র; কখনো ছাপা নয়। collect.py এগুলো পড়ে না। channel_id ১/১২ Mac-এ যাচাই করা।"
 }

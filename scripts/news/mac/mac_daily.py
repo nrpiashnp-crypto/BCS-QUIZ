@@ -697,6 +697,12 @@ def main() -> int:
             log((r.stdout or "").strip().splitlines()[-1])
     except Exception as e:  # noqa: BLE001
         log(f"পরামর্শের সারি চলল না: {e}")
+    try:                                                     # দ-১৩৮: তানভীর — ইউটিউবের শিরোনাম শুধু ভেতরের সূত্র (ছাপা নয়)
+        r = sh(sys.executable, str(REPO / "scripts/news/youtube.py"), "collect", cwd=REPO, check=False, timeout=180)
+        if (r.stdout or "").strip():
+            log((r.stdout or "").strip().splitlines()[0])
+    except Exception as e:  # noqa: BLE001
+        log(f"ইউটিউব-সূত্র চলল না: {e}")
     advice_pages()
     pending = sorted(ds for ds, st in state.items()
                      if st.get("status") == "draft" and (DRAFTS / ds / "day.json").exists())

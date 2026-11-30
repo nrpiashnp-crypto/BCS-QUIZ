@@ -2188,5 +2188,79 @@ class Beats(unittest.TestCase):
         self.assertFalse(ab[0]["ok"])
 
 
+class YouTube(unittest.TestCase):
+    """দ-১৩৮: তানভীর — শুধু শিরোনাম-লিংক ভেতরের ভাণ্ডারে; ছাপা নয়; ক/খ মূল খবরে মিললে তবেই "মিলেছে"।"""
+
+    FEED = b"""<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+<entry><title>\u09aa\u09c7\u099f\u09cd\u09b0\u09cb\u09ac\u09be\u0982\u09b2\u09be \u09a8\u09bf\u09af\u09bc\u09cb\u0997 \u09aa\u09b0\u09c0\u0995\u09cd\u09b7\u09be\u09b0 \u09a4\u09be\u09b0\u09bf\u0996 \u0998\u09cb\u09b7\u09a3\u09be</title>
+<link rel="alternate" href="https://www.youtube.com/watch?v=abc"/><published>2026-12-01T03:00:00+00:00</published>
+<media:group><media:description>LONG VIDEO TEXT</media:description></media:group></entry>
+<entry><title>old</title><link rel="alternate" href="https://www.youtube.com/watch?v=old"/>
+<published>2026-11-20T03:00:00+00:00</published></entry></feed>"""
+
+    def setUp(self):
+        import youtube
+        self.y = youtube
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = youtube.connect(Path(self.tmp.name) / "video.sqlite")
+        self.now = dt.datetime(2026, 12, 1, 10, 0, tzinfo=youtube.DHAKA)
+
+    def tearDown(self):
+        self.db.close()
+        self.tmp.cleanup()
+
+    def get(self, url, timeout=20):
+        self.urls.append(url)
+        if "@" in url:
+            return b'<link rel="alternate" type="application/rss+xml" href="https://www.youtube.com/feeds/videos.xml?channel_id=UCaaaaaaaaaaaaaaaaaaaaaa">'
+        return self.FEED.decode("unicode_escape").encode("utf-8")
+
+    def test_channels_in_sources_not_in_feeds(self):
+        chans = self.y.channels()
+        self.assertGreaterEqual(len(chans), 3)
+        names = {f["name"] for f in json.loads((Path(__file__).parent / "sources.json").read_text("utf-8"))["feeds"]}
+        for c in chans:
+            self.assertEqual(c["kind"], "video")
+            self.assertNotIn(c["name"], names)
+            self.assertRegex(c["channel_id"], r"^UC[0-9A-Za-z_-]{22}$")
+
+    def test_collect_stores_titles_only_recent(self):
+        self.urls = []
+        new, ok, errs = self.y.collect(self.db, [{"name": "ক", "handle": "x", "kind": "video"}], self.now, get=self.get)
+        self.assertEqual((new, ok, errs), (1, 1, []))
+        self.assertTrue(any("channel_id=UCaaaaaaaaaaaaaaaaaaaaaa" in u for u in self.urls))
+        cols = [r[1] for r in self.db.execute("PRAGMA table_info(leads)")]
+        self.assertNotIn("desc", cols)
+        dump = "\n".join(str(tuple(r)) for r in self.db.execute("SELECT * FROM leads"))
+        self.assertNotIn("LONG VIDEO TEXT", dump)
+        self.urls = []
+        self.y.collect(self.db, [{"name": "ক", "handle": "x", "kind": "video"}], self.now, get=self.get)
+        self.assertFalse(any("@" in u for u in self.urls))          # channel_id মনে থাকে
+
+    def test_bad_channel_does_not_stop(self):
+        def bad(url, timeout=20):
+            raise OSError("বন্ধ")
+        new, ok, errs = self.y.collect(self.db, [{"name": "খ", "channel_id": "UC" + "b" * 22, "kind": "video"}],
+                                       self.now, get=bad)
+        self.assertEqual((new, ok, len(errs)), (0, 0, 1))
+
+    def test_corroborate_only_trusted_tiers(self):
+        title = "পেট্রোবাংলা নিয়োগ পরীক্ষার তারিখ ঘোষণা"
+        items = [{"src": "গুজব", "title": title, "url": "u1"},
+                 {"src": "প্রথম আলো", "title": "পেট্রোবাংলার নিয়োগ পরীক্ষার তারিখ ঘোষণা করা হলো", "url": "u2"}]
+        tiers = {"গুজব": "গ", "প্রথম আলো": "ক"}
+        m = self.y.corroborate(title, items, tiers)
+        self.assertEqual(m["url"], "u2")
+        self.assertIsNone(self.y.corroborate(title, items[:1], tiers))
+        self.assertIsNone(self.y.corroborate("লাইভ সংবাদ", items, tiers))
+
+    def test_reporter_active_and_never_printed(self):
+        reps = {r["id"]: r for r in json.loads((Path(__file__).parent / "reporters.json").read_text("utf-8"))["reporters"]}
+        self.assertEqual(reps["tanvir"]["script"], "scripts/news/youtube.py")
+        self.assertTrue(reps["tanvir"].get("active", True))
+        for f in ("build.py", "build_pages.py", "epaper.py", "telegram.py", "run_daily.py", "update.py"):
+            self.assertNotIn("youtube", (Path(__file__).parent / f).read_text("utf-8").lower(), f)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
