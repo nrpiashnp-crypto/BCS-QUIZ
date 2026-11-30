@@ -462,4 +462,34 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   D.raw.exec('DROP TABLE dep_q'); D.raw.exec('ALTER TABLE dep_q_keep RENAME TO dep_q');
   ok('দিনের পরীক্ষায় খোলা ফাইলের প্রশ্ন ০ (' + n + 'টি দেখা), বিকল্প এলোমেলো, এক কোর্সে পুনরাবৃত্তি নয়, ঝুড়ি খালি হলে noqs আর বসা নয়');
 }
+// গ-৫গ: গোপন ঝুড়িতে তোলা (/api/dep/admq, তোলার চাবিতে; লগইন লাগে না)
+{
+  const KEY = 'k'.repeat(40);
+  D.raw.exec('CREATE TABLE IF NOT EXISTS upkey(id INTEGER PRIMARY KEY CHECK(id = 1), hash TEXT NOT NULL, created INTEGER)');
+  D.raw.prepare('INSERT OR REPLACE INTO upkey(id, hash, created) VALUES(1, ?, 0)').run(await sha(KEY));
+  const up = async (body, auth = 'Bearer ' + KEY, method = 'POST') => {
+    const r = await handle(new Request(O + '/api/dep/admq', {method, body: method === 'POST' ? JSON.stringify(body) : undefined,
+      headers: {'Content-Type': 'application/json', ...(auth ? {Authorization: auth} : {})}}), D, load, T(1, 10), ENV);
+    return {s: r.status, b: await r.json()};
+  };
+  const t0 = Object.keys(POOL.topics)[0], before = D.raw.prepare('SELECT COUNT(*) n FROM dep_q').get().n;
+  assert.equal((await up({rows: []}, null)).s, 403, 'চাবি ছাড়া নয়');
+  assert.equal((await up({rows: []}, 'Bearer ' + 'x'.repeat(40))).s, 403, 'ভুল চাবি নয়');
+  assert.equal((await up({}, 'Bearer ' + KEY, 'GET')).s, 405);
+  const good = i => ({id: 'up' + i, t: t0, q: 'গোপন-প্রশ্ন-up' + i, o: ['ক', 'খ', 'গ', 'ঘ'], a: i % 4, e: 'ব্যাখ্যা', src: 'made/x'});
+  const rows = [...Array(150)].map((_, i) => good(i)).concat([
+    {...good(900), t: 'no-such-topic'}, {...good(901), a: 4}, {...good(902), o: ['একটাই']}, {...good(903), id: 'bad id!'}, {...good(904), q: ''}]);
+  const r1 = await up({rows});
+  assert.deepEqual(r1.b, {add: 150, upd: 0, same: 0, bad: 5});
+  const r2 = await up({rows: [good(0), {...good(1), a: 2}, good(500)]});
+  assert.deepEqual(r2.b, {add: 1, upd: 1, same: 1, bad: 0}, 'আবার পাঠালে একই, বদলালে বদল');
+  const row1 = D.raw.prepare('SELECT t, s, o, a FROM dep_q WHERE id = ?').get('up1');
+  assert.equal(row1.a, 2); assert.equal(row1.s, POOL.topics[t0][1], 'বিষয় pool থেকে'); assert.deepEqual(JSON.parse(row1.o), ['ক', 'খ', 'গ', 'ঘ']);
+  assert.equal((await up({rows: [...Array(260)].map((_, i) => good(1000 + i))})).b.bad, 60, '২০০-র বেশি এক খেপে নয়');
+  const cnt = await up({op: 'count'});
+  assert.equal(cnt.b.n, before + 151 + 200); assert.ok(cnt.b.by[POOL.topics[t0][1]] >= 191);
+  const old = await up({rows: []});
+  assert.deepEqual(old.b, {add: 0, upd: 0, same: 0, bad: 0});
+  ok('গোপন ঝুড়িতে তোলা: চাবি ছাড়া ৪০৩, ভাঙা সারি বাতিল, আবার পাঠালে একই, ২০০-র সীমা, গোনা');
+}
 console.log('সব', n, 'পাশ · স্থির ফাইল নামানো', loads, 'বার (একই চালনায় একবার করে)');

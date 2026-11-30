@@ -387,9 +387,67 @@ async function pay(path, url, body, db, load, u, env, now) {
 }
 const PAYP = ['pay', 'join', 'paid', 'adm', 'admok', 'admno', 'admcfg', 'admref'];
 
+/* গ-৫গ: গোপন ঝুড়িতে তোলা — POST /api/dep/admq, Authorization: Bearer <তোলার চাবি> (খোঁজা আর শিট তোলার একই upkey; লগইন লাগে না)।
+   {rows:[{id,t,s,q,o,a,e,src}]} (≤২০০) → {add, upd, same, bad}; {op:'count'} → {n, by:{বিষয়: সংখ্যা}}। যন্ত্র: tools/dep_q_upload.py।
+   টপিক courses/pool.json-এ না থাকলে বা বিকল্প/উত্তর ভাঙা হলে সেই সারি বাতিল। কিছু মোছে না। */
+export const QLIM = {rows: 200, q: 3000, o: 600, e: 6000};
+export function cleanQ(rows, topics) {
+  const out = new Map();
+  let bad = 0;
+  for (const r of Array.isArray(rows) ? rows.slice(0, QLIM.rows) : []) {
+    const o = r && Array.isArray(r.o) ? r.o.map(x => typeof x === 'string' ? x : '') : null;
+    if (!r || !QID.test(String(r.id || '')) || !topics[r.t] || typeof r.q !== 'string' || !r.q.trim() || r.q.length > QLIM.q ||
+      !o || o.length < 2 || o.length > 6 || o.some(x => !x || x.length > QLIM.o) || !Number.isInteger(r.a) || r.a < 0 || r.a >= o.length ||
+      (r.e != null && (typeof r.e !== 'string' || r.e.length > QLIM.e))) { bad++; continue; }
+    out.set(r.id, {id: r.id, t: r.t, s: topics[r.t][1] || null, q: r.q, o: JSON.stringify(o), a: r.a, e: r.e || '', src: String(r.src || '').slice(0, 80)});
+  }
+  return {rows: [...out.values()], bad: bad + Math.max(0, (Array.isArray(rows) ? rows.length : 0) - QLIM.rows)};
+}
+async function keyOk(req, db) {
+  const k = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, '').trim();
+  if (k.length < 30 || k.length > 100) return false;
+  await db.prepare('CREATE TABLE IF NOT EXISTS upkey(id INTEGER PRIMARY KEY CHECK(id = 1), hash TEXT NOT NULL, created INTEGER)').run();
+  const r = await db.prepare('SELECT hash FROM upkey WHERE id = 1').first();
+  return !!r && r.hash === await sha(k);
+}
+async function admq(req, db, load, now) {
+  if (!/^Bearer /.test(req.headers.get('Authorization') || '') || !await keyOk(req, db)) return json({error: 'key'}, 403);
+  const body = await req.json().catch(() => ({})) || {};
+  if (body.op === 'count') {
+    const {results} = await db.prepare('SELECT s, COUNT(*) AS n FROM dep_q GROUP BY s').all();
+    const by = {};
+    for (const r of results) by[r.s || '?'] = r.n;
+    return json({n: results.reduce((x, r) => x + r.n, 0), by});
+  }
+  const pool = await cached(load, '/courses/pool.json'), {rows, bad} = cleanQ(body.rows, pool.topics || {});
+  const old = new Map();
+  for (let i = 0; i < rows.length; i += 90) { // D1-এ এক কোয়েরিতে ১০০-র কম বাঁধা মান
+    const ids = rows.slice(i, i + 90).map(r => r.id);
+    const {results} = await db.prepare('SELECT id, t, s, q, o, a, e FROM dep_q WHERE id IN (' + ids.map(() => '?').join(',') + ')').bind(...ids).all();
+    for (const r of results) old.set(r.id, r);
+  }
+  const st = [], n = {add: 0, upd: 0, same: 0, bad};
+  for (const r of rows) {
+    const x = old.get(r.id);
+    if (x && x.t === r.t && x.s === r.s && x.q === r.q && x.o === r.o && x.a === r.a && (x.e || '') === r.e) { n.same++; continue; }
+    n[x ? 'upd' : 'add']++;
+    st.push(db.prepare('INSERT INTO dep_q(id, t, s, q, o, a, e, src, ts) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ' +
+      't = excluded.t, s = excluded.s, q = excluded.q, o = excluded.o, a = excluded.a, e = excluded.e, src = excluded.src, ts = excluded.ts')
+      .bind(r.id, r.t, r.s, r.q, r.o, r.a, r.e, r.src, now));
+  }
+  if (st.length) await db.batch(st);
+  return json(n);
+}
+
 export async function handle(req, db, load, now = Date.now(), env = {}) {
   const url = new URL(req.url), m = req.method, path = url.pathname.replace(/^\/api\/dep\/?/, '').replace(/\/+$/, '');
-  if (!['me', 'start', 'ans', 'sw', 'done', 'review', 'rs', ...PAYP].includes(path)) return json({error: 'not found'}, 404);
+  if (!['me', 'start', 'ans', 'sw', 'done', 'review', 'rs', 'admq', ...PAYP].includes(path)) return json({error: 'not found'}, 404);
+  if (path === 'admq') {
+    if (m !== 'POST') return json({error: 'method'}, 405);
+    if (!db) return json({error: 'setup'}, 503);
+    await setup(db);
+    return admq(req, db, load, now);
+  }
   const post = ['start', 'ans', 'sw', 'done', 'rs', 'join', 'paid', 'admok', 'admno', 'admcfg', 'admref'].includes(path);
   if (m !== (post ? 'POST' : 'GET')) return json({error: 'method'}, 405);
   if (post) { const o = req.headers.get('Origin'); if (o && o !== url.origin) return json({error: 'origin'}, 403); }
