@@ -76,6 +76,7 @@ summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weig
 .dx-m button{min-height:44px;padding:0 14px;border:1.4px solid var(--navy);background:#fff;color:var(--navy);border-radius:3px;font:600 15px var(--body);cursor:pointer}
 .dx-tm{font-variant-numeric:tabular-nums}
 .dx-tm.low{color:#b42318}
+.dx-net{font-size:14px;color:#8a4b00;margin:6px 0 0!important}.dx-net:empty{display:none}
 .dx-r{border-top:1px solid var(--rule);padding:12px 0}
 .dx-r .rn-o{margin-top:8px}
 /* আজকের কাজ (ক-৪): প্রশ্নের চেহারা /topic/-এর রাউন্ড থেকে (css/topic.css, rn-*) */
@@ -373,8 +374,8 @@ function depBox(){var el=document.getElementById('depBox');if(!el||!logged())ret
         '<p class="dx-g">হাজিরা <b>'+bn(g.att[0])+'/'+bn(g.att[1])+'</b> · ৫০% পাওয়া <b>'+bn(g.pass[0])+'/'+bn(g.pass[1])+'</b></p>';
       el.className='dx';el.innerHTML=h;return}
     if(m.day&&t){
-      if(t.done===1){var r=t.r;h+='<h2>আজকের দিনের পরীক্ষা দেওয়া হয়েছে</h2><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b>'+(r.cnt?(r.pass?', ৫০% পেরিয়েছে।':', ৫০%-এর কম।'):'। সময়ের আগে জমা, তাই গোনা হয়নি।')+'</p><a href="#" class="alt" data-rv="'+m.day+'">উত্তর আর ব্যাখ্যা দেখুন</a>'}
-      else{h+='<h2>আজকের দিনের পরীক্ষা</h2><p>'+(t.done===0?'পরীক্ষা চলছে। সময় শেষ হওয়ার আগে ফিরে আসুন।':'সময় <b>'+bn(m.mins)+' মিনিট</b>, আজ রাত ১২টা পর্যন্ত দেওয়া যাবে। একবার শুরু করলে ঘড়ি চলতে থাকে।')+'</p>'+
+      if(t.done===1){var r=t.r;h+='<h2>আজকের পরীক্ষা দেওয়া হয়েছে</h2><p>নম্বর <b>'+half(r.sc)+' / '+bn(r.n)+'</b>'+(r.cnt?(r.pass?', ৫০% পেরিয়েছে।':', ৫০%-এর কম।'):'। সময়ের আগে জমা, তাই গোনা হয়নি।')+'</p><a href="#" class="alt" data-rv="'+m.day+'">উত্তর আর ব্যাখ্যা দেখুন</a>'}
+      else{h+='<h2>আজকের পরীক্ষা</h2><p>'+(t.done===0?'পরীক্ষা চলছে। সময় শেষ হওয়ার আগে ফিরে আসুন।':'সময় <b>'+bn(m.mins)+' মিনিট</b>, আজ রাত ১২টা পর্যন্ত দেওয়া যাবে। একবার শুরু করলে ঘড়ি চলতে থাকে।')+'</p>'+
         '<button class="go" data-go="'+m.day+'">'+(t.done===0?'পরীক্ষা চালিয়ে যান':'পরীক্ষা শুরু করুন')+'</button>'}
     }else if(m.day==null&&m.od&&LC.dnum(m.od)>LC.dnum(LC.today()))h+='<h2>দিনের পরীক্ষা শুরু '+bdate(m.od)+'</h2><p>সেদিন থেকে রোজ একটা করে।</p>';
     (m.rs.today||[]).forEach(function(d){h+='<button class="go" data-go="'+d+'">দিন '+bn(d)+'-এর পরীক্ষা দিন (আজ নতুন তারিখ)</button>'});
@@ -392,7 +393,7 @@ function depBox(){var el=document.getElementById('depBox');if(!el||!logged())ret
         else{rb.disabled=false;M.textContent={busy:'ওই তারিখে আরেকটা পরীক্ষা আছে। অন্য দিন বাছুন।',date:'আজ থেকে ৭ দিনের মধ্যে একটা তারিখ বাছুন।',max:'নতুন তারিখ আর বাকি নেই।'}[j.error]||'হলো না। আবার চেষ্টা করুন।'}})};
   }).catch(function(){gate(0)})}
 function depRun(day,today){
-  var body=day===today?{}:{day:day},Q=[],A={},pos=0,tm=null,end=0;
+  var body=day===today?{}:{day:day},Q=[],A={},P={},pos=0,tm=null,end=0,rt=null;
   V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>প্রশ্ন আনা হচ্ছে…</p>';scrollTo(0,0);
   dep('start',body).then(function(j){
     if(j._s!==200){V.innerHTML='<h1>দিনের পরীক্ষা</h1><p>'+({done:'এই পরীক্ষার সময় শেষ।',over:'কোর্সের দিন শেষ।',soon:'পরীক্ষা এখনো শুরু হয়নি।',login:'আগে লগইন করুন।'}[j.error]||'পরীক্ষা খোলা গেল না। নেট দেখে আবার চেষ্টা করুন।')+'</p><button class="go" id="bk">আজকের কাজে ফিরুন</button>';document.getElementById('bk').onclick=todayHome;return}
@@ -400,21 +401,27 @@ function depRun(day,today){
     Q=j.qs;(j.done||[]).forEach(function(x){A[x[0]]=x[1]});end=Date.now()+j.left;
     while(pos<Q.length&&A[Q[pos].id]!=null)pos++;if(pos>=Q.length)pos=0;
     document.onvisibilitychange=function(){if(document.hidden&&end)dep('sw',body)};
-    tm=setInterval(tick,1000);draw();
+    tm=setInterval(tick,1000);rt=setInterval(function(){if(nP())flush()},15e3);draw();
   });
   function tick(){var e=document.getElementById('dxT');if(!e)return;var s=Math.max(0,Math.round((end-Date.now())/1e3));
     e.textContent=bn(Math.floor(s/60))+':'+bn(String(s%60).padStart(2,'0'));e.className='dx-tm'+(s<120?' low':'');if(!s){clearInterval(tm);submit(true)}}
+  /* দাগ সার্ভারে না পৌঁছালে (নেট নেই) P-তে থাকে; পরের দাগে, ১৫ সেকেন্ডে আর জমার আগে আবার পাঠানো হয় */
+  function send(id,pick){P[id]=pick;return dep('ans',Object.assign({qid:id,pick:pick},body)).then(function(r){
+      if(r._s===200||r.error==='done'||r.error==='late'||r.error==='bad')delete P[id];net();return r},function(){net()})}
+  function flush(){return Promise.all(Object.keys(P).map(function(id){return send(id,P[id])}))}
+  function nP(){return Object.keys(P).length}
+  function net(){var e=document.getElementById('dxNet');if(e)e.textContent=nP()?'নেট নেই: '+bn(nP())+'টি উত্তর এখনো জমা হয়নি। নেট এলে নিজে থেকে যাবে।':''}
   function nAns(){return Q.filter(function(q){return A[q.id]!=null}).length}
   function draw(){var q=Q[pos];
     V.innerHTML='<header class="rn-h"><span>দিন '+bn(day)+'</span><b class="dx-tm" id="dxT"></b><b>প্রশ্ন '+bn(pos+1)+' / '+bn(Q.length)+'</b></header>'+
       '<div class="rn-b"><h2 class="rn-qt" id="rnQ" tabindex="-1">'+q.q+'</h2><div class="rn-o" role="group" aria-label="উত্তর" id="rnO">'+
       q.o.map(function(t,j){var me=A[q.id]===j;return '<button type="button" class="rn-op'+(A[q.id]!=null?(me?' mine':' dim'):'')+'" aria-pressed="'+me+'"'+(A[q.id]!=null?' disabled':'')+'><span class="rn-k" aria-hidden="true">'+K[j]+'</span><span class="rn-t">'+t+'</span><span class="rn-m">'+(me?'আপনার উত্তর':'')+'</span></button>'}).join('')+'</div>'+
-      '<p class="note">উত্তর দাগালে আর বদলানো যায় না। ঠিক-ভুল জমার পরে।</p>'+
+      '<p class="note">উত্তর দাগালে আর বদলানো যায় না। ঠিক-ভুল জমার পরে।</p><p class="dx-net" id="dxNet" role="status"></p>'+
       '<button type="button" class="rn-pri rn-navy" id="rnN">'+(pos+1<Q.length?'পরের প্রশ্ন':'শেষ প্রশ্ন')+'</button>'+
       (pos?'<button type="button" class="td-gs" id="rnP">আগের প্রশ্ন</button>':'')+
       '<button type="button" class="go" id="dxD">জমা দিন ('+bn(nAns())+'/'+bn(Q.length)+' দাগানো)</button></div>';
-    tick();
-    [].forEach.call(document.getElementById('rnO').children,function(b,j){b.onclick=function(){if(A[q.id]!=null)return;A[q.id]=j;dep('ans',Object.assign({qid:q.id,pick:j},body));
+    tick();net();
+    [].forEach.call(document.getElementById('rnO').children,function(b,j){b.onclick=function(){if(A[q.id]!=null)return;A[q.id]=j;send(q.id,j);
       if(pos+1<Q.length){pos++;draw()}else draw()}});
     document.getElementById('rnN').onclick=function(){if(pos+1<Q.length){pos++;draw()}};
     var pv=document.getElementById('rnP');if(pv)pv.onclick=function(){pos--;draw()};
@@ -424,11 +431,20 @@ function depRun(day,today){
   function submit(auto,sure){
     var left=Q.length-nAns();
     if(!auto&&!sure&&left&&!confirmLeft(left))return;
-    dep('done',Object.assign(sure?{sure:true}:{},body)).then(function(j){
+    var D=document.getElementById('dxD');if(D){D.disabled=true;D.textContent='জমা হচ্ছে…'}
+    flush().then(function(){
+      if(nP()&&!auto)throw 0; // দাগ না পৌঁছালে জমা নয় (সময় শেষে নিজে জমা হলে যা পৌঁছেছে তা-ই)
+      return dep('done',Object.assign(sure?{sure:true}:{},body))}).then(function(j){
+      if(j._s!==200&&j._s!==409)throw 0;
       if(j._s===409&&j.warn==='early'){V.innerHTML='<h1>এখনই জমা দেবেন?</h1><p>সময়ের এক-তৃতীয়াংশ (আরও <b>'+bn(Math.ceil(j.need/60e3))+' মিনিট</b>) পার হওয়ার আগে জমা দিলে পরীক্ষাটা <b>দেওয়া হিসেবে গোনা হয় না</b>।</p>'+
         '<button class="go" id="bk">পরীক্ষায় ফিরে যান</button><a href="#" class="alt" id="sure">তবু জমা দেব</a>';
         document.getElementById('bk').onclick=draw;document.getElementById('sure').onclick=function(e){e.preventDefault();submit(true,true)};return}
-      clearInterval(tm);end=0;document.onvisibilitychange=null;depReview(day);
+      clearInterval(tm);clearInterval(rt);end=0;document.onvisibilitychange=null;depReview(day);
+    }).catch(function(){
+      if(!document.getElementById('dxD')){draw()}
+      var b=document.getElementById('dxD');b.disabled=false;b.removeAttribute('data-ask');b.textContent='জমা হলো না। নেট দেখে আবার চাপুন';
+      var e=document.getElementById('dxNet');if(e&&!e.textContent)e.textContent='নেট নেই মনে হচ্ছে। উত্তরগুলো এই ফোনে রাখা আছে।';
+      if(auto)setTimeout(function(){submit(true)},15e3);
     })}
   function confirmLeft(n){var b=document.getElementById('dxD');if(b.getAttribute('data-ask')){return true}
     b.setAttribute('data-ask','1');b.textContent=bn(n)+'টি বাকি। আবার চাপলে জমা';return false}

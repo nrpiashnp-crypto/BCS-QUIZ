@@ -84,7 +84,7 @@ function api(p,b){
 /* Dhaka time = UTC+6 */
 function dk(ts){if(!ts)return '';var d=new Date(ts+6*36e5);return d.toISOString().slice(0,16).replace('T',' ')}
 function dkDay(add){return new Date(Date.now()+6*36e5+(add||0)*864e5).toISOString().slice(0,10)}
-var ERR={login:'Admin login needed.',admin:'This email is not an admin.',bad:'Wrong number format.',date:'Date must be today or within 7 days.',on:'Already started or closed.',has:'This learner already has a running course.',nopay:'No payment on record.',notend:'Course not finished yet.',goal:'Conditions not met.',done:'Already refunded.'};
+var ERR={login:'Admin login needed.',admin:'This email is not an admin.',bad:'Wrong number format.',date:'Date must be today or within 7 days.',on:'Already started or closed.',has:'This learner already has a running course.',nopay:'No payment on record.',notend:'Course not finished yet.',goal:'Conditions not met.',done:'Already refunded.',notsent:'No transaction ID waiting to be checked.'};
 function emsg(j){return ERR[j.error]||('Error ('+esc(j.error||j._s)+')')}
 fetch('/courses/pool.json').then(function(r){return r.json()}).then(function(p){var g=p.groups||{};Object.keys(g).forEach(function(k){G[k]=g[k].name||k});}).catch(function(){}).then(function(){load(ST)});
 

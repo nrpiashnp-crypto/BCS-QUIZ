@@ -53,7 +53,7 @@ function bn(x){return String(x).replace(/\d/g,function(d){return '০১২৩�
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var MON=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 function bdate(x){var d=typeof x==='number'?new Date(x+6*36e5):new Date(x+'T00:00:00Z');return bn(d.getUTCDate())+' '+MON[d.getUTCMonth()]}
-function btime(x){var d=new Date(x+6*36e5),h=d.getUTCHours();return bdate(x)+', '+(h<12?'সকাল ':h<16?'দুপুর ':h<18?'বিকেল ':'রাত ')+bn(h%12||12)+'টা'}
+function btime(x){var d=new Date(x+6*36e5),h=d.getUTCHours();return bdate(x)+', '+(h<4||h>=20?'রাত ':h<6?'ভোর ':h<12?'সকাল ':h<15?'দুপুর ':h<18?'বিকেল ':'সন্ধ্যা ')+bn(h%12||12)+'টা'}
 function api(p,b){return fetch('/api/dep/'+p,{method:b?'POST':'GET',credentials:'same-origin',headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined})
   .then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})})}
 function page(h){A.innerHTML='<h1>কোর্সের জামানত</h1>'+h;scrollTo(0,0)}
@@ -123,7 +123,7 @@ function sent(me){
 function live(me){
   if(lc&&(!lc.on||lc.od!==me.od)){lc.on=1;lc.od=me.od;lc.ts=Date.now();keep('lc_course',lc)}
   page('<div class="okb"><b>কোর্স চালু হয়েছে।</b> দিন ১: '+bdate(me.od)+'।</div>'+
-  '<p>রোজের পরীক্ষা সেদিনের ঢাকার তারিখে খোলা থাকে (রাত ১২টা পর্যন্ত)। ফেরতের পথে: <b>'+bn(me.goal.att[0])+'/'+bn(me.goal.att[1])+'</b> পরীক্ষা, <b>'+bn(me.goal.pass[0])+'/'+bn(me.goal.pass[1])+'</b> পাশ।</p>'+
+  '<p>রোজের পরীক্ষা সেদিন রাত ১২টার আগে শুরু করতে হবে। ফেরত পেতে <b>'+bn(me.goal.att[1])+'টা</b> পরীক্ষা দিতে হবে, <b>'+bn(me.goal.pass[1])+'টায়</b> ৫০% নম্বর। এ পর্যন্ত দেওয়া '+bn(me.goal.att[0])+'টা, ৫০% পাওয়া '+bn(me.goal.pass[0])+'টা।</p>'+
   '<a class="go" href="/course/">আজকের কাজ দেখুন</a>');
 }
 })();

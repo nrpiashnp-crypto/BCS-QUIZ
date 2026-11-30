@@ -173,7 +173,8 @@ function sitQs(sit) {
 async function close(db, load, c, sit, now, at) {
   if (sit.done) return sit;
   const A = sitQs(sit), ids = sit.qs.split(',');
-  const {results} = await db.prepare('SELECT qid, ok FROM dep_ans WHERE uid = ? AND cid = ? AND day = ?').bind(c.uid, c.cid, sit.day).all();
+  // সময় শেষের পরের (late) দাগ নম্বরে নয় — শুধু অ্যাডমিনের সন্দেহের তালিকায় গোনা; সেগুলো "দাগানো হয়নি"
+  const {results} = await db.prepare('SELECT qid, ok FROM dep_ans WHERE uid = ? AND cid = ? AND day = ? AND (late IS NULL OR late = 0)').bind(c.uid, c.cid, sit.day).all();
   const ok = results.filter(r => r.ok).length, no = results.length - ok, sk = ids.filter(id => A.has(id)).length - results.length;
   const done = at == null ? Math.min(now, sit.dl + CFG.grace) : at;
   const cnt = done - sit.ts >= CFG.mins * 60e3 / 3 ? 1 : 0, sc = ok - 0.5 * no;
@@ -330,6 +331,7 @@ async function pay(path, url, body, db, load, u, env, now) {
   }
   if (path === 'admok') {
     if (c.st !== 'wait') return json({error: 'on'}, 409);
+    if (p.st !== 'sent') return json({error: 'notsent'}, 409); // লেনদেন নম্বর জমা না থাকলে (বা মেলেনি বলে ফেরত দেওয়াটা আবার না জমা হলে) চালু নয়
     const t = LC.today(now), h = new Date(now + 6 * H).getUTCHours();
     let od = body.od == null ? (h < 18 ? t : LC.dstr(LC.dnum(t) + 1)) : String(body.od);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(od) || LC.dstr(LC.dnum(od)) !== od || LC.dnum(od) < LC.dnum(t) || LC.dnum(od) > LC.dnum(t) + 7) return json({error: 'date'}, 400);

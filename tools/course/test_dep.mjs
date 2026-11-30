@@ -148,6 +148,14 @@ assert.equal(meA2.b.day, 2); assert.equal(meA2.b.today.done, null); assert.equal
 const s2 = await call('/api/dep/start', {body: {c: C}, now: T(2, 9)});
 assert.deepEqual(new Set(s2.b.qs.map(q => q.id)), new Set(d2.map(q => q.id)));
 ok('দিন ২-এ দিন ২-এর প্রশ্ন, দিন ১-এর গোনা অক্ষত');
+// গ-৪চ: সময় শেষের পরের (late) দাগ জমা হয়, কিন্তু নম্বরে নয়
+{ const q0 = d2[0], q1 = d2[1];
+  assert.equal((await call('/api/dep/ans', {body: {c: C, qid: q0.id, pick: q0.a}, now: T(2, 9, 20)})).s, 200);
+  assert.equal((await call('/api/dep/ans', {body: {c: C, qid: q1.id, pick: q1.a}, now: T(2, 9, 35)})).s, 200); // দেরিতে
+  assert.equal(D.raw.prepare("SELECT late FROM dep_ans WHERE uid = 1 AND day = 2 AND qid = ?").get(q1.id).late, 1);
+  const dn = await call('/api/dep/done', {body: {c: C}, now: T(2, 9, 36)});
+  assert.equal(dn.b.r.ok, 1); assert.equal(dn.b.r.no, 0); assert.equal(dn.b.r.sk, d2.length - 1);
+  ok('দেরির দাগ নম্বরে নয় (দাগানো হয়নি গোনা), সময়ের দাগ গোনা'); }
 
 // ১২. অন্যের কোর্স বা সারি দেখা যায় না; চালু টেবিল (users/sessions) অক্ষত
 assert.equal((await call('/api/dep/me?c=bank-1', {tok: 'tokB'})).s, 404);
@@ -266,6 +274,7 @@ ok('কোর্সে সর্বোচ্চ ১০টা নতুন তা
   const no = await call('/api/dep/admno', {tok: 'tokC', body: {uid: 5, c: N, why: 'নম্বর মেলেনি'}, now: T(1, 13)});
   assert.equal(no.s, 200);
   assert.equal(D.raw.prepare('SELECT st FROM dep_pay WHERE uid = 5').get().st, 'bad');
+  assert.equal((await call('/api/dep/admok', {tok: 'tokC', body: {uid: 5, c: N}, now: T(1, 13, 30)})).b.error, 'notsent'); // মেলেনি, নতুন নম্বর জমা হয়নি
   assert.equal((await call('/api/dep/paid', {tok: 'tokE', body: {c: N, txn: 'ZZ99YY88XW', from: '01300000002'}, now: T(1, 14)})).s, 200); // আবার পাঠানো যায়
   const ok9 = await call('/api/dep/admok', {tok: 'tokC', body: {uid: 5, c: N}, now: T(1, 15)});
   assert.equal(ok9.b.od, '2026-12-01'); // দিনে মেলালে আজই
