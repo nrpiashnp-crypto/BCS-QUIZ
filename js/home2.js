@@ -53,7 +53,18 @@ d.addEventListener('DOMContentLoaded',function(){
   BK&&BK()});
  if(full(A))go(4,false);
  if(had())need(function(){BK=backHome;BK()});
+ courseLine();
 });
+/* চালু সাজানো কোর্স থাকলে হোমের ওপরে এক লাইন (কাজ ক-৫): lc_course = {st, rs, on} (course/index.html)।
+   js/course.js আনা হয় না; দেখা শেষ = নতুন দেখা (st.dn-এর যোগ) / st.tot। কিছু ভাঙলে চুপচাপ বাদ। */
+function courseLine(){try{
+ var c=JSON.parse(localStorage.getItem('lc_course')||'null'),st=c&&c.on&&c.st;if(!st||!st.tot||!st.dn)return;
+ var seen=0;st.dn.forEach(function(x){seen+=x||0});
+ var a=d.createElement('a');a.href='/course/';a.className='hb-crs';
+ a.style.cssText='display:flex;align-items:center;min-height:48px;margin:0 0 8px;padding:6px 12px;border-left:3px solid #c8326a;background:#fffdf7;color:#13294b;text-decoration:none';
+ a.innerHTML='<span>আপনার কোর্স: দেখা শেষ <b>'+bn(Math.floor(seen*100/st.tot))+'%</b>। আজকের কাজ দেখুন →</span>';
+ var m=d.querySelector('main');if(m)m.insertBefore(a,m.firstChild);
+}catch(e){}}
 
 /* ---- ফিরে এলে (কাজ খ-২, নকশা FinalHomeBack; লেখা copy-final.md: B-01…B-12, P-10…P-13) ----
    ফোনের স্মৃতি: রুটিন 'lb:bcsf' = {d, start} (plan/bcsf/flex.js); টপিকের অগ্রগতি 'subj:v2' (js/topic.js, t.at = শেষ উত্তরের সময়);

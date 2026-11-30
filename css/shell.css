@@ -84,3 +84,10 @@ html.ly-shell body.lys-tab{padding-bottom:0}
 .lys-bc{padding-left:max(20px,calc((100% - 1160px)/2))}
 }
 @media (min-width:900px) and (max-width:1120px){.lys-dn a{padding:0 7px;font-size:13.5px}.lys-hs .lys-nm small{display:none}}
+/* খোঁজার ঘরের ফল (খ-৪) */
+.lys-sr{margin:8px 14px 0}
+.lys-sr ul{list-style:none;margin:0;padding:0;border-top:1px solid #d9d2c3}
+.lys-sr li{border-bottom:1px solid #d9d2c3}
+.lys-sr a{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:6px 2px;text-decoration:none;color:#1d1f21;font-size:16px;line-height:1.35}
+.lys-sr small{color:#5b5f66;font-size:13px}
+.lys-sr .lys-all a{color:#13294b;font-weight:600;font-size:15px}
