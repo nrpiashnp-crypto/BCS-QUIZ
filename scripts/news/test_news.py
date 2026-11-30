@@ -797,6 +797,23 @@ class IssueTest(unittest.TestCase):
             self.assertNotIn("বিজ্ঞাপন", page)
             landing = (nd / "index.html").read_text(encoding="utf-8")
             self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", landing)                  # /news/ = সর্বশেষ সংখ্যা
+            # দ-১১১: আজকের (২৭/১১) দিন চলছে (`partial`) — /news/ তবুও দৈনিক লিয়ানা; দিনের পাতায় হালনাগাদ সময়
+            d26 = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
+            d27 = json.loads(json.dumps(d26).replace("2026-11-26", "2026-11-27"))
+            d27.update(partial=True, updated="2026-11-27T15:00+06:00")
+            common.write_json(nd / "day" / "2026-11-27.json", d27)
+            common.write_json(nd / "index.json", {"days": [{"date": "2026-11-27", "n": 4}, {"date": "2026-11-26", "n": 4}],
+                                                  "latest": "2026-11-27"})
+            build_pages.build_all(nd, root)
+            self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))
+            p27 = (nd / "2026" / "11" / "27" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("চলছে, হালনাগাদ বিকেল ৩:০০", p27)
+            self.assertNotIn("হালনাগাদ", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # বন্ধ দিনে নয়
+            d27.pop("partial")
+            common.write_json(nd / "day" / "2026-11-27.json", d27)
+            build_pages.build_all(nd, root)
+            self.assertNotIn("চলছে", (nd / "2026" / "11" / "27" / "index.html").read_text(encoding="utf-8"))
+            self.assertNotIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))  # বন্ধ ২৭/১১-এর সংখ্যা এখনো নেই → আগের মতো
             (nd / "issue" / "2026-11-27.json").rename(nd / "issue" / "x.bak")
             build_pages.build_all(nd, root)
             self.assertNotIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))   # সংখ্যা নেই → আগের মতো

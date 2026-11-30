@@ -215,6 +215,19 @@ def neighbours(dates: list[str], date: str):
     return (dates[i + 1] if i + 1 < len(dates) else None), (dates[i - 1] if i else None)
 
 
+def updated_note(day: dict) -> str:
+    """দ-১১১: দিন চলছে (`partial`) হলে "· হালনাগাদ বিকেল ৩:০০"-ধাঁচের ছোট লেখা; বন্ধ দিনে কিছু নয়।"""
+    u = str(day.get("updated") or "")
+    if not day.get("partial") or len(u) < 16:
+        return ""
+    try:
+        h, m = int(u[11:13]), int(u[14:16])
+    except ValueError:
+        return ""
+    part = "রাত" if h < 5 or h >= 21 else "সকাল" if h < 12 else "দুপুর" if h < 15 else "বিকেল" if h < 18 else "সন্ধ্যা"
+    return f" · চলছে, হালনাগাদ {part} {bn((h - 1) % 12 + 1)}:{bn(f'{m:02d}')}"
+
+
 def day_page(day: dict, dates: list[str], months: set[str]) -> str:
     date = day["date"]
     secs = by_section(day)
@@ -224,7 +237,7 @@ def day_page(day: dict, dates: list[str], months: set[str]) -> str:
     h = [head(f"গুরুত্বপূর্ণ সংবাদ: {dlabel(date)} · লিয়ানা বুকস", desc, day_path(date)), ribbon(),
          crumb(("/news/", "সংবাদ"), (None, dlabel(date))),
          f"<h1>{esc(dlabel(date, True))}</h1>\n<p class=\"sub\">{bn(total)}টি গুরুত্বপূর্ণ সংবাদ"
-         + (f", {bn(len(secs))} ভাগে" if len(secs) > 1 else "") + "</p>\n"]
+         + (f", {bn(len(secs))} ভাগে" if len(secs) > 1 else "") + updated_note(day) + "</p>\n"]
     if secs:
         h.append('<p class="jump">' + "".join(f'<a href="#s{i}">{esc(n)} ({bn(len(g))})</a>' for i, (n, g) in enumerate(secs)) + "</p>\n")
     else:
@@ -730,7 +743,8 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         put("tak/index.html", tak_page(masik))
     latest = days.get(index.get("latest") or dates[0]) or days[next(iter(days))]
     cur = issues.get(ISSUES[0]) if ISSUES else None
-    if cur and cur.get("news_date") == latest["date"]:      # সর্বশেষ দিনের সংখ্যা আছে → /news/ = দৈনিক লিয়ানা
+    closed = next((days[d] for d in dates if d in days and not days[d].get("partial")), latest)
+    if cur and cur.get("news_date") in (latest["date"], closed["date"]):   # সর্বশেষ বন্ধ দিনের সংখ্যা আছে → /news/ = দৈনিক লিয়ানা (দ-১১১: আজকের দিন চলতে থাকলেও)
         put("index.html", issue_landing(cur, [d for d in idx if d["date"] in days], months_all))
     else:                                                     # সংখ্যা নেই বা পুরোনো → আগের মতো দিনের ৭টা
         put("index.html", landing(latest, [d for d in idx if d["date"] in days], months_all))
