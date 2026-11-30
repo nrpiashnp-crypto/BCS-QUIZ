@@ -1525,6 +1525,13 @@ class ChromeFetch(unittest.TestCase):
         self.assertEqual([g["url"] for g in got], ["https://paper.bd/national/2026/11/30/104512",
                                                    "https://paper.bd/economy/104513"])
         self.assertTrue(all(g["time"] is None and g["desc"] == "" for g in got))
+        many = "".join(f'<a href="/news-flash/45190{i}">খবরের শিরোনাম নম্বর {i} এখানে আছে আজ</a>' for i in range(6))
+        many += '<a href="/news/climate-change-and-environment-news">জলবায়ু ও পরিবেশ বিভাগের সব খবর এখানে</a>'
+        got = chrome_fetch.headlines(many, "https://bss.bd/")
+        self.assertEqual(len(got), 6)                                         # id-ওয়ালা খবর থাকলে বিভাগের slug বাদ
+        self.assertTrue(chrome_fetch.looks_like_story("https://unb.com.bd/category/Bangladesh/pm-gifts-badminton-sets/203911"))
+        self.assertFalse(chrome_fetch.looks_like_story("https://unb.com.bd/subcategory/69/Artificial-Intelligence"))
+        self.assertFalse(chrome_fetch.looks_like_story("https://unb.com.bd/category/Bangladesh/all-news-of-this-section"))
 
     def test_robots_disallow_means_no_open(self):
         fx, opened = self._fx(robots="User-agent: LyannaNewsBot\nDisallow: /\n")

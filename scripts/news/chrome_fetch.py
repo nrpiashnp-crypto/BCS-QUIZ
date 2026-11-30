@@ -133,6 +133,10 @@ def _site(host: str) -> str:
     return ".".join(parts[-2:])
 
 
+def has_id(url: str) -> bool:
+    return bool(re.search(r"(?<!\d)\d{5,}(?!\d)", urllib.parse.urlparse(url).path))
+
+
 def looks_like_story(url: str) -> bool:
     """খবরের পাতা কি না (বিভাগ/লেখক/ট্যাগের পাতা নয়): পথে ≥৫ অঙ্কের id, বা শেষ অংশে ≥৪ শব্দের slug।"""
     path = urllib.parse.urlparse(url).path
@@ -140,10 +144,12 @@ def looks_like_story(url: str) -> bool:
     if not parts:
         return False
     low = path.lower()
-    if any(k in low for k in ("/tag/", "/tags/", "/topic/", "/author/", "/category/", "/photo", "/video", "/gallery", "/page/")):
+    if any(k in low for k in ("/tag/", "/tags/", "/topic/", "/author/", "/photo", "/video", "/gallery", "/page/")):
         return False
-    if any(re.fullmatch(r"\d{5,}", x) or re.search(r"(?<!\d)\d{5,}(?!\d)", x) for x in parts):
+    if has_id(url):                       # ইউএনবি: /category/Bangladesh/<slug>/<id> — id থাকলে খবর
         return True
+    if "/category/" in low or "/subcategory/" in low:
+        return False
     words = [w for w in re.split(r"[-_]", parts[-1]) if w]
     return len(words) >= 4
 
@@ -171,9 +177,9 @@ def headlines(html: str, page_url: str, limit: int = MAX_ITEMS):
             continue
         seen.add(key)
         out.append({"title": text[:200], "desc": "", "url": url, "time": None})
-        if len(out) >= limit:
-            break
-    return out
+    if sum(has_id(x["url"]) for x in out) >= 5:              # সাইটের খবরে id থাকে → id-ছাড়া (বিভাগের) লিংক বাদ
+        out = [x for x in out if has_id(x["url"])]
+    return out[:limit]
 
 
 # ---------- Chrome ----------
