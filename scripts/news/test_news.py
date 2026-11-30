@@ -1491,5 +1491,116 @@ class UpdateRun(unittest.TestCase):
             self.assertEqual(len(ai_rows), len(calls))                # প্রতিটা AI-ডাক খাতায়
 
 
+class ChromeFetch(unittest.TestCase):
+    """দ-১১৯: ফিড না চললে Chrome-এ তালিকা-পাতা; robots.txt মানা; নিজস্ব প্রোফাইল; ফেসবুক কখনো নয়।"""
+    UNTIL = dt.datetime(2026, 11, 4, 22, 30, tzinfo=common.DHAKA)
+    PAGE = """<html><body><nav><a href="/national/123456/nav-link-should-be-skipped-here">নেভিগেশনের লম্বা একটা লিংক এখানে আছে</a></nav>
+      <a href="/national/2026/11/30/104512">ঢাকায় নতুন মেট্রোরেল লাইনের কাজ শুরু হলো আজ</a>
+      <a href="https://paper.bd/economy/104513">রপ্তানি আয় নভেম্বরে আগের মাসের চেয়ে বেড়েছে</a>
+      <a href="/economy/104513">রপ্তানি আয় নভেম্বরে আগের মাসের চেয়ে বেড়েছে</a>
+      <a href="/national">জাতীয় খবরের পুরো বিভাগ এখানে দেখুন সবাই</a>
+      <a href="/tag/metro-rail-dhaka-city-news">মেট্রোরেল নিয়ে সব খবরের তালিকা এখানে পাবেন</a>
+      <a href="/sports/104514">ছোট</a>
+      <a href="https://www.facebook.com/paper/posts/1234567">ফেসবুকে আমাদের পাতার পোস্টটি দেখুন এখানে</a>
+      <a href="https://other.com/n/999999">অন্য সাইটের একটা খবরের লিংক এখানে আছে</a>
+    </body></html>"""
+
+    def _fx(self, robots="User-agent: *\nAllow: /\n", profile="/Volumes/LyannaKaj/lyanna-news/chrome-profile"):
+        import chrome_fetch
+        opened = []
+
+        def dom(u):
+            opened.append(u)
+            return self.PAGE
+
+        def get(u, **kw):
+            return robots.encode()
+        fx = chrome_fetch.Fetcher(chrome="/x/chrome", profile=Path(profile), dom=dom,
+                                  robots=chrome_fetch.Robots(getter=get))
+        return fx, opened
+
+    def test_headlines_from_page(self):
+        import chrome_fetch
+        got = chrome_fetch.headlines(self.PAGE, "https://paper.bd/")
+        self.assertEqual([g["url"] for g in got], ["https://paper.bd/national/2026/11/30/104512",
+                                                   "https://paper.bd/economy/104513"])
+        self.assertTrue(all(g["time"] is None and g["desc"] == "" for g in got))
+
+    def test_robots_disallow_means_no_open(self):
+        fx, opened = self._fx(robots="User-agent: LyannaNewsBot\nDisallow: /\n")
+        items, note = fx.fetch({"name": "প", "home": "https://paper.bd/", "chrome": True})
+        self.assertIsNone(items)
+        self.assertIn("robots", note)
+        self.assertEqual(opened, [])
+        fx, opened = self._fx(robots="User-agent: *\nDisallow: /national/\n")
+        items, _ = fx.fetch({"name": "প", "home": "https://paper.bd/", "chrome": True})
+        self.assertEqual([i["url"] for i in items], ["https://paper.bd/economy/104513"])   # নিষিদ্ধ পথের খবর বাদ
+
+    def test_robots_403_blocks_404_allows(self):
+        import chrome_fetch
+
+        def raiser(code):
+            def g(u, **kw):
+                e = OSError("x")
+                e.code = code
+                raise e
+            return g
+        self.assertFalse(chrome_fetch.Robots(getter=raiser(403)).allowed("https://a.bd/x"))
+        self.assertTrue(chrome_fetch.Robots(getter=raiser(404)).allowed("https://a.bd/x"))
+        self.assertFalse(chrome_fetch.Robots(getter=raiser(None)).allowed("https://a.bd/x"))   # পড়াই গেল না → নিষেধ
+
+    def test_never_facebook_or_personal_profile(self):
+        import chrome_fetch
+        for bad in ["/Users/p/Library/Application Support/Google/Chrome Beta/Default",
+                    "/Users/p/lyanna-fb-browser/chrome-profile", "/tmp/other"]:
+            self.assertFalse(chrome_fetch.safe_profile(Path(bad)), bad)
+            fx, opened = self._fx(profile=bad)
+            self.assertFalse(fx.ready)
+            self.assertEqual(fx.fetch({"name": "প", "home": "https://paper.bd/", "chrome": True})[0], None)
+            self.assertEqual(opened, [])
+        self.assertIsNone(chrome_fetch.dump_dom("https://www.facebook.com/x", "/x/chrome",
+                                                Path("/Volumes/LyannaKaj/lyanna-news/chrome-profile")))
+        fx, opened = self._fx()
+        self.assertIsNone(fx.fetch({"name": "ফ", "chrome": ["https://m.facebook.com/groups/1"]})[0])
+        self.assertEqual(opened, [])
+
+    def test_collect_uses_chrome_only_when_feeds_fail(self):
+        fx, opened = self._fx()
+        RSSX = RSS.format(t="ফিডের খবর", u="https://paper.bd/n/1", d="d", p="Wed, 04 Nov 2026 10:00:00 +0600")
+
+        def run(feed, site):
+            def fake_get(url, **kw):
+                if url in site:
+                    return site[url].encode()
+                e = OSError("no")
+                e.code = 404
+                raise e
+            with mock.patch.object(collect, "read_json", return_value={"feeds": [feed]}), \
+                 mock.patch.object(collect, "http_get", side_effect=fake_get), \
+                 mock.patch.object(collect, "_chrome", return_value=fx):
+                return collect.collect(self.UNTIL)
+        feed = {"name": "পত্রিকা", "url": "https://paper.bd/rss", "home": "https://paper.bd/", "lang": "bn", "kind": "news", "chrome": True}
+        items, health = run(feed, {"https://paper.bd/rss": RSSX})
+        self.assertEqual([i["title"] for i in items], ["ফিডের খবর"])
+        self.assertEqual(opened, [])                                          # ফিড চলে → Chrome খোলা হয়নি
+        items, health = run(feed, {})
+        self.assertEqual(len(items), 2)
+        self.assertTrue(health[0]["chrome"])
+        self.assertEqual(opened, ["https://paper.bd/"])
+        opened.clear()
+        items, health = run({**feed, "chrome": False}, {})
+        self.assertEqual((items, opened), ([], []))                          # চিহ্ন না থাকলে Chrome নয়
+        self.assertFalse(health[0]["ok"])
+
+    def test_sources_chrome_flags(self):
+        cfg = json.loads((Path(__file__).parent / "sources.json").read_text(encoding="utf-8"))
+        marked = [f["name"] for f in cfg["feeds"] if f.get("chrome")]
+        self.assertGreaterEqual(len(marked), 5)
+        import chrome_fetch
+        for f in cfg["feeds"]:
+            if f.get("chrome"):
+                self.assertTrue(chrome_fetch.Fetcher(chrome="", profile=None).pages_for(f), f["name"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

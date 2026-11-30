@@ -210,6 +210,12 @@ def _try_urls(urls, tried):
     return entries, used, err
 
 
+def _chrome():
+    """Chrome-তোলা (chrome_fetch.py); দরকার হলেই আনা, যাতে Chrome ছাড়া মেশিনে কিছু না বদলায়।"""
+    import chrome_fetch
+    return chrome_fetch.shared()
+
+
 def collect(until: dt.datetime, hours: int = 30):
     cfg = read_json(ROOT / "scripts/news/sources.json")
     since = until - dt.timedelta(hours=hours)
@@ -227,6 +233,13 @@ def collect(until: dt.datetime, hours: int = 30):
             elif entries is None and e2 is not None:
                 entries, used = e2, u2
             err = "; ".join(x for x in [err or err2, *derrs] if x) or err
+        via_chrome = False
+        if not entries and f.get("chrome"):                  # দ-১১৯: ফিড নেই → Chrome-এ তালিকা-পাতা (robots মেনে)
+            e3, note = _chrome().fetch(f)
+            if e3:
+                entries, used, via_chrome = e3, "chrome", True
+            elif note:
+                err = "; ".join(x for x in [err, note] if x)
         if entries is None:
             health.append({"name": f["name"], "ok": False, "n": 0, "error": err})
             log(f"✗ {f['name']}: {err}")
@@ -245,6 +258,7 @@ def collect(until: dt.datetime, hours: int = 30):
                           "time": e["time"].isoformat() if e["time"] else None})
             n += 1
         health.append({"name": f["name"], "ok": True, "n": n, "total": len(entries), "old": old,
-                       "url": used if used != f.get("url") else None, "discovered": discovered})
-        log(f"✓ {f['name']}: {n}টা (ফিডে মোট {len(entries)}, সময়ের বাইরে {old})" + (" [নিজে খুঁজে পাওয়া ঠিকানা]" if discovered else ""))
+                       "url": used if used != f.get("url") else None, "discovered": discovered,
+                       **({"chrome": True} if via_chrome else {})})
+        log(f"✓ {f['name']}: {n}টা (ফিডে মোট {len(entries)}, সময়ের বাইরে {old})" + (" [নিজে খুঁজে পাওয়া ঠিকানা]" if discovered else "") + (" [Chrome]" if via_chrome else ""))
     return items, health

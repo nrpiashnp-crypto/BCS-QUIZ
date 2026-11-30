@@ -1,5 +1,5 @@
 {
- "_নোট": "কোন উৎস থেকে শিরোনাম তোলা হবে। নতুন উৎস যোগ করতে এখানে এক সারি। 'ok' প্রথম চালানোর পরে হালনাগাদ হবে (কাজ করে কি না)। ধরন: official = সরকার/সংস্থার নিজের সাইট, agency = সংবাদ সংস্থা, news = সংবাদপত্র। 'alt' = মূল ঠিকানা না চললে বা খবর না দিলে পরপর এগুলো চেষ্টা (প্রথম যেটায় খবর মেলে); পত্রিকার news-sitemap-ও পড়া যায়। 'home' = সাইটের হোমপাতা: ঠিকানাগুলো না চললে স্ক্রিপ্ট নিজে এখান থেকে RSS-লিংক আর robots.txt-এর sitemap খোঁজে; শুধু name, home, lang, kind দিলেই নতুন উৎস চলে। ফিড কেন বন্ধ: scripts/news/probe_feeds.py। স্তর ('tier', দ-১১৫): ক = বড় উৎস, একটায় থাকলেই ছাপা চলে (ডোমেইন quality.TRUSTED_DOMAINS-এ থাকতেই হবে; পরীক্ষা মেলায়); খ = নির্ভরযোগ্য, তবে দ্বিতীয় আলাদা উৎসে মিললে তবেই; গ = শুধু খোঁজের সূত্র (ফেসবুক, ইউটিউব) — ছাপা কখনো নয়, ক/খ উৎসে মিললে তবেই খবর। 'site' = খবরের পাতার ডোমেইন, যখন ফিডের ঠিকানার ডোমেইন আলাদা (যেমন feeds.bbci.co.uk → bbc.com)।",
+ "_নোট": "কোন উৎস থেকে শিরোনাম তোলা হবে। নতুন উৎস যোগ করতে এখানে এক সারি। 'ok' প্রথম চালানোর পরে হালনাগাদ হবে (কাজ করে কি না)। ধরন: official = সরকার/সংস্থার নিজের সাইট, agency = সংবাদ সংস্থা, news = সংবাদপত্র। 'alt' = মূল ঠিকানা না চললে বা খবর না দিলে পরপর এগুলো চেষ্টা (প্রথম যেটায় খবর মেলে); পত্রিকার news-sitemap-ও পড়া যায়। 'home' = সাইটের হোমপাতা: ঠিকানাগুলো না চললে স্ক্রিপ্ট নিজে এখান থেকে RSS-লিংক আর robots.txt-এর sitemap খোঁজে; শুধু name, home, lang, kind দিলেই নতুন উৎস চলে। ফিড কেন বন্ধ: scripts/news/probe_feeds.py। স্তর ('tier', দ-১১৫): ক = বড় উৎস, একটায় থাকলেই ছাপা চলে (ডোমেইন quality.TRUSTED_DOMAINS-এ থাকতেই হবে; পরীক্ষা মেলায়); খ = নির্ভরযোগ্য, তবে দ্বিতীয় আলাদা উৎসে মিললে তবেই; গ = শুধু খোঁজের সূত্র (ফেসবুক, ইউটিউব) — ছাপা কখনো নয়, ক/খ উৎসে মিললে তবেই খবর। 'site' = খবরের পাতার ডোমেইন, যখন ফিডের ঠিকানার ডোমেইন আলাদা (যেমন feeds.bbci.co.uk → bbc.com)। 'chrome' (দ-১১৯) = ফিড/sitemap কিছুই না চললে headless Chrome-এ হোমপাতা (true) বা দেওয়া তালিকা-পাতা (ঠিকানার তালিকা) খুলে শিরোনাম-লিংক তোলা, robots.txt মেনে; শুধু Mac-এ, SSD-র নিজস্ব প্রোফাইলে (scripts/news/chrome_fetch.py)।",
  "feeds": [
   {
    "name": "প্রথম আলো",
@@ -95,7 +95,8 @@
     "https://www.bssnews.net/sitemap/news.xml",
     "https://www.bssnews.net/sitemap_news.xml"
    ],
-   "tier": "ক"
+   "tier": "ক",
+   "chrome": true
   },
   {
    "name": "জাগো নিউজ",
@@ -125,7 +126,8 @@
     "https://www.kalerkantho.com/sitemap/news.xml",
     "https://www.kalerkantho.com/sitemap_news.xml"
    ],
-   "tier": "খ"
+   "tier": "খ",
+   "chrome": true
   },
   {
    "name": "জাতিসংঘ সংবাদ",
@@ -266,7 +268,8 @@
     "https://unb.com.bd/sitemap/news.xml",
     "https://unb.com.bd/sitemap_news.xml"
    ],
-   "tier": "ক"
+   "tier": "ক",
+   "chrome": true
   },
   {
    "name": "নিউ এজ",
@@ -321,14 +324,16 @@
    "home": "https://www.dhakapost.com",
    "lang": "bn",
    "kind": "news",
-   "tier": "খ"
+   "tier": "খ",
+   "chrome": true
   },
   {
    "name": "বাংলানিউজ২৪",
    "home": "https://www.banglanews24.com",
    "lang": "bn",
    "kind": "news",
-   "tier": "খ"
+   "tier": "খ",
+   "chrome": true
   },
   {
    "name": "বিডিনিউজ২৪",
@@ -342,7 +347,8 @@
    "home": "https://thefinancialexpress.com.bd",
    "lang": "en",
    "kind": "news",
-   "tier": "ক"
+   "tier": "ক",
+   "chrome": true
   },
   {
    "name": "জাতিসংঘ সংবাদ এশিয়া",
