@@ -182,7 +182,7 @@ def run_slot(st: dict, today: dt.date) -> tuple[int, int]:
 
 
 def ship(st: dict, today: dt.date) -> str:
-    """সাইটে তোলা: mac_daily.deploy_cloudflare → scripts/bot_lane.py (PR-এর সঙ্গে conflict ছাড়া)।"""
+    """সাইটে তোলা: mac_daily.deploy_cloudflare → Mac-এ জমা; push খেপ-ফটকে (scripts/news/mac/slots.py, দ-১০৭)।"""
     ok, where = M.deploy_cloudflare()
     if not ok:
         log(f"সাইটে তোলা থামানো হলো: {where}")
