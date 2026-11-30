@@ -343,6 +343,44 @@
    "lang": "en",
    "kind": "news",
    "tier": "ক"
+  },
+  {
+   "name": "জাতিসংঘ সংবাদ এশিয়া",
+   "url": "https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "ক"
+  },
+  {
+   "name": "জাতিসংঘ সংবাদ অর্থনীতি",
+   "url": "https://news.un.org/feed/subscribe/en/news/topic/economic-development/feed/rss.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "ক"
+  },
+  {
+   "name": "জাতিসংঘ সংবাদ জলবায়ু",
+   "url": "https://news.un.org/feed/subscribe/en/news/topic/climate-change/feed/rss.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "ক"
+  },
+  {
+   "name": "এডিবি",
+   "url": "https://feeds.feedburner.com/adb_news",
+   "lang": "en",
+   "kind": "news",
+   "tier": "খ"
+  },
+  {
+   "name": "বিশ্বব্যাংক",
+   "url": "https://www.worldbank.org/content/vdam/sitemap/www-worldbank-org/en-news-sitemap-1.xml",
+   "lang": "en",
+   "kind": "news",
+   "tier": "খ",
+   "alt": [
+    "https://www.worldbank.org/content/vdam/sitemap/www-worldbank-org/en-news-sitemap-2.xml"
+   ]
   }
  ]
 }
