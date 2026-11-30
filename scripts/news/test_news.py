@@ -1184,5 +1184,38 @@ class Pool(unittest.TestCase):
             self.assertIsNone(self.p.run(self.t))
 
 
+class Update(unittest.TestCase):
+    """দ-১০৯ক: দিনের হালনাগাদের হিসাব (scripts/news/update.py)।"""
+    def setUp(self):
+        import update
+        self.u = update
+        self.day = {"top": [{"title": "রেমিট্যান্স বেড়ে ২৮৭ কোটি ডলার", "sources": [{"url": "https://www.ex.bd/a/1/"}]}],
+                    "more": [{"title": "পদ্মা সেতুতে নতুন রেকর্ড", "sources": [{"url": "https://ex.bd/a/2"}]}]}
+
+    def test_fresh_and_groups(self):
+        items = [{"url": "http://ex.bd/a/1?utm_source=x", "title": "পুরোনো"}, {"url": "https://ex.bd/a/9", "title": "নতুন"}]
+        self.assertEqual([i["title"] for i in self.u.fresh_items(items, self.day)], ["নতুন"])
+        g_old = {"topic": "অন্য নাম", "members": [{"url": "https://ex.bd/a/2", "title": "x"}]}
+        g_same = {"topic": "রেমিট্যান্স বেড়ে ২৮৭ কোটি ডলার, বাংলাদেশ ব্যাংক", "members": [{"url": "https://b.bd/z", "title": "y"}]}
+        g_new = {"topic": "মেট্রোরেলের নতুন স্টেশন চালু", "members": [{"url": "https://b.bd/n", "title": "স্টেশন"}]}
+        self.assertEqual(self.u.new_groups([g_old, g_same, g_new], self.day), [g_new])
+        self.assertEqual(self.u.new_groups([g_new], None), [g_new])
+        self.assertTrue(self.u.same_story("পদ্মা সেতুতে নতুন রেকর্ড!", "পদ্মা সেতুতে নতুন রেকর্ড"))
+        self.assertFalse(self.u.same_story("পদ্মা সেতু", "মেট্রোরেল"))
+
+    def test_budget(self):
+        b = self.u.Budget(Path(tempfile.mkdtemp()) / "ai-calls.jsonl")
+        t = dt.datetime(2026, 12, 2, 0, 1, tzinfo=self.u.DHAKA)
+        self.assertEqual([b.take(t, "লেখা") for _ in range(4)], [True, True, True, False])   # ঘণ্টায় ৩
+        self.assertTrue(b.take(t + dt.timedelta(hours=1), "লেখা"))
+        total = 4
+        for h in range(2, 24):
+            for _ in range(3):
+                total += b.take(t + dt.timedelta(hours=h), "লেখা")
+        self.assertEqual(b.used(t)[1], 60)                                               # দিনে ৬০
+        self.assertEqual(total, 60)
+        self.assertEqual(b.left(t + dt.timedelta(days=1)), 3)                             # পরের দিন নতুন হিসাব
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
