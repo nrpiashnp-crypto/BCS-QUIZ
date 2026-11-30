@@ -13,7 +13,7 @@ var P=location.pathname;
 /* [নাম, ছোট লেখা, [[লেখা, ঠিকানা, চলছে?]…]] */
 var G=[
  ['রুটিন','প্রতিদিনের পড়া ঠিক করে দেওয়া',[['বিসিএস প্রিলি (৫০, ১০০ বা ১৫০ দিন)','/plan/bcsf/'],['নিজের মতো প্রস্তুতি (যেকোনো পরীক্ষা বা বিষয়)','/custom/'],['পেট্রোবাংলা','/petrobangla/',1],['সাব-রেজিস্ট্রার','/running/sub-registrar/',1],['প্রস্তুতি যাচাই: আমি কোথায় আছি?','/plan/']]],
- ['বিষয়ভিত্তিক প্রস্তুতি','১৩ বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন',[['সব বিষয় একসাথে','/subject/'],['সাম্প্রতিক বিষয়াবলি','/subject/samprotik/'],['বাংলা','/subject/bangla/'],['ইংরেজি','/subject/english/'],['বাংলাদেশ বিষয়াবলি','/subject/bangladesh/'],['আন্তর্জাতিক বিষয়াবলি','/subject/international/'],['ভূগোল ও পরিবেশ','/subject/geography/'],['সাধারণ বিজ্ঞান','/subject/science/'],['কম্পিউটার ও তথ্যপ্রযুক্তি','/subject/ict/'],['গাণিতিক যুক্তি','/subject/math/'],['মানসিক দক্ষতা','/subject/mental/'],['নৈতিকতা ও সুশাসন','/subject/ethics/'],['আইন','/subject/law/'],['অর্থনীতি','/subject/economics/'],['চাকরির বিজ্ঞান','/job-science/'],['আইটি প্রস্তুতি','/it/']]],
+ ['বিষয়ভিত্তিক প্রস্তুতি','১৩ বিষয়, অধ্যায় আর টপিক ধরে প্রশ্ন',[['সব বিষয় একসাথে','/subject/'],['সাম্প্রতিক বিষয়াবলি','/subject/samprotik/'],['বাংলা','/subject/bangla/'],['ইংরেজি','/subject/english/'],['বাংলাদেশ বিষয়াবলি','/subject/bangladesh/'],['আন্তর্জাতিক বিষয়াবলি','/subject/international/'],['ভূগোল ও পরিবেশ','/subject/geography/'],['সাধারণ বিজ্ঞান','/subject/science/'],['কম্পিউটার ও তথ্যপ্রযুক্তি','/subject/ict/'],['গাণিতিক যুক্তি','/subject/math/'],['মানসিক দক্ষতা','/subject/mental/'],['নৈতিকতা ও সুশাসন','/subject/ethics/'],['আইন','/subject/law/'],['অর্থনীতি','/subject/economics/'],['চাকরির বিজ্ঞান','/job-science/'],['আইটি প্রস্তুতি','/it/'],['ভিডিও ক্লাস (ফ্রি, YouTube-এ)','/videos/']]],
  ['বিগত বছরের প্রশ্ন','পুরো প্রশ্নপত্র, জব সলিউশন',[['বিসিএস (১০ম–৫০তম)','/bcs/'],['ব্যাংক','/exams/?g=bank'],['প্রাথমিক শিক্ষক','/exams/?g=primary'],['অন্য সরকারি চাকরি','/exams/?g=other']]],
  ['অনুশীলন ও খেলা','রোজের প্রশ্ন, বন্ধুর সঙ্গে পরীক্ষা',[['আজকের প্রশ্ন','/today/'],['মুখোমুখি: বন্ধুর সঙ্গে পরীক্ষা','/challenge/'],['দলের পরীক্ষা','/group/'],['চাকরির গেম','/game/'],['ভুলের খাতা','/account/mistakes/']]],
  ['লিখিত ও ভাইবা','প্রিলির পরের ধাপ',[['লিখিত পরীক্ষার প্রস্তুতি','/written/'],['ভাইবার প্রস্তুতি','/viva/']]],
@@ -26,7 +26,7 @@ var FOOT=[['সাধারণ জিজ্ঞাসা','/home-old/#faq'],['য
 var SCI='sound light heat electricity magnet matter acid air water earth food plants biology genetics human-body disease measure metals modern polymer make science'.split(' ');
 var DOOR=[
  [/^\/(plan|running|petrobangla|prep|pilot|custom)\//,'রুটিন','/plan/bcsf/'],
- [/^\/(subject|topic|job-science|it)\//,'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
+ [/^\/(subject|topic|job-science|it|videos)\//,'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
  [new RegExp('^/('+SCI.join('|')+')/'),'বিষয়ভিত্তিক প্রস্তুতি','/subject/'],
  [/^\/(exams|bcs|jobs|questions)\//,'বিগত বছরের প্রশ্ন','/exams/'],
  [/^\/(today|group|challenge|c|game)\//,'অনুশীলন ও খেলা','/today/'],

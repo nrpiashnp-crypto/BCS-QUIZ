@@ -84,6 +84,20 @@ function topicRow(t){var s=SUB[t[2]]||['',''];
 function examRow(x){return '<li><a class="r" href="'+esc(x[1])+'">'+esc(x[0])+'<small>'+(x[2]==='b'?'বিসিএস প্রিলি':'চাকরির পরীক্ষা')+', পুরো প্রশ্নপত্র</small></a></li>'}
 function qRow(r,k){var o={};try{o=JSON.parse(r[4])}catch(e){}
   return '<li><button class="r" type="button" aria-expanded="false" data-k="'+k+'"><i class="cv" aria-hidden="true"></i>'+esc(o.q)+'<small>'+esc(r[3])+'</small></button><div class="qa" hidden></div></li>'}
+// ভিডিও (ঘ-১খ): /videos/data.json ছোট, একবার আনা; শিরোনামে খোঁজার সব শব্দ থাকলে মেলে। চাপলে YouTube-এ নতুন ট্যাবে
+var V=null;
+function vids(){
+  if(V)return Promise.resolve(V);
+  return fetch('/videos/data.json').then(function(r){return r.ok?r.json():{}}).then(function(j){
+    V=(j.items||[]).filter(function(v){return v&&/^[A-Za-z0-9_-]{11}$/.test(v[0])}).map(function(v){return [v,LQ.norm(v[1])]});return V
+  },function(){V=[];return V});
+}
+function vmatch(q){
+  if(!V||!V.length)return [];
+  var qs=[LQ.norm(q)];if(LQ.isLatin(q)){var b=LQ.toBn(q);if(b)qs.push(LQ.norm(b))}
+  return V.filter(function(x){return qs.some(function(n){var ws=n.split(/\s+/).filter(Boolean);return ws.length&&ws.every(function(w){return x[1].indexOf(w)>=0})})}).map(function(x){return x[0]}).slice(0,20);
+}
+function vidRow(v){return '<li><a class="r" href="https://www.youtube.com/watch?v='+v[0]+'" target="_blank" rel="noopener">'+esc(v[1])+'<small>ভিডিও, YouTube-এ দেখুন ↗</small></a></li>'}
 function sheetRow(r){var p=r[0].split(':');
   return '<li><a class="r" href="/read/?s='+encodeURIComponent(p[1]||r[2])+'&p='+encodeURIComponent(p.slice(2).join(':'))+'">'+esc(r[3])+'<small>'+esc(r[4])+'…</small></a></li>'}
 function group(title,rows,show,fn,id){
@@ -115,11 +129,12 @@ function render(q,loc,res,err){
   }
   h+=group('টপিক',top,3,topicRow,'gt');
   h+=group('পরীক্ষা',ex,2,examRow,'gx');
+  var vs=vmatch(q);h+=group('ভিডিও',vs,2,vidRow,'gv');
   if(res&&res.wide&&qs.length)h+='<p class="note">পুরো কথাটা একসাথে মেলেনি, তাই আলাদা শব্দ ধরে খুঁজেছি।</p>';
   h+=group('বিগত প্রশ্ন',qs,5,qRow,'gq');
   h+=group('লেকচার শিটে',sh,3,sheetRow,'gs');
   if(err)h+='<p class="note">'+(err==='off'?'নেট নেই, তাই বিগত প্রশ্ন আর শিটের ভেতরে খোঁজা যায়নি। টপিক আর পরীক্ষার ফল ওপরে।':err==='short'?'প্রশ্নের ভেতরে খুঁজতে অন্তত ৩ অক্ষর লিখুন।':'প্রশ্নের ভেতরে খোঁজা এখন যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।')+'</p>';
-  if(!h||(!best&&!qs.length&&!sh.length&&!err)){
+  if(!h||(!best&&!qs.length&&!sh.length&&!vs.length&&!err)){
     h='<div class="none"><p><b>“'+esc(q)+'” লিখে কিছু পাওয়া যায়নি।</b></p><p>বানান বদলে বা শুধু মূল শব্দটা লিখে দেখুন। বিষয় ধরে দেখতে চাইলে <a href="/subject/">সব বিষয়</a>।</p></div>'+h;
   }
   out.innerHTML=h;
@@ -139,7 +154,7 @@ out.addEventListener('click',function(e){
 function go(q){
   q=String(q||'').trim();if(!q){out.innerHTML='';return}
   var my=++SEQ;
-  idx().then(function(P){
+  Promise.all([idx(),vids()]).then(function(){
     if(my!==SEQ)return;
     var loc=LQ.find(P,q,12);
     render(q,loc,null);
