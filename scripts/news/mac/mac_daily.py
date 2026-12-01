@@ -281,6 +281,21 @@ def _beat(rid: str, where: str, n: int, ok: bool = True, note: str = "") -> None
         pass
 
 
+def collect_pool() -> None:
+    """দ-১৪৪: ঘণ্টার ভাণ্ডারে নতুন শিরোনাম তোলা (pool.py collect; রিপোর্টার রাশেদ; AI নেই)।
+    দ-১১০-এ এই ডাক বাদ পড়েছিল — ভাণ্ডার শুধু হাতে চালালে ভরত, তাই ১/১২-এ ০২:০৯-এর পরে নতুন খবর আসেনি।
+    কোনো ভুলে হালনাগাদ থামে না (ভাণ্ডারে আগে যা আছে তা দিয়েই চলে)।"""
+    try:
+        r = sh(sys.executable, str(REPO / "scripts/news/pool.py"), "collect", cwd=REPO, check=False, timeout=900)
+        line = ((r.stdout or "").strip().splitlines() or [""])[-1]
+        if r.returncode != 0:
+            log(f"ভাণ্ডারে তোলা গেল না (শেষ-কোড {r.returncode}); আগের শিরোনাম দিয়েই হালনাগাদ")
+        elif line:
+            log(line)
+    except Exception as e:  # noqa: BLE001
+        log(f"ভাণ্ডারে তোলা গেল না: {e.__class__.__name__}")
+
+
 def hourly_update(now: dt.datetime, state: dict) -> bool:
     """দ-১১০: সকাল থেকে প্রতি ঘণ্টায় আজকের দিনে শুধু নতুন খবর জোড়া → যাচাই → Mac-এ কমিট (push নয়; খেপ-ফটক পাঠায়)।
     True = নতুন কমিট হলো। হাতে বানানো দিন, খসড়া-অপেক্ষার দিন বা MANUAL থাকলে কিছু নয়।"""
@@ -290,6 +305,7 @@ def hourly_update(now: dt.datetime, state: dict) -> bool:
     st = state.get(ds, {})
     if st.get("status") in ("draft", "rejected"):
         return False
+    collect_pool()                                       # দ-১৪৪: আগে ভাণ্ডার ভরা, তারপর হালনাগাদ
     if _news_dirty():
         reset_news()                                     # আগের ভাঙা চালানোর আধা-লেখা কিছু যেন কমিটে না ঢোকে
     code = run_update(ds)

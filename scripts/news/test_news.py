@@ -1358,7 +1358,9 @@ class HourlyCycle(unittest.TestCase):
                         mock.patch.object(self.M, "run_update", side_effect=self.fake_update),
                         mock.patch.object(self.M, "build_site"), mock.patch.object(self.M, "log"),
                         mock.patch.object(self.M, "day_errors", side_effect=lambda d: ["নকল ভুল"] if self.fail_check else []),
-                        mock.patch.object(self.M, "ship_stock")]
+                        mock.patch.object(self.M, "ship_stock"),
+                        mock.patch.object(self.M, "collect_pool", side_effect=self.fake_collect)]
+        self.collects = 0
         for p in self.patches:
             p.start()
         self.addCleanup(lambda: [p.stop() for p in self.patches])
@@ -1374,6 +1376,31 @@ class HourlyCycle(unittest.TestCase):
         day["partial"] = True
         f.write_text(json.dumps(day, ensure_ascii=False))
         return 0
+
+    def fake_collect(self):
+        self.collects += 1
+
+    def test_hourly_fills_pool_first(self):
+        """দ-১৪৪: প্রতি ঘণ্টার হালনাগাদের আগে ভাণ্ডারে তোলা হয়; সকাল ৬টার আগে বা খসড়ার দিনে নয়।"""
+        state = {}
+        self.M.hourly_update(self.at(2, 5), state)
+        self.assertEqual(self.collects, 0)
+        for h in (7, 8, 9):
+            self.M.hourly_update(self.at(2, h), state)
+        self.assertEqual(self.collects, 3)
+        self.M.hourly_update(self.at(3, 9), {"2026-12-03": {"status": "draft"}})
+        self.assertEqual(self.collects, 3)
+
+    def test_collect_pool_failure_does_not_stop(self):
+        """দ-১৪৪: pool.py ভাঙলেও collect_pool ব্যতিক্রম ছোড়ে না।"""
+        self.patches[-1].stop()
+        self.patches.pop()
+        with mock.patch.object(self.M, "sh", side_effect=OSError("নকল")):
+            self.M.collect_pool()
+        r = subprocess.CompletedProcess([], 1, "", "x")
+        with mock.patch.object(self.M, "sh", return_value=r) as m:
+            self.M.collect_pool()
+            self.assertIn("collect", m.call_args.args)
 
     def commits(self):
         r = subprocess.run(["git", "log", "--format=%s"], cwd=self.repo, capture_output=True, text=True)
