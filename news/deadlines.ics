@@ -507,6 +507,28 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-11-26-7671fe@lyannabooks.com
+DTSTAMP:20261201T000000Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:আবেদনের শেষ দিন: কর কমিশন
+ ারের কার্যালয়\, কর অঞ্চল-৯\, ঢ
+ াকা · প্রধান সহকারী + আরও ১টা 
+ পদ (১১ পদ)
+URL:https://lyannabooks.com/circular/2026-11-26-7671fe/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-26-7671fe/\nমূল নোটিশ: https://tax9.teletalk.com.bd
+ /docs/TAX920261126.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
+ মিশনারের কার্যালয়\, কর অঞ্চল
+ -৯\, ঢাকা
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-11-16-fb6c4e@lyannabooks.com
 DTSTAMP:20261119T000000Z
 DTSTART;VALUE=DATE:20261221
