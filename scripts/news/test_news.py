@@ -127,6 +127,45 @@ class Verify(unittest.TestCase):
         self.assertIsNone(shared_run("এক দুই তিন চার পাঁচ ছয় সাত ভিন্ন", src))
 
 
+class RankAndTemplate(unittest.TestCase):
+    """দ-১১৪ (২/১২): পদবি উৎসে না থাকলে তথ্য বাদ; "/"-ওয়ালা ছাঁচের ঘর-নাম বাদ বা আটকানো।"""
+
+    def texts(self):
+        return [{"domain": "a.com", "text": "State Minister for Foreign Affairs Shama Obaed spoke on water sharing."},
+                {"domain": "prothomalo.com", "text": "পররাষ্ট্র প্রতিমন্ত্রী শামা ওবায়েদ পানির হিস্যা নিয়ে কথা বলেন।"}]
+
+    def fact(self, label):
+        return {"label": label, "value": "শামা ওবায়েদ",
+                "evidence": [{"src": 0, "quote": "Shama Obaed spoke"}, {"src": 1, "quote": "শামা ওবায়েদ পানির"}]}
+
+    def test_rank_in_source_kept(self):
+        it = {"title": "পানির হিস্যা", "short": "", "detail": "", "facts": [self.fact("পররাষ্ট্র প্রতিমন্ত্রী")]}
+        check_item(it, self.texts())
+        self.assertEqual(len(it["facts"]), 1)
+
+    def test_rank_not_in_source_dropped(self):
+        it = {"title": "পানির হিস্যা", "short": "", "detail": "", "facts": [self.fact("পররাষ্ট্র উপদেষ্টা")]}
+        check_item(it, self.texts())
+        self.assertEqual(it["facts"], [])
+
+    def test_plain_label_unaffected(self):
+        it = {"title": "পানির হিস্যা", "short": "", "detail": "", "facts": [self.fact("বক্তা")]}
+        check_item(it, self.texts())
+        self.assertEqual(len(it["facts"]), 1)
+
+    def test_template_label(self):
+        import quality
+        it = {"facts": [{"label": "ম্যাচ/চুক্তির সাল", "value": "১৯৯৬"}, {"label": "ক", "value": "১"},
+                        {"label": "খ", "value": "২"}, {"label": "গ", "value": "৩"}]}
+        quality.polish(it)
+        self.assertEqual([f["label"] for f in it["facts"]], ["ক", "খ", "গ"])
+        it2 = {"title": "ক", "short": "খ", "detail": "গ", "exam_point": "১৯৯৬ সালের চুক্তি।",
+               "facts": [{"label": "ম্যাচ/চুক্তির সাল", "value": "১৯৯৬"}, {"label": "ক", "value": "১"}, {"label": "খ", "value": "২"}],
+               "sources": [{"name": "ক", "url": "https://a.com/1"}, {"name": "খ", "url": "https://b.com/2"}]}
+        quality.polish(it2)
+        self.assertTrue(any("ছাঁচ" in x for x in quality.item_problems(it2)))
+
+
 class Pages(unittest.TestCase):
     """/news/ স্থির পাতা: ডেটা-ফাইল থেকে HTML, ইন্টারনেট ছাড়া।"""
 
