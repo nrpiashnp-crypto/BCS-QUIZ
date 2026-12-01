@@ -67,9 +67,57 @@ def _hide(text: str) -> str:
     return text.replace(tok, "***") if tok else text
 
 
-def fetch(repo: Path) -> bool:
+# git মাঝপথে থামলে (সময় শেষে বন্ধ করা, Mac ঘুম, ইন্টারনেট পড়া) .git-এ তালা-ফাইল থেকে যায়; তারপর প্রতিটা
+# fetch সঙ্গে সঙ্গে ব্যর্থ হয় আর আগে ভুল করে "GitHub পাওয়া যাচ্ছে না" দেখাত (১/১২/২০২৬: shallow.lock, ৭টা থেকে
+# ১২টা পর্যন্ত খেপ আটকে)। এখন: ১৫ মিনিটের বেশি পুরোনো তালা মোছা নয়, বটের ফোল্ডারের stale-locks/-এ সরানো।
+LOCKS = ("shallow.lock", "index.lock", "HEAD.lock", "config.lock", "packed-refs.lock",
+         "refs/remotes/origin/main.lock", "refs/heads/main.lock")
+STALE_SEC = 15 * 60
+LAST_FETCH_ERR = ""
+
+
+def unstick(repo: Path, now: float | None = None, log=print) -> list[str]:
+    """পুরোনো git-তালা সরানো (মোছা নয়)। ফেরত: কোন কোন তালা সরানো হলো।"""
+    import time
+    now = time.time() if now is None else now
+    moved = []
+    for name in LOCKS:
+        p = repo / ".git" / name
+        try:
+            age = now - p.stat().st_mtime
+        except OSError:
+            continue
+        if age < STALE_SEC:
+            continue                                   # এখনই কোনো git চলছে হতে পারে; ছোঁয়া নয়
+        dest_dir = repo.parent / "stale-locks"
+        try:
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
+            p.rename(dest_dir / f"{stamp}-{name.replace('/', '_')}")
+            moved.append(name)
+        except OSError as e:
+            log(f"পুরোনো git-তালা {name} সরানো গেল না: {e}")
+    if moved:
+        log(f"পুরোনো git-তালা সরানো হলো ({', '.join(moved)}; {int(STALE_SEC / 60)} মিনিটের বেশি পুরোনো) → stale-locks/")
+    return moved
+
+
+def fetch(repo: Path, log=print) -> bool:
+    global LAST_FETCH_ERR
+    unstick(repo, log=log)
     r = _git(repo, "fetch", "-q", "--depth", "30", "origin", "+refs/heads/main:refs/remotes/origin/main")
+    LAST_FETCH_ERR = "" if r.returncode == 0 else _hide((r.stderr or "").strip())[:200]
     return r.returncode == 0
+
+
+def fetch_problem() -> str:
+    """শেষ fetch কেন ব্যর্থ, বাংলায় — তালা, ধীর ইন্টারনেট, না GitHub।"""
+    e = LAST_FETCH_ERR.lower()
+    if ".lock" in e or "unable to create" in e:
+        return f"git-এর তালা আটকে আছে (Mac-এর কপির ভেতরের সমস্যা, GitHub নয়): {LAST_FETCH_ERR[:160]}"
+    if "সময় শেষ" in LAST_FETCH_ERR:
+        return "GitHub থেকে আনতে ৩ মিনিটেও শেষ হলো না (ইন্টারনেট খুব ধীর)"
+    return f"GitHub পাওয়া যাচ্ছে না (ইন্টারনেট বা GitHub): {LAST_FETCH_ERR[:160]}"
 
 
 def _tree(repo: Path, rev: str, path: str) -> str:
@@ -125,8 +173,8 @@ def fresh(repo: Path, log=print) -> str:
     _git(repo, "rebase", "--abort")
     _git(repo, "am", "--abort")
     _clean_owned(repo)
-    if not fetch(repo):
-        log("GitHub থেকে আনা গেল না; বটের কপি যেমন আছে তেমন দিয়েই চলছে (প্রকাশ পরের বার)")
+    if not fetch(repo, log=log):
+        log(f"আনা গেল না: {fetch_problem()}; বটের কপি যেমন আছে তেমন দিয়েই চলছে (প্রকাশ পরের বার)")
         return "local"
     base = _out(repo, "rev-parse", "origin/main")
     head = _out(repo, "rev-parse", "HEAD")
@@ -152,8 +200,8 @@ def ship(repo: Path, log=print) -> str:
         raise LaneError("news/ বা circular/-এ কমিট না হওয়া বদল আছে; আগে কমিট, তারপর প্রকাশ।")
     last = ""
     for i in range(1, TRIES + 1):
-        if not fetch(repo):
-            raise LaneError("GitHub পাওয়া যাচ্ছে না; কাজ Mac-এ জমা থাকল, পরের চালানোয় আবার চেষ্টা।")
+        if not fetch(repo, log=log):
+            raise LaneError(f"{fetch_problem()}; কাজ Mac-এ জমা থাকল, পরের চালানোয় আবার চেষ্টা।")
         base = _out(repo, "rev-parse", "origin/main")
         if not owned_differs(repo, "HEAD", base):
             _git(repo, "checkout", "-q", "-B", "main", base)

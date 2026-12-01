@@ -215,7 +215,7 @@ def neighbours(dates: list[str], date: str):
     return (dates[i + 1] if i + 1 < len(dates) else None), (dates[i - 1] if i else None)
 
 
-SLOT_HOURS = (7, 9, 14, 18, 22)     # সাইটে ওঠার ৫ খেপ (slots.py-র সঙ্গে মিল)
+SLOT_HOURS = (6, 14, 22)     # সাইটে ওঠার ৩ খেপ, ৮ ঘণ্টা পরপর (slots.py-র সঙ্গে মিল)
 
 
 def _hour_bn(h: int) -> str:
@@ -231,7 +231,7 @@ def slot_label(updated: str) -> str:
     except ValueError:
         return ""
     slot = next((x for x in SLOT_HOURS if x * 60 >= h * 60 + m), None)
-    if slot is None:                                   # রাত ১০টার পরে → পরের দিন সকাল ৭টা
+    if slot is None:                                   # রাত ১০টার পরে → পরের দিন সকাল ৬টা
         d, slot = d + dt.timedelta(days=1), SLOT_HOURS[0]
     return f"{_short(d.isoformat())}, {_hour_bn(slot)}"
 
@@ -637,7 +637,7 @@ def issue_landing(data: dict, idx: list[dict], months: list[str], fresh: dict | 
         h.append('<h2 class="sh">মাসের গুরুত্বপূর্ণ সংবাদ</h2>\n<ul class="days">\n')
         h.extend(f'<li><a href="{month_path(m)}">{esc(mlabel(m))}</a></li>\n' for m in months)
         h.append("</ul>\n")
-    h.append('<p class="ft5">দিনে ৫ বার হালনাগাদ: সকাল ৭টা, ৯টা, দুপুর ২টা, সন্ধ্যা ৬টা, রাত ১০টা</p>\n')   # Fable-২ দফা ৯
+    h.append('<p class="ft5">দিনে ৩ বার হালনাগাদ: সকাল ৬টা, দুপুর ২টা, রাত ১০টা</p>\n')   # Fable-২ দফা ৯
     h.append(foot())
     return "".join(h)
 
