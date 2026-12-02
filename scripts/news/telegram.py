@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue  # noqa: E402
 
 SITE = "https://lyannabooks.com"
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) LyannaNewsBot/1.0"
 KEYDIR = Path(os.environ.get("LYANNA_KEYDIR", Path.home() / ".lyanna"))
 SEND_AT = (7, 0)        # এর পরের প্রথম খেপে পাঠানো
 ALERT_AT = (7, 30)      # এর পরেও সংখ্যা না উঠলে সতর্কবার্তা
@@ -65,7 +66,9 @@ def send(text: str, token: str, chat: str, timeout: int = 20) -> tuple[bool, str
 
 def live(date: str, timeout: int = 15) -> bool:
     try:
-        with urllib.request.urlopen(f"{SITE}/news/issue/{date}.json", timeout=timeout) as r:
+        # ০২/১২/২০২৬: Cloudflare "Python-urllib" পরিচয়ে 403 দেয় → বট ভাবত সংখ্যা ওঠেনি (ভুল সতর্কতা, বার্তা যেত না)
+        req = urllib.request.Request(f"{SITE}/news/issue/{date}.json", headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status == 200 and json.loads(r.read().decode("utf-8")).get("date") == date
     except Exception:  # noqa: BLE001
         return False
