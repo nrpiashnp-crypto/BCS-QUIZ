@@ -399,6 +399,28 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-11-26-804ff0@lyannabooks.com
+DTSTAMP:20261201T000000Z
+DTSTART;VALUE=DATE:20261215
+DTEND;VALUE=DATE:20261216
+SUMMARY:আবেদনের শেষ দিন: জেলা প্র
+ শাসকের কার্যালয় (রাজস্ব শাখ
+ া)\, চট্টগ্রাম · ড্রাফটম্যান + 
+ আরও ৭টা পদ (৭৪ পদ)
+URL:https://lyannabooks.com/circular/2026-11-26-804ff0/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-26-804ff0/\nমূল নোটিশ: http://dcctg.teletalk.com.bd
+ /docs/Re_Circular_2026.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: জেল
+ া প্রশাসকের কার্যালয় (রাজস্
+ ব শাখা)\, চট্টগ্রাম
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-11-15-4a7472@lyannabooks.com
 DTSTAMP:20261117T000000Z
 DTSTART;VALUE=DATE:20261217
@@ -460,6 +482,26 @@ ACTION:DISPLAY
 DESCRIPTION:কাল আবেদনের শেষ দিন: বাং
  লাদেশ পেট্রোলিয়াম কর্পোরেশ
  ন
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-11-16-2b90de@lyannabooks.com
+DTSTAMP:20261201T000000Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:আবেদনের শেষ দিন: পল্লী উন
+ ্নয়ন একাডেমী\, বগুড়া · চিত্র 
+ শিল্পী + আরও ১২টা পদ (১৬ পদ)
+URL:https://lyannabooks.com/circular/2026-11-16-2b90de/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-16-2b90de/\nমূল নোটিশ: https://alljobs.teletalk.com
+ .bd/media/public/uploads/governments/jobs/advertisement-1796093463674.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: পল্
+ লী উন্নয়ন একাডেমী\, বগুড়া
 TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
@@ -632,6 +674,50 @@ BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:কাল আবেদনের শেষ দিন: কর প
  রিদর্শন পরিদপ্তর
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-11-24-c889c5@lyannabooks.com
+DTSTAMP:20261202T000000Z
+DTSTART;VALUE=DATE:20261222
+DTEND;VALUE=DATE:20261223
+SUMMARY:আবেদনের শেষ দিন: কর কমিশন
+ ারের কার্যালয়\, কর অঞ্চল-সিল
+ েট · কম্পিউটার অপারেটর + আরও 
+ ৫টা পদ (৩৬ পদ)
+URL:https://lyannabooks.com/circular/2026-11-24-c889c5/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-24-c889c5/\nমূল নোটিশ: http://syltax.teletalk.com.b
+ d/docs/20261124.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
+ মিশনারের কার্যালয়\, কর অঞ্চল
+ -সিলেট
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-11-30-601c1c@lyannabooks.com
+DTSTAMP:20261202T000000Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20261224
+SUMMARY:আবেদনের শেষ দিন: কর কমিশন
+ ারের কার্যালয়\, কর অঞ্চল-২৩\, 
+ ঢাকা · কম্পিউটার অপারেটর + আর
+ ও ৬টা পদ (৬৩ পদ)
+URL:https://lyannabooks.com/circular/2026-11-30-601c1c/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-11-30-601c1c/\nমূল নোটিশ: https://tax23.teletalk.com.b
+ d/tax23_2026/docs/TAX2320261130.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
+ মিশনারের কার্যালয়\, কর অঞ্চল
+ -২৩\, ঢাকা
 TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
