@@ -438,6 +438,11 @@ def masik_index(all_m: dict) -> str:
 
 
 ISSUE_CSS = """
+.pbx{display:flex;gap:10px;margin:0 0 16px}
+.pb{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:16px;line-height:1.2;white-space:nowrap;text-align:center;text-decoration:none;box-sizing:border-box}
+.pb.p1{background:#13294b;color:#fff}
+.pb.p2{background:#fff;color:#13294b;border:1.5px solid #13294b}
+@media (min-width:960px){.pbx{max-width:640px;margin:0 auto 18px}}
 .dz{box-sizing:border-box;padding:4px 0 8px;margin:0 0 14px;border-bottom:1px solid #e6d3d9;text-align:center}
 .dz h1{font-family:inherit;font-weight:700;font-size:34px;line-height:1.1;color:#13294b;margin:0}
 .dz p{margin:2px 0 0;font-size:13px;line-height:1.5;color:#5d5a55}
@@ -471,6 +476,7 @@ PORAMORSHO: list[dict] = []   # build_all ভরে: অনুমোদিত �
 ISSUES: list[str] = []    # build_all ভরে: যে তারিখের সংখ্যা আছে (নতুন আগে)
 ICS = [False]            # build_all ভরে: /news/deadlines.ics আছে কি না
 EPAPER: dict[str, str] = {}  # build_all ভরে: খবরের দিন → ই-পেপারের সংখ্যার দিন (দ-১৩৬)
+EPAPER_PDF: set[str] = set()  # build_all ভরে: যে সংখ্যার PDF আছে (পিয়াস ০২/১২: প্রথম পাতায় "পেপার পড়ুন" + "PDF ডাউনলোড")
 
 
 def issue_path(date: str) -> str:
@@ -494,6 +500,17 @@ def latest_block(data: dict, fresh: dict | None) -> str:
     lines = "".join(f"<span>{esc(x['title'])}</span>" for x in got)
     return (f'<a class="sl" href="{day_path(fresh["date"])}"><b>সর্বশেষ</b>{lines}'
             '<i>আজকের পাতা →</i></a>\n')
+
+
+def paper_buttons(date: str, nd: str) -> str:
+    """পিয়াস (০২/১২/২০২৬): দৈনিক লিয়ানার প্রথম পাতায় চোখে পড়ার মতো দুই বোতাম — পেপার পড়ুন, PDF ডাউনলোড।
+    (আগে দ-১৩৬-এ দরজা শুধু দিনের পাতার নিচে ছিল; পাঠক খুঁজে পাচ্ছিলেন না।)"""
+    if EPAPER.get(nd) != date:
+        return ""
+    b = [f'<a class="pb p1" href="/news/epaper/{date}/">পেপার পড়ুন</a>']
+    if date in EPAPER_PDF:
+        b.append(f'<a class="pb p2" href="/news/epaper/{date}/dainik-lyanna-{date}.pdf" download>PDF ডাউনলোড</a>')
+    return f'<nav class="pbx" aria-label="ই-পেপার">{"".join(b)}</nav>\n'
 
 
 def issue_body(data: dict, fresh: dict | None = None) -> str:
@@ -581,7 +598,8 @@ def issue_body(data: dict, fresh: dict | None = None) -> str:
             + (f'<p>হালনাগাদ: {slot_label(fresh.get("updated"))}</p>'      # চলতি দিন থাকলে "খবর"-এর লাইনের জায়গায় (মাস্টহেড ≤৯৬px)
                if latest and fresh and slot_label(fresh.get("updated")) else f'<p>{_short(nd)}-এর খবর</p>')
             + '</header>\n'
-            f'<div class="dg"><div class="l">{"".join(L)}</div><div class="r">{"".join(R)}</div></div>\n')
+            + paper_buttons(date, nd)
+            + f'<div class="dg"><div class="l">{"".join(L)}</div><div class="r">{"".join(R)}</div></div>\n')
 
 
 def issue_page(data: dict, path: str | None = None) -> str:
@@ -789,6 +807,8 @@ def build_all(news_dir: Path | None = None, site_root: Path | None = None) -> li
         nd_date = (read_json(p).get("news_date") or p.stem)
         if (nd / "day" / f"{nd_date}.json").exists():
             EPAPER[nd_date] = p.stem
+    EPAPER_PDF.clear()
+    EPAPER_PDF.update(d.name for d in (nd / "epaper").glob("????-??-??") if (d / f"dainik-lyanna-{d.name}.pdf").exists())
     days = {}
     for d in dates:
         f = nd / "day" / f"{d}.json"

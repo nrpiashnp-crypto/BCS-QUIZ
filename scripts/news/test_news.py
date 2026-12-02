@@ -928,7 +928,9 @@ class IssueTest(unittest.TestCase):
             self.assertIn('<th scope="row">', ep)
             day = (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8")
             self.assertIn('href="/news/epaper/2026-11-27/">ই-পেপার রূপে →', day)
-            self.assertNotIn("epaper", (nd / "index.html").read_text(encoding="utf-8"))   # প্রথম পাতায় দরজা নয়
+            first = (nd / "index.html").read_text(encoding="utf-8")                # পিয়াস ০২/১২: প্রথম পাতায় পেপারের বোতাম
+            self.assertIn('href="/news/epaper/2026-11-27/">পেপার পড়ুন', first)
+            self.assertNotIn("PDF ডাউনলোড", first)                              # PDF না থাকলে ডাউনলোড-বোতাম নেই
             iss = json.loads((nd / "issue" / "2026-11-27.json").read_text(encoding="utf-8"))
             d26 = json.loads((nd / "day" / "2026-11-26.json").read_text(encoding="utf-8"))
             d26["top"][0]["title"] = "বর্ষ ১ · সংখ্যা [ক্রম]"
@@ -937,6 +939,7 @@ class IssueTest(unittest.TestCase):
             (nd / "epaper" / "2026-11-27" / "dainik-lyanna-2026-11-27.pdf").write_bytes(b"%PDF")
             build_pages.build_all(nd, root)
             self.assertIn("PDF নামান", (nd / "epaper" / "2026-11-27" / "index.html").read_text(encoding="utf-8"))
+            self.assertIn('href="/news/epaper/2026-11-27/dainik-lyanna-2026-11-27.pdf" download>PDF ডাউনলোড', (nd / "index.html").read_text(encoding="utf-8"))
 
     def test_poramorsho_page(self):
         """দ-১৩০: ✅ কার্ড ৩টার কম হলে পাতা-দরজা নেই; ৩টা হলে পাতা (নাম, ক্যাডার, সারাংশ, মূল পোস্ট নতুন ট্যাবে) আর দরজা।"""
