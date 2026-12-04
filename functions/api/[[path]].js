@@ -1546,15 +1546,23 @@ const DIAG_DEF = {'pb-start': {neg: 0.25, bands: [60, 80], conf: 1, pin: 1, repo
 // রোজকার পরীক্ষা (site-needs.md §৫): সপ্তাহ ধরে সেট pb-w1…pb-w8 (LY Course বানায়, ছাঁচ pb-start-এর মতো, প্রতিটি দিন এক ভাগ, ভাগে date)।
 // নিয়ম pb-start-এর (−০.২৫, নিশ্চিত/আন্দাজ, None শেষে), শুধু "সমস্যার তালিকা" নয়। পাতা /plan/pb/?w=<সপ্তাহ>।
 const PB_WEEK = /^pb-w([1-9]|1[0-2])$/;
+/* লিয়ানার নিজের মেয়াদের কোর্স (LY Office, ২০২৬-১২-০৪; পিয়াসের সিদ্ধান্ত ৩-৪/১২): সাব-রেজিস্ট্রার csr, বাংলাদেশ ব্যাংক এডি cbb, এনএসআই এডি cns।
+   সেট csr-w1…w9 (Lyanna_data pilot/custom-plan/sets/, make_prep_course.py), প্রতিটি সেটে ৫-৮ ভাগ = ৬১ পরীক্ষার কয়েকটি, ভাগে তারিখ নেই।
+   মেয়াদ (৩০/৪৫/৬০/৭৫) আর দিনের তালিকা সার্ভারে নয়, পাতার plan/<sr|bb|nsi>/course.json-এ; সার্ভার শুধু ক্রম মানায়
+   (আগের ভাগ শেষ না হলে পরেরটা বন্ধ, সপ্তাহ ২-এর আগে সপ্তাহ ১-এর শেষ ভাগ)। পেট্রোবাংলার দল/মেরিটোর কোনো নিয়ম এখানে খাটে না। */
+const CRS_WEEK = /^c(sr|bb|ns)-w([1-9])$/;
+const CRS_NAME = {sr: 'সাব-রেজিস্ট্রার', bb: 'বাংলাদেশ ব্যাংক এডি', ns: 'এনএসআই এডি'};
+const CRS_PAGE = {sr: 'sr', bb: 'bb', ns: 'nsi'};
+const CRS_DEF = {neg: 0.5, bands: [60, 80], conf: 1, pin: 1};
 // pb-x = মেরিটোর বাড়তি মডেল টেস্ট (৯-১৩ জানুয়ারি), নিয়ম সপ্তাহের সেটের মতোই
-const diagDef = id => DIAG_DEF[id] || (PB_WEEK.test(id) || id === 'pb-x' ? (({report, ...x}) => x)(DIAG_DEF['pb-start']) : {});
-const diagKnown = id => DIAG_KNOWN[id] || (PB_WEEK.test(id) ? 'পেট্রোবাংলা · সপ্তাহ ' + id.slice(4) : id === 'pb-x' ? 'পেট্রোবাংলা · বাড়তি মডেল টেস্ট' : '');
+const diagDef = id => DIAG_DEF[id] || (CRS_WEEK.test(id) ? CRS_DEF : PB_WEEK.test(id) || id === 'pb-x' ? (({report, ...x}) => x)(DIAG_DEF['pb-start']) : {});
+const diagKnown = id => DIAG_KNOWN[id] || (CRS_WEEK.test(id) ? CRS_NAME[CRS_WEEK.exec(id)[1]] + ' · সপ্তাহ ' + id.slice(-1) : PB_WEEK.test(id) ? 'পেট্রোবাংলা · সপ্তাহ ' + id.slice(4) : id === 'pb-x' ? 'পেট্রোবাংলা · বাড়তি মডেল টেস্ট' : '');
 // সেট → পাইলট ব্যাচ (উপস্থিতি আর CSV-তে কোড P01… দেখাতে; নাম নয়)
 const diagPilot = id => /^pb-/.test(id) ? 'petrobangla-1' : '';
 const DAYRE = /^\d{4}-\d{2}-\d{2}$/;
 /* আগের দিনের পরীক্ষা (PIASH, ২০২৬-১১-০৬): একটা ভাগ খোলে তার তারিখ এলে আর আগের দিনের পরীক্ষা শেষ হলে (সময় শেষে বন্ধ হলেও শেষ ধরা)।
    সেটের ভেতরে আগের ভাগ; সপ্তাহের প্রথম ভাগের আগেরটা আগের সপ্তাহের শেষ ভাগ (pb-w1-এর আগে pb-start)। আগের সেট না থাকলে শর্ত নেই। */
-const prevSet = id => { const w = PB_WEEK.exec(id); return w ? (w[1] === '1' ? 'pb-start' : 'pb-w' + (+w[1] - 1)) : ''; };
+const prevSet = id => { const k = CRS_WEEK.exec(id); if (k) return k[2] === '1' ? '' : 'c' + k[1] + '-w' + (+k[2] - 1); const w = PB_WEEK.exec(id); return w ? (w[1] === '1' ? 'pb-start' : 'pb-w' + (+w[1] - 1)) : ''; };
 // sch = মেরিটোর সূচি: শুধু-নতুনদের ভাগ (only) পাইলটের "আগের দিনের পরীক্ষা"-র হিসাবে আসে না
 async function diagPrev(db, c, p, uid, sch) {
   const skip = cc => sch ? meritoMap(cc, sch).only : new Set();
@@ -1594,7 +1602,7 @@ function diagCheck(c) {
     nos.add(p.no);
     if (!Number.isInteger(p.mins) || p.mins < 1 || p.mins > 120) err.push('ভাগ ' + p.no + ': mins ১-১২০');
     if (!Array.isArray(p.subjects) || !p.subjects.length || p.subjects.some(x => !sids.has(x))) err.push('ভাগ ' + p.no + ': subjects সেটের বিষয় থেকে');
-    if (!Array.isArray(p.qs) || p.qs.length < 1 || p.qs.length > 80) err.push('ভাগ ' + p.no + ': qs-এ ১-৮০টি প্রশ্ন');
+    if (!Array.isArray(p.qs) || p.qs.length < 1 || p.qs.length > 100) err.push('ভাগ ' + p.no + ': qs-এ ১-১০০টি প্রশ্ন');
     for (const q of p.qs || []) { if (!QID.test(q)) err.push('ভাগ ' + p.no + ': প্রশ্ন-আইডি ঠিক নয় ' + q); else if (seen.has(q)) err.push('প্রশ্ন দুবার: ' + q); seen.add(q); }
     if (p.date != null && !DAYRE.test(String(p.date))) err.push('ভাগ ' + p.no + ': date হবে YYYY-MM-DD');
   }
@@ -1934,6 +1942,7 @@ async function diag(path, req, url, env, db, u) {
     if (grp === 'merito' && sid === 'pb-start') out.mx = await meritoMine(db, sch, u.id, today);
     // শিটের লিংক শুধু লগইন করা শিক্ষার্থীর জন্য
     if (pb) { out.sheets = await diagSheets(db, true); out.tsheets = await rdTopics(db); }
+    else if (CRS_WEEK.test(sid)) out.sheets = await diagSheets(db, true);
     if (out.rep) {
       const nt = await db.prepare('SELECT txt, pub, ts FROM diag_note WHERE sid = ? AND uid = ?').bind(sid, u.id).first();
       if (nt && (nt.pub || as)) out.note = {txt: nt.txt, ts: nt.ts, pub: nt.pub};
@@ -2973,8 +2982,8 @@ async function here(req, db, u) {
   return json({ok: true});
 }
 // সেটের পাতা: pb-start → /plan/pb/, pb-w3 → /plan/pb/?w=3
-const setUrl = sid => { const w = /^([a-z0-9]+)-w(\d+)$/.exec(sid); if (w) return '/plan/' + w[1] + '/?w=' + w[2]; const st = /^([a-z0-9]+)-start$/.exec(sid); return st ? '/plan/' + st[1] + '/' : '/plan/'; };
-const nextSet = sid => { if (sid === 'pb-start') return 'pb-w1'; const w = PB_WEEK.exec(sid); return w ? 'pb-w' + (+w[1] + 1) : ''; };
+const setUrl = sid => { const k = CRS_WEEK.exec(sid); if (k) return '/plan/' + CRS_PAGE[k[1]] + '/?w=' + k[2]; const w = /^([a-z0-9]+)-w(\d+)$/.exec(sid); if (w) return '/plan/' + w[1] + '/?w=' + w[2]; const st = /^([a-z0-9]+)-start$/.exec(sid); return st ? '/plan/' + st[1] + '/' : '/plan/'; };
+const nextSet = sid => { const k = CRS_WEEK.exec(sid); if (k) return +k[2] < 9 ? 'c' + k[1] + '-w' + (+k[2] + 1) : ''; if (sid === 'pb-start') return 'pb-w1'; const w = PB_WEEK.exec(sid); return w ? 'pb-w' + (+w[1] + 1) : ''; };
 // নিজের সর্বশেষ সেটে আজ কোন ভাগ দেওয়ার আছে (diag/me-র তালার নিয়মেই; পরীক্ষক নয়, সাধারণ নিয়ম)
 async function todayPart(db, u, now) {
   const last = await db.prepare('SELECT sid FROM diag_att WHERE uid = ? ORDER BY ts DESC LIMIT 1').bind(u.id).first();
