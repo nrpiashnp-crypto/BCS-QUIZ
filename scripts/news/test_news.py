@@ -127,6 +127,45 @@ class Verify(unittest.TestCase):
         self.assertIsNone(shared_run("এক দুই তিন চার পাঁচ ছয় সাত ভিন্ন", src))
 
 
+class RankAndTemplate(unittest.TestCase):
+    """দ-১১৪ (২/১২): পদবি উৎসে না থাকলে তথ্য বাদ; "/"-ওয়ালা ছাঁচের ঘর-নাম বাদ বা আটকানো।"""
+
+    def texts(self):
+        return [{"domain": "a.com", "text": "State Minister for Foreign Affairs Shama Obaed spoke on water sharing."},
+                {"domain": "prothomalo.com", "text": "পররাষ্ট্র প্রতিমন্ত্রী শামা ওবায়েদ পানির হিস্যা নিয়ে কথা বলেন।"}]
+
+    def fact(self, label):
+        return {"label": label, "value": "শামা ওবায়েদ",
+                "evidence": [{"src": 0, "quote": "Shama Obaed spoke"}, {"src": 1, "quote": "শামা ওবায়েদ পানির"}]}
+
+    def test_rank_in_source_kept(self):
+        it = {"title": "পানির হিস্যা", "short": "", "detail": "", "facts": [self.fact("পররাষ্ট্র প্রতিমন্ত্রী")]}
+        check_item(it, self.texts())
+        self.assertEqual(len(it["facts"]), 1)
+
+    def test_rank_not_in_source_dropped(self):
+        it = {"title": "পানির হিস্যা", "short": "", "detail": "", "facts": [self.fact("পররাষ্ট্র উপদেষ্টা")]}
+        check_item(it, self.texts())
+        self.assertEqual(it["facts"], [])
+
+    def test_plain_label_unaffected(self):
+        it = {"title": "পানির হিস্যা", "short": "", "detail": "", "facts": [self.fact("বক্তা")]}
+        check_item(it, self.texts())
+        self.assertEqual(len(it["facts"]), 1)
+
+    def test_template_label(self):
+        import quality
+        it = {"facts": [{"label": "ম্যাচ/চুক্তির সাল", "value": "১৯৯৬"}, {"label": "ক", "value": "১"},
+                        {"label": "খ", "value": "২"}, {"label": "গ", "value": "৩"}]}
+        quality.polish(it)
+        self.assertEqual([f["label"] for f in it["facts"]], ["ক", "খ", "গ"])
+        it2 = {"title": "ক", "short": "খ", "detail": "গ", "exam_point": "১৯৯৬ সালের চুক্তি।",
+               "facts": [{"label": "ম্যাচ/চুক্তির সাল", "value": "১৯৯৬"}, {"label": "ক", "value": "১"}, {"label": "খ", "value": "২"}],
+               "sources": [{"name": "ক", "url": "https://a.com/1"}, {"name": "খ", "url": "https://b.com/2"}]}
+        quality.polish(it2)
+        self.assertTrue(any("ছাঁচ" in x for x in quality.item_problems(it2)))
+
+
 class Pages(unittest.TestCase):
     """/news/ স্থির পাতা: ডেটা-ফাইল থেকে HTML, ইন্টারনেট ছাড়া।"""
 
@@ -854,13 +893,13 @@ class IssueTest(unittest.TestCase):
             build_pages.build_all(nd, root)
             self.assertIn("চাকরিপ্রার্থীদের দৈনিক সারসংক্ষেপ", (nd / "index.html").read_text(encoding="utf-8"))
             p27 = (nd / "2026" / "11" / "27" / "index.html").read_text(encoding="utf-8")
-            self.assertIn('<p class="sub upd">হালনাগাদ: ২৭ নভেম্বর, সন্ধ্যা ৬টা</p>', p27)   # দ-১২৯: খেপের সময়, "চলছে" নয়
+            self.assertIn('<p class="sub upd">হালনাগাদ: ২৭ নভেম্বর, রাত ১০টা</p>', p27)   # দ-১২৯: খেপের সময়, "চলছে" নয়
             self.assertNotIn("চলছে", p27)
             land = (nd / "index.html").read_text(encoding="utf-8")
             if "সর্বশেষ" in land:                                                   # দ-১২৯: সর্বশেষ ফালি — একটা লিংক, আজকের পাতায়
                 self.assertIn('<a class="sl m" href="/news/2026/11/27/"><b>সর্বশেষ</b>', land)
-                self.assertIn("হালনাগাদ: ২৭ নভেম্বর, সন্ধ্যা ৬টা", land)
-            self.assertIn("দিনে ৫ বার হালনাগাদ", land)
+                self.assertIn("হালনাগাদ: ২৭ নভেম্বর, রাত ১০টা", land)
+            self.assertIn("দিনে ৩ বার হালনাগাদ", land)
             self.assertNotIn("হালনাগাদ", (nd / "2026" / "11" / "26" / "index.html").read_text(encoding="utf-8"))   # বন্ধ দিনে নয়
             d27.pop("partial")
             common.write_json(nd / "day" / "2026-11-27.json", d27)
@@ -875,11 +914,11 @@ class IssueTest(unittest.TestCase):
     def test_latest_strip_and_slot(self):
         """দ-১২৯: সর্বশেষ ফালি — প্রধান খবর বাদ, ২-এর কম হলে নেই, পুরোনো দিনে নেই; খেপের সময়ের লেখা।"""
         L = build_pages.slot_label
-        self.assertEqual(L("2026-11-30T06:10+06:00"), "৩০ নভেম্বর, সকাল ৭টা")
-        self.assertEqual(L("2026-11-30T07:00+06:00"), "৩০ নভেম্বর, সকাল ৭টা")
+        self.assertEqual(L("2026-11-30T05:10+06:00"), "৩০ নভেম্বর, সকাল ৬টা")
+        self.assertEqual(L("2026-11-30T06:00+06:00"), "৩০ নভেম্বর, সকাল ৬টা")
         self.assertEqual(L("2026-11-30T13:40+06:00"), "৩০ নভেম্বর, দুপুর ২টা")
         self.assertEqual(L("2026-11-30T21:59+06:00"), "৩০ নভেম্বর, রাত ১০টা")
-        self.assertEqual(L("2026-11-30T23:30+06:00"), "১ ডিসেম্বর, সকাল ৭টা")
+        self.assertEqual(L("2026-11-30T23:30+06:00"), "১ ডিসেম্বর, সকাল ৬টা")
         self.assertEqual(L(""), "")
         data = {"news_date": "2026-11-29", "top": [{"title": "ক"}]}
         it = lambda t: {"title": t, "id": t}
@@ -1175,10 +1214,10 @@ class Slots(unittest.TestCase):
                 self.s.flush(now, pending, lambda: shipped.append(now) or "নকল", path=self.led, log=lambda *_: None)
         return shipped
 
-    def test_five_a_day(self):
+    def test_three_a_day(self):
         shipped = self.day()
-        self.assertEqual(len(shipped), 5)
-        self.assertEqual(sorted({t.hour for t in shipped}), [7, 9, 14, 18, 22])
+        self.assertEqual(len(shipped), 3)
+        self.assertEqual(sorted({t.hour for t in shipped}), [6, 14, 22])
 
     def test_ladder(self):
         self.assertLessEqual(len(self.day(350)), 3)
@@ -1220,9 +1259,34 @@ class Slots(unittest.TestCase):
         rows = self.s.read_ledger(self.led)
         self.assertEqual(self.s.ledger_pushes(rows, "2026-12"), 0)
         self.assertEqual(self.s.ledger_pushes(rows, "2026-11"), 1)
-        self.assertIsNone(self.s.slot_of(dt.datetime(2026, 12, 1, 6, 59, tzinfo=self.s.DHAKA)))
+        self.assertIsNone(self.s.slot_of(dt.datetime(2026, 12, 1, 5, 59, tzinfo=self.s.DHAKA)))
         self.assertEqual(self.s.slot_of(dt.datetime(2026, 12, 1, 23, 59, tzinfo=self.s.DHAKA)), "2026-12-01@22")
-        self.assertEqual(self.s.slot_of(dt.datetime(2026, 12, 1, 2, 0, tzinfo=dt.timezone.utc)), "2026-12-01@07")
+        self.assertEqual(self.s.slot_of(dt.datetime(2026, 12, 1, 2, 0, tzinfo=dt.timezone.utc)), "2026-12-01@06")
+
+    def test_stale_git_lock_moved_not_deleted(self):
+        """১/১২: পুরোনো shallow.lock-এ খেপ ৫ ঘণ্টা আটকে ছিল; এখন পুরোনো তালা stale-locks/-এ সরে, নতুনটা ছোঁয়া নয়।"""
+        import os, time
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import bot_lane
+        repo = self.td / "BCS-QUIZ"
+        (repo / ".git" / "refs" / "remotes" / "origin").mkdir(parents=True)
+        old, new = repo / ".git" / "shallow.lock", repo / ".git" / "index.lock"
+        old.write_text("x"); new.write_text("y")
+        now = time.time()
+        os.utime(old, (now - 3600, now - 3600))
+        moved = bot_lane.unstick(repo, now=now, log=lambda *_: None)
+        self.assertEqual(moved, ["shallow.lock"])
+        self.assertFalse(old.exists())
+        self.assertTrue(new.exists())
+        kept = list((self.td / "stale-locks").iterdir())
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0].read_text(), "x")             # মোছা নয়, সরানো
+        bot_lane.LAST_FETCH_ERR = "fatal: Unable to create '/x/.git/shallow.lock': File exists."
+        self.assertIn("তালা", bot_lane.fetch_problem())
+        bot_lane.LAST_FETCH_ERR = "সময় শেষ"
+        self.assertIn("ধীর", bot_lane.fetch_problem())
+        bot_lane.LAST_FETCH_ERR = "fatal: unable to access 'https://github.com/': Could not resolve host"
+        self.assertIn("GitHub পাওয়া যাচ্ছে না", bot_lane.fetch_problem())
 
     def test_shallow_git_count(self):
         import subprocess as sp
@@ -1308,7 +1372,7 @@ class Gate(unittest.TestCase):
                 if now.hour in (8, 13, 22):
                     lane.stock.append(f"jobs@{now.hour}")   # নিয়োগ-কমিট, একই চালানোয়
                 self.s.flush_repo(self.td, now, path=led, log=lambda *_: None)
-        self.assertEqual(len(lane.pushes), 5)
+        self.assertEqual(len(lane.pushes), 3)
         self.assertEqual(lane.pushes[-1][-2:], ["news@22", "jobs@22"])  # একই চালানোর খবর + নিয়োগ এক push-এ
         self.assertEqual(lane.stock, [news for news in lane.stock if news.startswith("news@23")])
         self.assertEqual(sum(len(p) for p in lane.pushes) + len(lane.stock), 27)  # কিছু হারায়নি
@@ -1336,7 +1400,9 @@ class HourlyCycle(unittest.TestCase):
                         mock.patch.object(self.M, "run_update", side_effect=self.fake_update),
                         mock.patch.object(self.M, "build_site"), mock.patch.object(self.M, "log"),
                         mock.patch.object(self.M, "day_errors", side_effect=lambda d: ["নকল ভুল"] if self.fail_check else []),
-                        mock.patch.object(self.M, "ship_stock")]
+                        mock.patch.object(self.M, "ship_stock"),
+                        mock.patch.object(self.M, "collect_pool", side_effect=self.fake_collect)]
+        self.collects = 0
         for p in self.patches:
             p.start()
         self.addCleanup(lambda: [p.stop() for p in self.patches])
@@ -1352,6 +1418,31 @@ class HourlyCycle(unittest.TestCase):
         day["partial"] = True
         f.write_text(json.dumps(day, ensure_ascii=False))
         return 0
+
+    def fake_collect(self):
+        self.collects += 1
+
+    def test_hourly_fills_pool_first(self):
+        """দ-১৪৪: প্রতি ঘণ্টার হালনাগাদের আগে ভাণ্ডারে তোলা হয়; সকাল ৬টার আগে বা খসড়ার দিনে নয়।"""
+        state = {}
+        self.M.hourly_update(self.at(2, 5), state)
+        self.assertEqual(self.collects, 0)
+        for h in (7, 8, 9):
+            self.M.hourly_update(self.at(2, h), state)
+        self.assertEqual(self.collects, 3)
+        self.M.hourly_update(self.at(3, 9), {"2026-12-03": {"status": "draft"}})
+        self.assertEqual(self.collects, 3)
+
+    def test_collect_pool_failure_does_not_stop(self):
+        """দ-১৪৪: pool.py ভাঙলেও collect_pool ব্যতিক্রম ছোড়ে না।"""
+        self.patches[-1].stop()
+        self.patches.pop()
+        with mock.patch.object(self.M, "sh", side_effect=OSError("নকল")):
+            self.M.collect_pool()
+        r = subprocess.CompletedProcess([], 1, "", "x")
+        with mock.patch.object(self.M, "sh", return_value=r) as m:
+            self.M.collect_pool()
+            self.assertIn("collect", m.call_args.args)
 
     def commits(self):
         r = subprocess.run(["git", "log", "--format=%s"], cwd=self.repo, capture_output=True, text=True)
@@ -2174,8 +2265,8 @@ class Beats(unittest.TestCase):
         led = Path(self.td.name) / "ship-ledger.jsonl"
         t = dt.datetime(2026, 12, 15, 7, 5, tzinfo=self.b.DHAKA)
         slots.flush(t, lambda: True, lambda: "নকল", path=led, log=lambda *_: None)
-        slots.flush(t.replace(hour=9), lambda: True, lambda: (_ for _ in ()).throw(RuntimeError("x")), path=led, log=lambda *_: None)
-        slots.flush(t.replace(hour=8), lambda: True, lambda: "নকল", path=led, log=lambda *_: None)   # খেপ নয় → লাইন নয়
+        slots.flush(t.replace(hour=14), lambda: True, lambda: (_ for _ in ()).throw(RuntimeError("x")), path=led, log=lambda *_: None)
+        slots.flush(t.replace(hour=5), lambda: True, lambda: "নকল", path=led, log=lambda *_: None)   # খেপ নয় → লাইন নয়
         rows = [r for r in self.b.read(self.path) if r["id"] == "prokashok"]
         self.assertEqual([(r["n"], r["ok"]) for r in rows], [(1, True), (0, False)])
         import archive

@@ -62,6 +62,28 @@ def shared_run(a: str, b: str, n: int = SHINGLE) -> str | None:
     return None
 
 
+# দ-১১৪ (২/১২): ছকের ঘর-নামে পদবি থাকলে সেই পদবি মূল লেখাতেও থাকতে হবে (ই-পেপার ২/১২-এ একই সরকারে
+# "উপদেষ্টা" আর "প্রতিমন্ত্রী" পাশাপাশি এসেছিল — পদবি AI নিজে বসালে ধরা পড়ে না, কারণ উদ্ধৃতিতে শুধু নাম থাকে)।
+# ক্রম জরুরি: আগে নির্দিষ্টটা (প্রতিমন্ত্রী), পরে সাধারণটা (মন্ত্রী)।
+RANKS = (
+    ("প্রতিমন্ত্রী", ("প্রতিমন্ত্রী", "state minister", "minister of state")),
+    ("উপমন্ত্রী", ("উপমন্ত্রী", "deputy minister")),
+    ("প্রধানমন্ত্রী", ("প্রধানমন্ত্রী", "prime minister")),
+    ("উপদেষ্টা", ("উপদেষ্টা", "adviser", "advisor")),
+    ("মন্ত্রী", ("মন্ত্রী", "minister")),
+    ("সচিব", ("সচিব", "secretary")),
+)
+
+
+def rank_ok(label: str, text: str) -> bool:
+    """ঘর-নামের পদবি (থাকলে) উৎসের লেখায় আছে কি না (বাংলা বা ইংরেজিতে)।"""
+    lab, t = norm(label), norm(text)
+    for word, names in RANKS:
+        if word in lab:
+            return any(n in t for n in names)
+    return True
+
+
 def check_item(item: dict, texts: list[dict], allow_numbers: set[float] = frozenset()) -> tuple[bool, list[str]]:
     """texts: [{"domain": ..., "text": ...}] — item["facts"][*]["evidence"][*]["src"] এই তালিকার সূচক।"""
     why = []
@@ -79,7 +101,7 @@ def check_item(item: dict, texts: list[dict], allow_numbers: set[float] = frozen
             i, q = ev.get("src"), norm(ev.get("quote", ""))
             if not isinstance(i, int) or not (0 <= i < len(texts)) or len(q) < 3:
                 continue
-            if q in norm(texts[i]["text"]):
+            if q in norm(texts[i]["text"]) and rank_ok(f.get("label", ""), texts[i]["text"]):
                 vnums = numbers(f.get("value", ""))
                 if all(_num_in(n, numbers(q)) for n in vnums):
                     good_doms.add(texts[i]["domain"])

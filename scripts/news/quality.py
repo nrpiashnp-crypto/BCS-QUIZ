@@ -199,9 +199,19 @@ def ascii_digits_left(s: str) -> bool:
 TEXT_FIELDS = ("title", "short", "detail", "exam_point")
 
 
+def template_label(label: str) -> bool:
+    """ছাঁচের মতো ঘর-নাম: "/" দিয়ে দুই বিকল্প (দ-১১৪, ২/১২-এর ই-পেপারে "ম্যাচ/চুক্তির সাল")।"""
+    return "/" in str(label or "")
+
+
 def polish(item: dict) -> list[str]:
-    """প্রকাশের আগের ঘষামাজা: বানান-তালিকা, বাংলা অঙ্ক। ফেরত: বানানের কী কী বদল হলো।"""
+    """প্রকাশের আগের ঘষামাজা: বানান-তালিকা, বাংলা অঙ্ক, ছাঁচের ঘর-নামের সারি বাদ (বাকি সারি যথেষ্ট থাকলে)।
+    ফেরত: বানানের কী কী বদল হলো।"""
     changed = []
+    facts = item.get("facts") or []
+    keep = [f for f in facts if not template_label(f.get("label"))]
+    if len(keep) < len(facts) and len(keep) >= FACTS_MIN:
+        item["facts"] = keep
     for k in TEXT_FIELDS:
         if k in item:
             item[k], ch = fix_spelling(item[k])
@@ -234,6 +244,9 @@ def item_problems(it: dict) -> list[str]:
     facts = it.get("facts") or []
     p += exam_point_problems(it.get("exam_point", ""), facts)
     good = [f for f in facts if str(f.get("label", "")).strip() and str(f.get("value", "")).strip()]
+    odd_lab = [f["label"] for f in good if template_label(f["label"])]
+    if odd_lab:
+        p.append("ছকের ঘর-নাম ছাঁচের মতো (‘/’ দিয়ে দুই বিকল্প): " + ", ".join(odd_lab[:3]))
     if not (FACTS_MIN <= len(good) <= FACTS_MAX):
         p.append(f"'যা পরীক্ষায় লাগে' ছকে {bn_digits(len(good))} সারি (চাই {bn_digits(FACTS_MIN)}-{bn_digits(FACTS_MAX)})")
     srcs = [s for s in it.get("sources") or [] if str(s.get("url", "")).startswith("http") and s.get("name")]
