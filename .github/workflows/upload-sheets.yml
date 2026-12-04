@@ -31,6 +31,7 @@ jobs:
           sparse-checkout: |
             sheets
             tools/upload_sheet.py
+            tools/math_lint.py
           sparse-checkout-cone-mode: false
       - name: সাইটে তোলা
         env:
