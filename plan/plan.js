@@ -87,7 +87,7 @@ async function home(){
     if(!PNOTE)return home();
   }
   // অ্যাকাউন্ট পাতায় (/account/) "আমার রুটিন" লিংক দেখাতে
-  if(V.dataset.week&&!ME.as)set('lb:pb',1);
+  if(V.dataset.week&&!V.dataset.nopb&&!ME.as)set('lb:pb',1);
   if(ME.grp==='merito'&&!W&&!ME.as)return meritoDash();
   // অ্যাডমিন অন্যের রিপোর্ট দেখছেন: শুধু রিপোর্ট, পরীক্ষা নয়
   if(ME.as){if(ME.rep)return problems(true);V.innerHTML='<div class="card">এঁর এখনো কোনো ভাগ শেষ হয়নি।</div>';return}
