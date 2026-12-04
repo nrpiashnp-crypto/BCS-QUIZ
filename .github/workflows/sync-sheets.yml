@@ -26,6 +26,7 @@ jobs:
             taxonomy/topics
             tools/upload_sheet.py
             tools/sync_sheets.py
+            tools/math_lint.py
           sparse-checkout-cone-mode: false
       - name: শিট মেলানো
         env:
