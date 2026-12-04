@@ -1,0 +1,315 @@
+{
+ "v": 1,
+ "date": "2026-12-04",
+ "news_date": "2026-12-03",
+ "weekday": 5,
+ "template": "daily",
+ "generated_at": "2026-12-04T06:04+06:00",
+ "method": "script",
+ "glance": [
+  {
+   "kind": "jobs_new",
+   "text": "২টা নতুন বিজ্ঞপ্তি, মোট পদ ২৪",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  },
+  {
+   "kind": "jobs_closing",
+   "text": "আবেদন শেষ ৩ দিনে: ৩টা বিজ্ঞপ্তি",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  },
+  {
+   "kind": "notice",
+   "text": "বাংলাদেশ সরকারি কর্ম কমিশন: বাংলাদেশ হাওর ও জলাভূমি উন্নয়ন অধিদপ্তরের সহকারী প্রকৌশলী, হাইড্রোলজিস্ট এবং হাইড্রো-মরফোলজিস্ট ও উপ-সহকারী পরিচালক পদের লিখিত পরীক্ষার ফলাফল প্রকাশ।",
+   "go": "ফল",
+   "href": "#notice"
+  }
+ ],
+ "top": [
+  {
+   "id": "2026-12-03-01",
+   "title": "সরকারি ও শিক্ষাপ্রতিষ্ঠানে কালেমা তাইয়্যেবা প্রদর্শনের নির্দেশ মন্ত্রিপরিষদ বিভাগের",
+   "subject": "bangladesh",
+   "href": "/news/2026/12/03/#2026-12-03-01"
+  },
+  {
+   "id": "2026-12-03-02",
+   "title": "বাংলাদেশে প্রথম এমপক্সের উপসর্গযুক্ত রোগী শনাক্ত",
+   "subject": "science",
+   "href": "/news/2026/12/03/#2026-12-03-02"
+  },
+  {
+   "id": "2026-12-03-03",
+   "title": "বাংলা একাডেমির নতুন সভাপতি পদে অধ্যাপক ড. সুকোমল বড়ুয়ার যোগদান",
+   "subject": "bangladesh",
+   "href": "/news/2026/12/03/#2026-12-03-03"
+  }
+ ],
+ "jobs": {
+  "new": [
+   {
+    "id": "2026-12-01-05d374",
+    "org": "জেলা প্রশাসকের কার্যালয়, ফেনী (রাজস্ব শাখা)",
+    "post": "অফিস সহকারী কাম কম্পিউটার মুদ্রাক্ষরিক + আরও ৬টা পদ",
+    "posts": 22,
+    "deadline": "2027-01-17",
+    "href": "/circular/2026-12-01-05d374/",
+    "notice": "http://dcfeni.teletalk.com.bd/dcfeni202608/docs/20261201.pdf"
+   },
+   {
+    "id": "2026-12-01-b12947",
+    "org": "কাস্টমস, এক্সাইজ ও ভ্যাট কমিশনারেট, সিলেট",
+    "post": "কম্পিউটার অপারেটর + আরও ১টা পদ",
+    "posts": 2,
+    "deadline": "2026-12-28",
+    "href": "/circular/2026-12-01-b12947/",
+    "notice": "https://sylvat.teletalk.com.bd/docs/SYLVAT202612.pdf"
+   }
+  ],
+  "closing": [
+   {
+    "id": "2026-11-10-6d69d5",
+    "org": "কর কমিশনারের কার্যালয়, কর অঞ্চল-১৮, ঢাকা",
+    "post": "কম্পিউটার অপারেটর + আরও ৬টা পদ",
+    "posts": 65,
+    "deadline": "2026-12-06",
+    "href": "/circular/2026-11-10-6d69d5/",
+    "notice": "https://tax18.teletalk.com.bd/tax18_2026/docs/TAX1820261110.pdf"
+   },
+   {
+    "id": "2026-11-05-8ade95",
+    "org": "কর কমিশনারের কার্যালয়, কর অঞ্চল-দিনাজপুর",
+    "post": "ব্যক্তিগত সহকারী + আরও ৫টা পদ",
+    "posts": 27,
+    "deadline": "2026-12-06",
+    "href": "/circular/2026-11-05-8ade95/",
+    "notice": "https://taxdin.teletalk.com.bd/docs/TAXDIN20261105.pdf"
+   },
+   {
+    "id": "2026-11-10-d8a084",
+    "org": "জাতীয় কম্পিউটার প্রশিক্ষণ ও গবেষণা একাডেমী (নেকটার), বগুড়া",
+    "post": "প্রশিক্ষক (গবেষণা সমন্বয়কারী) + আরও ৭টা পদ",
+    "posts": 14,
+    "deadline": "2026-12-06",
+    "href": "/circular/2026-11-10-d8a084/",
+    "notice": "https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1794723497366.pdf"
+   }
+  ],
+  "open_total": 33,
+  "new_posts": 24
+ },
+ "notices": [
+  {
+   "id": "2026-12-03-52f5f0",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "বাংলাদেশ হাওর ও জলাভূমি উন্নয়ন অধিদপ্তরের সহকারী প্রকৌশলী, হাইড্রোলজিস্ট এবং হাইড্রো-মরফোলজিস্ট ও উপ-সহকারী পরিচালক পদের লিখিত পরীক্ষার ফলাফল প্রকাশ।",
+   "kind": "result",
+   "date": "2026-12-03",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/962ae8c5-f931-4b6a-baba-08318bd192f7.pdf"
+  },
+  {
+   "id": "2026-12-03-ee8e52",
+   "org": "বাংলাদেশ কেমিক্যাল ইন্ডাস্ট্রিজ কর্পোরেশন (বিসিআইসি)",
+   "title": "জিপিএফপিএলসি এর নিরাপত্তা প্রহরী নিয়োগের চূড়ান্ত ফলাফল।",
+   "kind": "result",
+   "date": "2026-12-03",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bcic/2026/11/743d7bf1-44ab-4ead-9228-a7cfcf4be733.pdf"
+  },
+  {
+   "id": "2026-12-02-1824c8",
+   "org": "বাংলাদেশ কেমিক্যাল ইন্ডাস্ট্রিজ কর্পোরেশন (বিসিআইসি)",
+   "title": "অপেক্ষমান তালিকা হতে বিভিন্ন পদে নিয়োগের ফলাফল (৩৪টি বাফার গুদামের জন্য)।",
+   "kind": "result",
+   "date": "2026-12-02",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bcic/2026/11/c689b446-c65e-4238-b5e3-9d6c01aac9b7.pdf"
+  },
+  {
+   "id": "2026-12-02-6ad282",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "সংস্কৃতি বিষয়ক মন্ত্রণালয়ের অধীন প্রত্নতত্ত্ব অধিদপ্তরের উপসহকারী প্রকৌশলী (সিভিল/এস্টিমেটর) (১০ম গ্রেড) পদে বাছাই (MCQ Type) পরীক্ষার ফলাফল",
+   "kind": "result",
+   "date": "2026-12-02",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/19361a2a-edfb-4cac-b80a-3f5853cddc6b.pdf"
+  }
+ ],
+ "subjects": [
+  {
+   "key": "bangladesh",
+   "name": "বাংলাদেশ বিষয়াবলি",
+   "news": [
+    {
+     "id": "2026-12-03-01",
+     "title": "সরকারি ও শিক্ষাপ্রতিষ্ঠানে কালেমা তাইয়্যেবা প্রদর্শনের নির্দেশ মন্ত্রিপরিষদ বিভাগের",
+     "href": "/news/2026/12/03/#2026-12-03-01"
+    },
+    {
+     "id": "2026-12-03-03",
+     "title": "বাংলা একাডেমির নতুন সভাপতি পদে অধ্যাপক ড. সুকোমল বড়ুয়ার যোগদান",
+     "href": "/news/2026/12/03/#2026-12-03-03"
+    }
+   ],
+   "news_total": 2,
+   "questions": [
+    {
+     "ref": {
+      "t": "bda-liberation-betar",
+      "s": "x1",
+      "i": 1
+     },
+     "src": "প্রাথমিক শিক্ষা অধিদপ্তর, সহকারী শিক্ষক (বসন্ত) (২০১০)"
+    },
+    {
+     "ref": {
+      "t": "bda-liberation-betar",
+      "s": "x1",
+      "i": 0
+     },
+     "src": "প্রাথমিক শিক্ষা অধিদপ্তর, সহকারী শিক্ষক (২০১৪ সালের স্থগিত পরীক্ষা, ১৪ জেলা) (২০১৮)"
+    }
+   ],
+   "href": "/news/bishoy/bangladesh/"
+  },
+  {
+   "key": "international",
+   "name": "আন্তর্জাতিক",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "intl-history-colonialism",
+      "s": "x1",
+      "i": 9
+     },
+     "src": "বাংলাদেশ কোস্ট গার্ড, উপ-সহকারী প্রকৌশলী (পূর্ত) (২০২০)"
+    },
+    {
+     "ref": {
+      "t": "intl-history-colonialism",
+      "s": "x1",
+      "i": 8
+     },
+     "src": "পল্লী উন্নয়ন ও সমবায় বিভাগ, জেলা সমন্বয়কারী (২০১৭)"
+    }
+   ],
+   "href": "/news/bishoy/international/"
+  },
+  {
+   "key": "science",
+   "name": "বিজ্ঞান ও প্রযুক্তি",
+   "news": [
+    {
+     "id": "2026-12-03-02",
+     "title": "বাংলাদেশে প্রথম এমপক্সের উপসর্গযুক্ত রোগী শনাক্ত",
+     "href": "/news/2026/12/03/#2026-12-03-02"
+    }
+   ],
+   "news_total": 1,
+   "questions": [
+    {
+     "ref": {
+      "t": "sci-genetics",
+      "s": "x2",
+      "i": 8
+     },
+     "src": "ইসলামী বিশ্ববিদ্যালয় (গ ইউনিট) ভর্তি, ২০০২-০৩"
+    },
+    {
+     "ref": {
+      "t": "sci-genetics",
+      "s": "x1",
+      "i": 10
+     },
+     "src": "নার্সিং ও মিডওয়াইফারি অধিদপ্তর, সিনিয়র স্টাফ নার্স, ২০২১"
+    }
+   ],
+   "href": "/news/bishoy/science/"
+  },
+  {
+   "key": "economy",
+   "name": "অর্থনীতি",
+   "news": [
+    {
+     "id": "2026-12-03-04",
+     "title": "উচ্চমূল্যের ফসল উৎপাদনে এডিবি দিচ্ছে ১০০ মিলিয়ন ডলার ঋণ",
+     "href": "/news/2026/12/03/#2026-12-03-04"
+    }
+   ],
+   "news_total": 1,
+   "questions": [
+    {
+     "ref": {
+      "t": "econ-public-finance",
+      "s": "x1",
+      "i": 1
+     },
+     "src": "এনটিআরসিএ, ১৬তম শিক্ষক নিবন্ধন (কলেজ পর্যায়) (২০১৯)"
+    },
+    {
+     "ref": {
+      "t": "econ-public-finance",
+      "s": "x1",
+      "i": 6
+     },
+     "src": "বাংলাদেশ ব্যাংক, সহকারী পরিচালক (এডি) (২০২৩)"
+    }
+   ],
+   "href": "/news/bishoy/economy/"
+  },
+  {
+   "key": "bangla_english",
+   "name": "বাংলা ও ইংরেজি",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "bn-gram-sandhi",
+      "s": "x7",
+      "i": 11
+     },
+     "src": "খাদ্য অধিদপ্তর, উপখাদ্য পরিদর্শক (৩ ডিসেম্বর) (২০২১)"
+    },
+    {
+     "ref": {
+      "t": "bn-gram-sandhi",
+      "s": "b1",
+      "i": 17
+     },
+     "src": "৫০তম বিসিএস"
+    }
+   ],
+   "href": "/news/bishoy/bangla_english/"
+  }
+ ],
+ "prep": [
+  {
+   "exam": "পেট্রোবাংলা-২",
+   "key": "pb2",
+   "start": "2026-12-05",
+   "end": "2027-02-03",
+   "days_left": 1,
+   "href": "/running/petrobangla/"
+  },
+  {
+   "exam": "সাব-রেজিস্ট্রার",
+   "key": "sr",
+   "start": "2026-12-12",
+   "end": "2027-02-10",
+   "days_left": 8,
+   "href": "/running/sub-registrar/"
+  }
+ ],
+ "lyanna_today": [],
+ "checks": [],
+ "counts": {
+  "news": 4,
+  "jobs_new": 2,
+  "posts_new": 24,
+  "closing": 3,
+  "notices": 4,
+  "questions": 10
+ },
+ "skipped": []
+}

@@ -9,110 +9,6 @@ X-WR-TIMEZONE:Asia/Dhaka
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
 BEGIN:VEVENT
-UID:2026-11-02-86e878@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261202
-DTEND;VALUE=DATE:20261203
-SUMMARY:আবেদনের শেষ দিন: বাংলাদেশ
-  হাই-টেক পার্ক কর্তৃপক্ষ · হি
- সাবরক্ষক + আরও ২টা পদ (৩৩ পদ)
-URL:https://lyannabooks.com/circular/2026-11-02-86e878/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-02-86e878/\nমূল নোটিশ: https://bhtpa.teletalk.com.b
- d/bhtpa2026V1/docs/bhtpa2026v1.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: বাং
- লাদেশ হাই-টেক পার্ক কর্তৃপক
- ্ষ
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-11-08-718666@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261202
-DTEND;VALUE=DATE:20261203
-SUMMARY:আবেদনের শেষ দিন: ঢাকা দক্
- ষিণ সিটি কর্পোরেশন · মেডিকে
- ল অফিসার + আরও ৪টা পদ (২২ পদ)
-URL:https://lyannabooks.com/circular/2026-11-08-718666/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-08-718666/\nমূল নোটিশ: https://alljobs.teletalk.com
- .bd/media/public/uploads/governments/jobs/advertisement-1794285400714.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: ঢাক
- া দক্ষিণ সিটি কর্পোরেশন
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-11-08-8b025d@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261202
-DTEND;VALUE=DATE:20261203
-SUMMARY:আবেদনের শেষ দিন: জেলা প্র
- শাসকের কার্যালয়\, খাগড়াছড়ি প
- ার্বত্য জেলা · নাজির কাম-ক্য
- াশিয়ার + আরও ৪টা পদ (১৬ পদ)
-URL:https://lyannabooks.com/circular/2026-11-08-8b025d/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-08-8b025d/\nমূল নোটিশ: http://dckc.teletalk.com.bd/
- dckc_2024_2026/docs/re_circular2026.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: জেল
- া প্রশাসকের কার্যালয়\, খাগড়া
- ছড়ি পার্বত্য জেলা
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-11-10-037883@lyannabooks.com
-DTSTAMP:20261111T000000Z
-DTSTART;VALUE=DATE:20261202
-DTEND;VALUE=DATE:20261203
-SUMMARY:আবেদনের শেষ দিন: বাংলাদেশ
-  জাতীয় সংসদ সচিবালয় · গাইড 
- + আরও ২৭টা পদ (১৫৫ পদ)
-URL:https://lyannabooks.com/circular/2026-11-10-037883/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-10-037883/\nমূল নোটিশ: https://bps.teletalk.com.bd/
- docs/20261110.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: বাং
- লাদেশ জাতীয় সংসদ সচিবালয়
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-11-08-8dd47a@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261203
-DTEND;VALUE=DATE:20261204
-SUMMARY:আবেদনের শেষ দিন: প্রতিরক্
- ষা মন্ত্রণালয় · সাঁট-মুদ্রা
- ক্ষরিক কাম কম্পিউটার অপারে
- টর + আরও ২টা পদ (১০ পদ)
-URL:https://lyannabooks.com/circular/2026-11-08-8dd47a/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-08-8dd47a/\nমূল নোটিশ: https://mod.teletalk.com.bd/
- mod_2026/docs/MOD20261108.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: প্র
- তিরক্ষা মন্ত্রণালয়
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:2026-11-05-8ade95@lyannabooks.com
 DTSTAMP:20261116T000000Z
 DTSTART;VALUE=DATE:20261206
@@ -786,6 +682,51 @@ ACTION:DISPLAY
 DESCRIPTION:কাল আবেদনের শেষ দিন: বিভ
  াগীয় কমিশনারের কার্যালয়\, 
  বরিশাল
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-01-b12947@lyannabooks.com
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20261228
+DTEND;VALUE=DATE:20261229
+SUMMARY:আবেদনের শেষ দিন: কাস্টমস\, 
+ এক্সাইজ ও ভ্যাট কমিশনারেট\, 
+ সিলেট · কম্পিউটার অপারেটর + আ
+ রও ১টা পদ (২ পদ)
+URL:https://lyannabooks.com/circular/2026-12-01-b12947/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-01-b12947/\nমূল নোটিশ: https://sylvat.teletalk.com.
+ bd/docs/SYLVAT202612.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কাস
+ ্টমস\, এক্সাইজ ও ভ্যাট কমিশন
+ ারেট\, সিলেট
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-01-05d374@lyannabooks.com
+DTSTAMP:20261203T000000Z
+DTSTART;VALUE=DATE:20270117
+DTEND;VALUE=DATE:20270118
+SUMMARY:আবেদনের শেষ দিন: জেলা প্র
+ শাসকের কার্যালয়\, ফেনী (রাজস
+ ্ব শাখা) · অফিস সহকারী কাম কম
+ ্পিউটার মুদ্রাক্ষরিক + আরও ৬
+ টা পদ (২২ পদ)
+URL:https://lyannabooks.com/circular/2026-12-01-05d374/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-01-05d374/\nমূল নোটিশ: http://dcfeni.teletalk.com.b
+ d/dcfeni202608/docs/20261201.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: জেল
+ া প্রশাসকের কার্যালয়\, ফেনী (
+ রাজস্ব শাখা)
 TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
