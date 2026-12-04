@@ -7,8 +7,9 @@ viva.sqlite থাকে Mac mini-র SSD-তে (/Volumes/LyannaKaj/lyanna-viva
 রিপোতে নয়। এখান থেকে শুধু বেনামি অংশ viva/data/-তে যায়:
   - প্রার্থীর নাম, রোল, বোর্ড নম্বর, তারিখ, বিশ্ববিদ্যালয়, জেলা, বোর্ড-সদস্যের নাম,
     পোস্ট বা বইয়ের লিংক আর উৎসের নাম কিছুই নয়;
-  - শুধু প্রশ্ন (আমাদের ঘষা রূপ q_canon, না থাকলে মূল প্রশ্ন), প্রার্থী পারলেন কি না,
-    কে জিজ্ঞেস করলেন (চেয়ারম্যান/সদস্য); বই থেকে আসা উত্তর নয় (পিয়াস, ৪/১২/২০২৬);
+  - প্রশ্ন (আমাদের ঘষা রূপ q_canon, না থাকলে মূল প্রশ্ন), প্রার্থী পারলেন কি না,
+    চেয়ারম্যানের প্রশ্ন কি না, প্রার্থীর উত্তর আর উৎসের সম্ভাব্য উত্তর (পিয়াস ৪/১২/২০২৬
+    'উত্তরসহ' বাছলেন); ব্যক্তিগত প্রশ্নের উত্তর নয়;
   - প্রশ্নে প্রার্থীর নাম থাকলে সেই প্রশ্ন সাধারণ রূপে বদলায়।
 viva/data/ জেনারেটেড: হাতে বদলাবেন না।
 """
@@ -16,7 +17,7 @@ import collections, json, os, re, shutil, sqlite3, sys
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(R, 'viva', 'data')
-CHUNK = 30
+CHUNK = 15
 BN = str.maketrans('0123456789', '০১২৩৪৫৬৭৮৯')
 EN = str.maketrans('০১২৩৪৫৬৭৮৯', '0123456789')
 bn = lambda n: str(n).translate(BN)
@@ -91,6 +92,15 @@ def clean_q(text):
     return t
 
 
+def clean_a(text):
+    t = re.sub(r'\s+', ' ', text or '').strip()
+    if not t or LEAK.search(t) or re.fullmatch(r'(বললাম.?|বলেছি.?|বলেছিলাম.?|বলি নি.?|বলিনি.?|নিজের মত(ো)? করে.*|.*উত্তর দিয়েছি.*|পারিনি.*|জানি না.*|\.+|-+)', t):
+        return None
+    if re.search(r'আমার নাম|my name is', t, re.I):
+        return None
+    return t[:700]
+
+
 def main(db):
     c = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
     c.row_factory = sqlite3.Row
@@ -100,18 +110,23 @@ def main(db):
                           where s.real=1 and s.dup_of is null order by s.bochhor desc, s.sk_id"""):
         sec, grp = classify(s['porikkha'], s['exam'], s['exam_raw'] or '', s['sh'], s['utso_id'])
         qs, seen = [], set()
-        for p in c.execute('select q_canon, proshno, a_status, ke, topic from proshno where sk_id=? order by seq, pr_id', (s['sk_id'],)):
+        for p in c.execute('select q_canon, proshno, a_status, ke, topic, uttor, adorsho from proshno where sk_id=? order by seq, pr_id', (s['sk_id'],)):
             t = clean_q(p['q_canon'] or p['proshno'])
             if not t or t in seen:
                 continue
             seen.add(t)
-            row = [t]
+            row = {'t': t}
             st = ST.get(p['a_status'])
-            k = KE.get(p['ke'])
-            if st is not None or k:
-                row.append(st if st is not None else 1)
-            if k:
-                row.append(k)
+            if st is not None:
+                row['s'] = st
+            if KE.get(p['ke']):
+                row['c'] = 1
+            if p['topic'] != 'personal' and 'নাম' not in t:  # ব্যক্তিগত উত্তরে পরিচয় থাকে, তাই নয়
+                u, a = clean_a(p['uttor']), clean_a(p['adorsho'])
+                if u:
+                    row['u'] = u
+                if a and a != u:
+                    row['a'] = a
             qs.append(row)
             if p['q_canon'] and p['topic'] != 'personal':
                 faq[sec][p['q_canon'].strip()] += 1
@@ -205,7 +220,10 @@ CSS = '''<style>
 .vv-e summary b{color:#13294b;font-size:15px}.vv-e summary span{font-size:14px;color:#5d5a55;line-height:1.6}
 .vv-e[open] summary{border-bottom:1px solid #e6d3d9}
 .vv-e ol,.vv-faq ol{margin:0;padding:10px 12px 12px 34px;font-size:15px;line-height:1.7}
-.vv-e li{margin:3px 0}
+.vv-e li{margin:6px 0}
+.vv-u,.vv-a{font-size:14px;line-height:1.65;color:#3d4148;margin-top:3px;padding-left:8px;border-left:2px solid #e6d3d9}
+.vv-a{border-left-color:#13294b}
+.vv-u b,.vv-a b{color:#13294b;font-weight:600}
 .vv-no{font-size:12.5px;color:#8a5a00;white-space:nowrap}
 .vv-ch{color:#13294b;font-weight:600}
 #vv-m{display:block;width:100%;margin-top:14px;padding:12px;font:600 15px 'Noto Sans Bengali',sans-serif;background:#13294b;color:#fff;border:0;border-radius:3px}
@@ -249,7 +267,7 @@ def page(path, title, desc, body, js=False):
 '''
 
 
-NOTE = '<p class="vv-note">প্রার্থীদের নাম, রোল, বোর্ড নম্বর, তারিখ আর অন্য পরিচয় বাদ দেওয়া হয়েছে। প্রশ্নগুলো আমরা ছোট আর স্পষ্ট করে লিখেছি।</p>'
+NOTE = '<p class="vv-note">প্রার্থীদের নাম, রোল, বোর্ড নম্বর, তারিখ আর অন্য পরিচয় বাদ দেওয়া হয়েছে। প্রশ্নগুলো আমরা ছোট আর স্পষ্ট করে লিখেছি। "সম্ভাব্য উত্তর" ভাইভা-বই আর প্রস্তুতির লেখা থেকে নেওয়া, মিলিয়ে নিয়ে পড়ুন।</p>'
 CAD_OPTS = ['প্রশাসন', 'পররাষ্ট্র', 'পুলিশ', 'স্বাস্থ্য', 'কাস্টমস', 'কর', 'অডিট', 'সাধারণ শিক্ষা']
 
 
@@ -279,7 +297,7 @@ def write_pages(index):
                    + ''.join(f'<option value="{c}">পছন্দে {c}</option>' for c in CAD_OPTS)
                    + '<option value="t">কারিগরি/পেশাগত ক্যাডার</option></select>')
         body = (f'<h1>{esc(d["label"])} ভাইভা অভিজ্ঞতা</h1>\n<p>{bn(d["n"])}টা আসল অভিজ্ঞতা, {bn(d["q"])}টা প্রশ্ন। '
-                f'কার্ডে চাপলে সেই ভাইভার প্রশ্নগুলো ক্রম ধরে খুলবে।</p>\n'
+                f'কার্ডে চাপলে সেই ভাইভার প্রশ্ন আর উত্তর ক্রম ধরে খুলবে।</p>\n'
                 + faq_html(d, f'এই ভাগে বেশি আসা প্রশ্ন ({bn(len(d["faq"]))}টা)')
                 + f'\n<div id="vv" data-groups="{esc(json.dumps(gs, ensure_ascii=False))}">'
                 f'<div class="vv-f"><select id="vv-g" aria-label="পরীক্ষা">{opts}</select>{cad}'
