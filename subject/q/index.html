@@ -43,8 +43,8 @@ const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){ret
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const U=new URLSearchParams(location.search),TP=U.get('t'),SET=U.get('s'),WR=U.get('w');
-const SUBJ={ca:'samprotik',sci:'science',bn:'bangla',eng:'english',bda:'bangladesh',intl:'international',geo:'geography',ict:'ict',math:'math',mental:'mental',ethics:'ethics',law:'law',econ:'economics'};
-const sub=SUBJ[(TP||WR||'sci').split('-')[0]]?(TP||WR||'sci').split('-')[0]:'sci',ROAD='/subject/'+SUBJ[sub]+'/';
+const SUBJ={ca:'samprotik',sci:'science',bn:'bangla',eng:'english',bda:'bangladesh',intl:'international',geo:'geography',ict:'ict',math:'math',mental:'mental',ethics:'ethics',law:'law',econ:'economics',ittech:'ittech'};
+const sub=SUBJ[(TP||WR||'sci').split('-')[0]]?(TP||WR||'sci').split('-')[0]:'sci',ROAD=sub==='ittech'?'/it/':'/subject/'+SUBJ[sub]+'/';
 $('back').href=ROAD;
 if(sub==='sci'){const b=document.createElement('script');b.src='/js/book-link.js';b.dataset.kind='science';document.body.appendChild(b)} /* বইয়ের লিংক শুধু বিজ্ঞানে */
 const src=q=>`<span class="src">${q.t==='l'?'সম্ভাব্য প্রশ্ন':q.s||''}</span>`;
