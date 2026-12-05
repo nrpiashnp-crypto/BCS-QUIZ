@@ -189,7 +189,9 @@
   }
   function remember(r) {
     prog.wr = prog.wr.filter(function (w) { return w.id !== r.id; });
-    prog.wr.push({ s: S.id, sn: S.name, id: r.id, q: r.q, o: r.o, a: r.a, e: (r.ex || [])[0] || '' });
+    var w = { s: S.id, sn: S.name, id: r.id, q: r.q, o: r.o, a: r.a, e: (r.ex || [])[0] || '' };
+    if (r.clues) w.cl = r.clues; // সূত্রের প্রশ্ন ফিরে এলে সূত্রগুলোও যেন থাকে
+    prog.wr.push(w);
     if (prog.wr.length > 8) prog.wr = prog.wr.slice(-8);
     saveProg();
   }
@@ -356,11 +358,27 @@
     warm = prog.wr.filter(function (w) { return w.s !== S.id; }).slice(-2);
     if (!warm.length) return cb();
     var j = 0;
+    var cache = {};
+    // পুরোনো সংরক্ষিত ভুলে সূত্র রাখা হতো না; তাই সেই পর্যায়ের ফাইল থেকে সূত্র খুঁজে আনা
+    var fill = function (w, done) {
+      if (w.cl || w.nc) return done();
+      var p = cache[w.s] || (cache[w.s] = fetch('/game/data/' + w.s + '.json').then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; }));
+      p.then(function (d) {
+        var r = d && (d.rounds || []).filter(function (x) { return x.id === w.id; })[0];
+        if (r && r.clues) w.cl = r.clues; else w.nc = 1;
+        saveProg(); done();
+      });
+    };
     var step = function () {
       if (j >= warm.length) return cb();
-      var w = warm[j], C = $('card'); anim(C);
+      var w = warm[j];
+      fill(w, function () { show1(w); });
+    };
+    var show1 = function (w) {
+      var C = $('card'); anim(C);
+      var cl = (w.cl || []).map(function (c, k) { return '<p class="clue in">সূত্র ' + bn(k + 1) + ': ' + esc(c) + '</p>'; }).join('');
       C.innerHTML = (j === 0 ? gsay('শুরুর আগে আগের একটা পর্যায়ের ভুল প্রশ্ন আবার দেখি। এবার নিশ্চয়ই পারবেন!', 1) : '') +
-        '<p class="rt">মনে আছে? · ' + esc(w.sn) + '</p><p class="qq">' + esc(w.q) + '</p><div id="o"></div><div id="wres"></div>';
+        '<p class="rt">মনে আছে? · ' + esc(w.sn) + '</p><p class="qq">' + esc(w.q) + '</p>' + cl + '<div id="o"></div><div id="wres"></div>';
       t0 = Date.now();
       opts(w.o, w.a, $('o'), function (k) {
         var ok = k === w.a;
