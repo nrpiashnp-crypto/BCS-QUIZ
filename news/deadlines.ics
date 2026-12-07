@@ -9,74 +9,6 @@ X-WR-TIMEZONE:Asia/Dhaka
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
 BEGIN:VEVENT
-UID:2026-11-05-8ade95@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261206
-DTEND;VALUE=DATE:20261207
-SUMMARY:আবেদনের শেষ দিন: কর কমিশন
- ারের কার্যালয়\, কর অঞ্চল-দিন
- াজপুর · ব্যক্তিগত সহকারী + আর
- ও ৫টা পদ (২৭ পদ)
-URL:https://lyannabooks.com/circular/2026-11-05-8ade95/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-05-8ade95/\nমূল নোটিশ: https://taxdin.teletalk.com.
- bd/docs/TAXDIN20261105.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
- মিশনারের কার্যালয়\, কর অঞ্চল
- -দিনাজপুর
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-11-10-6d69d5@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261206
-DTEND;VALUE=DATE:20261207
-SUMMARY:আবেদনের শেষ দিন: কর কমিশন
- ারের কার্যালয়\, কর অঞ্চল-১৮\, 
- ঢাকা · কম্পিউটার অপারেটর + আর
- ও ৬টা পদ (৬৫ পদ)
-URL:https://lyannabooks.com/circular/2026-11-10-6d69d5/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-10-6d69d5/\nমূল নোটিশ: https://tax18.teletalk.com.b
- d/tax18_2026/docs/TAX1820261110.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
- মিশনারের কার্যালয়\, কর অঞ্চল
- -১৮\, ঢাকা
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:2026-11-10-d8a084@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261206
-DTEND;VALUE=DATE:20261207
-SUMMARY:আবেদনের শেষ দিন: জাতীয় ক
- ম্পিউটার প্রশিক্ষণ ও গবেষণ
- া একাডেমী (নেকটার)\, বগুড়া · প
- ্রশিক্ষক (গবেষণা সমন্বয়কার
- ী) + আরও ৭টা পদ (১৪ পদ)
-URL:https://lyannabooks.com/circular/2026-11-10-d8a084/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-10-d8a084/\nমূল নোটিশ: https://alljobs.teletalk.com
- .bd/media/public/uploads/governments/jobs/advertisement-1794723497366.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: জাত
- ীয় কম্পিউটার প্রশিক্ষণ ও গ
- বেষণা একাডেমী (নেকটার)\, বগুড
- ়া
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:2026-11-16-77a4fc@lyannabooks.com
 DTSTAMP:20261116T000000Z
 DTSTART;VALUE=DATE:20261208
@@ -704,6 +636,28 @@ ACTION:DISPLAY
 DESCRIPTION:কাল আবেদনের শেষ দিন: কাস
  ্টমস\, এক্সাইজ ও ভ্যাট কমিশন
  ারেট\, সিলেট
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-06-a82f7e@lyannabooks.com
+DTSTAMP:20261206T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:আবেদনের শেষ দিন: জেলা প্র
+ শাসকের কার্যালয়\, রাজশাহী · অ
+ ফিস সহকারী কাম কম্পিউটার মু
+ দ্রাক্ষরিক + আরও ২টা পদ (৯ পদ)
+URL:https://lyannabooks.com/circular/2026-12-06-a82f7e/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-06-a82f7e/\nমূল নোটিশ: https://alljobs.teletalk.com
+ .bd/media/public/uploads/governments/jobs/advertisement-1796552421934.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: জেল
+ া প্রশাসকের কার্যালয়\, রাজশা
+ হী
 TRIGGER:-PT15H
 END:VALARM
 END:VEVENT

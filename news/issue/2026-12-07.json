@@ -1,0 +1,332 @@
+{
+ "v": 1,
+ "date": "2026-12-07",
+ "news_date": "2026-12-06",
+ "weekday": 1,
+ "template": "daily",
+ "generated_at": "2026-12-07T00:30+06:00",
+ "method": "script",
+ "glance": [
+  {
+   "kind": "jobs_new",
+   "text": "১টা নতুন বিজ্ঞপ্তি, মোট পদ ৯",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  },
+  {
+   "kind": "jobs_closing",
+   "text": "আবেদন শেষ ৩ দিনে: ৬টা বিজ্ঞপ্তি",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  },
+  {
+   "kind": "notice",
+   "text": "বাংলাদেশ সরকারি কর্ম কমিশন: গৃহায়ন ও গণপূর্ত মন্ত্রণালয়ের অধীন নগর উন্নয়ন অধিদপ্তরের সহকারী প্রকৌশলী (৯ম গ্রেড) পদের মৌখিক পরীক্ষার সময়সূচি।",
+   "go": "সময়সূচি",
+   "href": "#notice"
+  },
+  {
+   "kind": "prep",
+   "text": "পেট্রোবাংলা-২: আজ টাস্ক ৩, Analogy ও কঠিন শব্দের মিশ্র অনুশীলন",
+   "go": "প্রস্তুতি",
+   "href": "#prep"
+  }
+ ],
+ "top": [
+  {
+   "id": "2026-12-06-03",
+   "title": "সৌদি ফেরত ব্যক্তির মাধ্যমে দেশে প্রথম এমপক্স সংক্রমণ নিশ্চিত",
+   "subject": "science",
+   "href": "/news/2026/12/06/#2026-12-06-03"
+  },
+  {
+   "id": "2026-12-06-01",
+   "title": "বাংলাদেশে প্রথম এমপক্স রোগী শনাক্ত",
+   "subject": "science",
+   "href": "/news/2026/12/06/#2026-12-06-01"
+  },
+  {
+   "id": "2026-12-06-02",
+   "title": "বিশ্ব সুখ সূচক ২০২৬-এ বাংলাদেশের অবস্থান ১২৭তম",
+   "subject": "economy",
+   "href": "/news/2026/12/06/#2026-12-06-02"
+  }
+ ],
+ "jobs": {
+  "new": [
+   {
+    "id": "2026-12-06-a82f7e",
+    "org": "জেলা প্রশাসকের কার্যালয়, রাজশাহী",
+    "post": "অফিস সহকারী কাম কম্পিউটার মুদ্রাক্ষরিক + আরও ২টা পদ",
+    "posts": 9,
+    "deadline": "2026-12-31",
+    "href": "/circular/2026-12-06-a82f7e/",
+    "notice": "https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1796552421934.pdf"
+   }
+  ],
+  "closing": [
+   {
+    "id": "2026-11-16-77a4fc",
+    "org": "ট্রেডিং কর্পোরেশন অব বাংলাদেশ",
+    "post": "উপ-সহকারী প্রকৌশলী + আরও ৪টা পদ",
+    "posts": 10,
+    "deadline": "2026-12-08",
+    "href": "/circular/2026-11-16-77a4fc/",
+    "notice": "https://tcb.teletalk.com.bd/tcb_2026/docs/TCB20261116.pdf"
+   },
+   {
+    "id": "2026-11-03-d1bc8f",
+    "org": "জেলা প্রশাসকের কার্যালয়, চাঁদপুর",
+    "post": "অফিস সহায়ক + আরও ৩টা পদ",
+    "posts": 14,
+    "deadline": "2026-12-09",
+    "href": "/circular/2026-11-03-d1bc8f/",
+    "notice": "https://dcchandpur.teletalk.com.bd/docs/DCChandpur_final.pdf"
+   },
+   {
+    "id": "2026-11-08-a64cad",
+    "org": "ডাক অধিদপ্তর",
+    "post": "জুনিয়র একাউন্ট্যান্ট + আরও ৩৫টা পদ",
+    "posts": 169,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-08-a64cad/",
+    "notice": "https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1794219374986.pdf"
+   },
+   {
+    "id": "2026-11-09-793bb4",
+    "org": "কৃষি বিপণন অধিদপ্তর",
+    "post": "মাঠ ও বাজার পরিদর্শক + আরও ৭টা পদ",
+    "posts": 97,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-09-793bb4/",
+    "notice": "https://dam.teletalk.com.bd/docs/DAM20261109.pdf"
+   },
+   {
+    "id": "2026-11-05-91b6eb",
+    "org": "বাংলাদেশ মৎস্য গবেষণা ইনস্টিটিউট",
+    "post": "বৈজ্ঞানিক কর্মকর্তা + আরও ১০টা পদ",
+    "posts": 81,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-05-91b6eb/",
+    "notice": "https://fri.teletalk.com.bd/docs/FRI_final.pdf"
+   },
+   {
+    "id": "2026-11-22-71fb82",
+    "org": "বাংলাদেশ পুলিশ, কমান্ড্যান্ট (পুলিশ সুপার) এর কার্যালয়, ইন-সার্ভিস ট্রেনিং সেন্টার (আইটিসি), নেত্রকোণা",
+    "post": "ডাটা এন্ট্রি অপারেটর",
+    "posts": 1,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-22-71fb82/",
+    "notice": "https://itcnetrokona.teletalk.com.bd/docs/20261122.pdf"
+   }
+  ],
+  "open_total": 31,
+  "new_posts": 9
+ },
+ "notices": [
+  {
+   "id": "2026-12-06-0b4d8d",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "গৃহায়ন ও গণপূর্ত মন্ত্রণালয়ের অধীন নগর উন্নয়ন অধিদপ্তরের সহকারী প্রকৌশলী (৯ম গ্রেড) পদের মৌখিক পরীক্ষার সময়সূচি।",
+   "kind": "schedule",
+   "date": "2026-12-06",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/24c2f1ae-2fe7-459f-ad88-c28b615c535a.pdf"
+  },
+  {
+   "id": "2026-12-06-74b9d6",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "জনপ্রশাসন মন্ত্রণালয়ের অধীন সরকারি কর্মচারী হাসপাতালের বায়োকেমিস্ট (৯ম গ্রেড) পদের প্রার্থীদের মৌখিক পরীক্ষার তারিখ, সময়সূচি এবং পরীক্ষা সংক্রান্ত নির্দেশাবলি।",
+   "kind": "schedule",
+   "date": "2026-12-06",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/691d67ac-8a6d-443d-9045-97f616ca5296.pdf"
+  }
+ ],
+ "subjects": [
+  {
+   "key": "bangladesh",
+   "name": "বাংলাদেশ বিষয়াবলি",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "bda-culture-crafts",
+      "s": "b1",
+      "i": 5
+     },
+     "src": "১৯তম বিশেষ বিসিএস"
+    },
+    {
+     "ref": {
+      "t": "bda-culture-crafts",
+      "s": "x1",
+      "i": 0
+     },
+     "src": "খাদ্য অধিদপ্তর, সহকারী খাদ্য পরিদর্শক/উপ-খাদ্য পরিদর্শক (২০১১)"
+    }
+   ],
+   "href": "/news/bishoy/bangladesh/"
+  },
+  {
+   "key": "international",
+   "name": "আন্তর্জাতিক",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "intl-history",
+      "s": "x1",
+      "i": 0
+     },
+     "src": "রূপালী ব্যাংক, সিনিয়র অফিসার (২০১৯)"
+    },
+    {
+     "ref": {
+      "t": "intl-orgs-un",
+      "s": "x15",
+      "i": 9
+     },
+     "src": "সড়ক পরিবহন ও সেতু মন্ত্রণালয়, উপ-সহকারী প্রকৌশলী (যান্ত্রিক) (২০১৯)"
+    }
+   ],
+   "href": "/news/bishoy/international/"
+  },
+  {
+   "key": "science",
+   "name": "বিজ্ঞান ও প্রযুক্তি",
+   "news": [
+    {
+     "id": "2026-12-06-03",
+     "title": "সৌদি ফেরত ব্যক্তির মাধ্যমে দেশে প্রথম এমপক্স সংক্রমণ নিশ্চিত",
+     "href": "/news/2026/12/06/#2026-12-06-03"
+    },
+    {
+     "id": "2026-12-06-01",
+     "title": "বাংলাদেশে প্রথম এমপক্স রোগী শনাক্ত",
+     "href": "/news/2026/12/06/#2026-12-06-01"
+    }
+   ],
+   "news_total": 2,
+   "questions": [
+    {
+     "ref": {
+      "t": "sci-disease",
+      "s": "b2",
+      "i": 5
+     },
+     "src": "৩৮তম বিসিএস"
+    },
+    {
+     "ref": {
+      "t": "sci-disease",
+      "s": "b5",
+      "i": 2
+     },
+     "src": "৪৮তম বিশেষ বিসিএস প্রিলিমিনারি (স্বাস্থ্য)"
+    }
+   ],
+   "href": "/news/bishoy/science/"
+  },
+  {
+   "key": "economy",
+   "name": "অর্থনীতি",
+   "news": [
+    {
+     "id": "2026-12-06-02",
+     "title": "বিশ্ব সুখ সূচক ২০২৬-এ বাংলাদেশের অবস্থান ১২৭তম",
+     "href": "/news/2026/12/06/#2026-12-06-02"
+    },
+    {
+     "id": "2026-12-06-04",
+     "title": "এইচএসবিসি এক্সপোর্ট এক্সিলেন্স অ্যাওয়ার্ড পেল চার প্রতিষ্ঠান",
+     "href": "/news/2026/12/06/#2026-12-06-04"
+    },
+    {
+     "id": "2026-12-06-05",
+     "title": "এফবিসিসিআই নির্বাচন পরিচালনায় নির্বাচন ও আপিল বোর্ড গঠন",
+     "href": "/news/2026/12/06/#2026-12-06-05"
+    }
+   ],
+   "news_total": 3,
+   "questions": [
+    {
+     "ref": {
+      "t": "econ-capital-market",
+      "s": "x1",
+      "i": 9
+     },
+     "src": "বিসিক, প্রমোশন অফিসার (২০২৬)"
+    },
+    {
+     "ref": {
+      "t": "econ-capital-market",
+      "s": "x2",
+      "i": 2
+     },
+     "src": "সম্মিলিত ৮ ব্যাংক ও আর্থিক প্রতিষ্ঠান, অফিসার (২৭ নভেম্বর) (২০২১)"
+    }
+   ],
+   "href": "/news/bishoy/economy/"
+  },
+  {
+   "key": "bangla_english",
+   "name": "বাংলা ও ইংরেজি",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "eng-grammar-correction",
+      "s": "x30",
+      "i": 11
+     },
+     "src": "স্বাস্থ্য প্রকৌশল অধিদপ্তর, নকশাকার (ড্রাফটসম্যান) (২০২২)"
+    },
+    {
+     "ref": {
+      "t": "eng-grammar-correction",
+      "s": "x33",
+      "i": 11
+     },
+     "src": "সাউথ বাংলা এগ্রিকালচার অ্যান্ড কমার্স ব্যাংক, টেরিটরি জুনিয়র অফিসার (২০২৪)"
+    }
+   ],
+   "href": "/news/bishoy/bangla_english/"
+  }
+ ],
+ "prep": [
+  {
+   "exam": "পেট্রোবাংলা-২",
+   "key": "pb2",
+   "start": "2026-12-05",
+   "end": "2027-02-03",
+   "days_left": 0,
+   "href": "/running/petrobangla/",
+   "today": {
+    "no": 3,
+    "title": "Analogy ও কঠিন শব্দের মিশ্র অনুশীলন",
+    "kind": "study"
+   }
+  },
+  {
+   "exam": "সাব-রেজিস্ট্রার",
+   "key": "sr",
+   "start": "2026-12-12",
+   "end": "2027-02-10",
+   "days_left": 5,
+   "href": "/running/sub-registrar/"
+  }
+ ],
+ "lyanna_today": [],
+ "checks": [],
+ "counts": {
+  "news": 5,
+  "jobs_new": 1,
+  "posts_new": 9,
+  "closing": 6,
+  "notices": 2,
+  "questions": 10
+ },
+ "skipped": []
+}
