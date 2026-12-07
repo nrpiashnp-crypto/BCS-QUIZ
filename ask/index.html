@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>লেখককে প্রশ্ন করুন · লিয়ানা বুকস</title>
+<meta name="description" content="বই, প্রশ্নের ব্যাখ্যা বা প্রস্তুতি নিয়ে লিয়ানা বিসিএস বিজ্ঞানের লেখক মোঃ নাইমুর রহমানকে সরাসরি প্রশ্ন করুন।">
+<link rel="canonical" href="https://lyannabooks.com/ask/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="লিয়ানা বুকস">
+<meta property="og:title" content="লেখককে প্রশ্ন করুন">
+<meta property="og:description" content="বই, প্রশ্নের ব্যাখ্যা বা প্রস্তুতি নিয়ে লিয়ানা বিসিএস বিজ্ঞানের লেখক মোঃ নাইমুর রহমানকে সরাসরি প্রশ্ন করুন।">
+<meta property="og:url" content="https://lyannabooks.com/ask/">
+<meta property="og:image" content="https://lyannabooks.com/img/og.png">
+<meta property="og:locale" content="bn_BD">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo/apple-touch-icon.png">
+<script>/* ফন্ট: কম দামি ফোন/ধীর নেটে হালকা রূপ (tools/font_mode.py) */!function(){var n=navigator,c=n.connection||{},l=c.saveData||/2g/.test(c.effectiveType)||c.downlink<1||n.deviceMemory<=2;try{var q=location.search.match(/[?&]font=(lite|full|auto)/);if(q)localStorage.lyFont=q[1]=='auto'?'':q[1];if(localStorage.lyFont)l=localStorage.lyFont=='lite'}catch(e){}if(l)document.documentElement.classList.add('ly-lite');document.write(l?'<link rel="stylesheet" href="/fonts/lite.css">':'<link rel="preload" href="/fonts/AnekBangla-bengali.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">')}()</script><noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<style>
+/* লেখককে প্রশ্ন (PIASH, ২০২৬-১২-০৭)। হোমের "লেখককে প্রশ্ন করুন" আর মেনু এখানে আসে।
+   সার্ভার functions/api/ask/[[p]].js; লগইন js/account.js-এর LBA.signin (Google)। লেখক উত্তর দেন /admin/ask/ থেকে। */
+.ak{max-width:640px;margin:0 auto;padding:8px 16px 40px;box-sizing:border-box;color:#1d1f21}
+.ak h1{margin:14px 0 0;font-family:'Tiro Bangla',serif;font-weight:400;font-size:28px;color:#13294b}
+.ak-by{display:flex;gap:12px;align-items:center;margin:12px 0 0}
+.ak-by img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:1.4px solid #c8326a;flex-shrink:0}
+.ak-by p{margin:0;font-size:16px;line-height:1.65}
+.ak-by small{display:block;margin-top:2px;font-size:13px;color:#5d5a55}
+.ak-box{margin:20px 0 0;padding:16px;border:1.4px solid #c8326a;border-radius:3px;background:#fffdf7}
+.ak-box h2{margin:0 0 6px;font-family:'Tiro Bangla',serif;font-weight:400;font-size:21px;color:#13294b}
+.ak-box p{margin:0 0 10px;font-size:15px;line-height:1.6;color:#3d4148}
+.ak label{display:block;margin:12px 0 4px;font-size:15px;font-weight:600;color:#13294b}
+.ak input[type=text],.ak textarea{display:block;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #b9b2a3;border-radius:3px;background:#fff;color:#1d1f21;font:inherit;font-size:17px;line-height:1.6}
+.ak textarea{min-height:160px;resize:vertical}
+.ak input:focus,.ak textarea:focus{outline:2px solid #13294b;outline-offset:1px;border-color:#13294b}
+.ak-cnt{margin:4px 0 0;font-size:13px;color:#5d5a55;text-align:right}
+.ak-hint{margin:4px 0 0;font-size:13px;color:#5d5a55}
+.ak-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin:14px 0 0;padding:0 28px;border:0;border-radius:3px;background:#13294b;color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.ak-btn:disabled{opacity:.55;cursor:default}
+.ak-ghost{background:transparent;color:#13294b;border:1.4px solid #13294b;min-height:44px;font-size:15px;padding:0 18px}
+.ak-err{margin:10px 0 0;color:#a32b2b;font-size:15px}
+.ak-ok{margin:20px 0 0;padding:14px 16px;border:1.4px solid #13294b;border-radius:3px;background:#fffdf7;font-size:16px;line-height:1.6}
+.ak-who{font-size:14px;color:#5d5a55;margin:0 0 4px}
+.ak-mine h2{margin:28px 0 0;padding-bottom:4px;border-bottom:1px solid #1d1f21;font-family:'Tiro Bangla',serif;font-weight:400;font-size:21px;color:#13294b}
+.ak-it{padding:14px 0;border-bottom:1px solid #d9d2c3}
+.ak-it .q{margin:0;font-size:16px;line-height:1.65;white-space:pre-line}
+.ak-it .m{margin:4px 0 0;font-size:13px;color:#5d5a55}
+.ak-st{display:inline-block;margin-left:6px;padding:0 8px;border:1px solid currentColor;border-radius:3px;font-size:12px}
+.ak-st.done{color:#13294b}
+.ak-a{margin:10px 0 0;padding:10px 12px;border-left:3px solid #c8326a;background:#fff;font-size:16px;line-height:1.7;white-space:pre-line}
+.ak-a b{display:block;margin-bottom:2px;font-size:13px;color:#c8326a}
+.ak .lba-g{display:block;min-height:44px;margin-top:6px}
+.omr{display:none}
+</style>
+<link rel="stylesheet" href="/css/shell.css?v=3"><script src="/js/shell.js?v=3" defer></script>
+<link rel="stylesheet" href="/css/omr.css"><script src="/js/omr.js" defer></script>
+<script src="/js/account.js" defer></script>
+</head>
+<body>
+<main class="ak">
+<h1>লেখককে প্রশ্ন করুন</h1>
+<div class="ak-by">
+<picture><source srcset="/img/author-s.webp" type="image/webp"><img src="/img/author-s.jpg" width="56" height="56" alt="মোঃ নাইমুর রহমান" decoding="async"></picture>
+<p>বই, কোনো প্রশ্নের ব্যাখ্যা বা প্রস্তুতি নিয়ে যা জানতে চান, লিখে পাঠান। আমি নিজে পড়ে উত্তর দিই।<small>মোঃ নাইমুর রহমান, লিয়ানা বিসিএস বিজ্ঞানের লেখক</small></p>
+</div>
+
+<section class="ak-box" id="gate">
+<h2>আগে লগইন করুন</h2>
+<p>প্রশ্ন পাঠাতে Google (Gmail) দিয়ে একবার লগইন লাগে, যাতে উত্তর শুধু আপনিই দেখতে পান। পাসওয়ার্ড লাগে না।</p>
+<div id="gbtn"></div>
+</section>
+
+<form class="ak-box" id="form" hidden novalidate>
+<p class="ak-who" id="who"></p>
+<label for="an">আপনার নাম</label>
+<input id="an" type="text" maxlength="60" autocomplete="name">
+<label for="aq">আপনার প্রশ্ন</label>
+<textarea id="aq" maxlength="1500" placeholder="যেমন: শব্দ অধ্যায়ের প্রতিধ্বনির অংশটা বুঝিনি, আরেকটু সহজ করে বলবেন?"></textarea>
+<p class="ak-cnt" id="cnt" aria-live="polite">০ / ১৫০০</p>
+<p class="ak-hint">ফোন নম্বর বা অন্য ব্যক্তিগত তথ্য লিখবেন না। উত্তর এই পাতাতেই আসবে।</p>
+<button class="ak-btn" type="submit" id="send">প্রশ্ন পাঠান</button>
+<p class="ak-err" id="err" role="alert" hidden></p>
+</form>
+
+<div class="ak-ok" id="done" hidden>প্রশ্নটা পেয়েছি, ধন্যবাদ। উত্তর দিলে নিচে "আমার প্রশ্ন"-তে দেখতে পাবেন।<br><button class="ak-btn ak-ghost" type="button" id="again">আরেকটা প্রশ্ন লিখুন</button></div>
+<div class="ak-ok" id="limit" hidden>আজ ৫টা প্রশ্ন পাঠানো হয়ে গেছে। কাল আবার পাঠাতে পারবেন।</div>
+
+<section class="ak-mine" id="mine" hidden><h2>আমার প্রশ্ন</h2><div id="list"></div></section>
+<noscript><p>প্রশ্ন পাঠাতে ব্রাউজারে JavaScript চালু রাখুন।</p></noscript>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var bn=function(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var MO=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function day(t){var d=new Date(t+6*36e5);return bn(d.getUTCDate())+' '+MO[d.getUTCMonth()]+' '+bn(d.getUTCFullYear())}
+function fetchJ(u,o){o=o||{};o.credentials='same-origin';o.cache='no-store';
+  return fetch(u,o).then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})})}
+var me=null;
+
+function gate(){
+  me=null;$('form').hidden=true;$('mine').hidden=true;$('gate').hidden=false;
+  try{localStorage.removeItem('lb:u')}catch(e){}
+  if(window.LBA)LBA.signin($('gbtn'),open);
+}
+function open(u){
+  me=u;$('gate').hidden=true;$('form').hidden=false;
+  $('who').textContent='লগইন: '+(u.email||u.name||'');
+  if(!$('an').value)$('an').value=u.name||'';
+  mine();
+}
+function mine(){
+  fetchJ('/api/ask/mine').then(function(j){
+    if(j._s===401)return gate();
+    var rows=j.rows||[];$('mine').hidden=!rows.length;
+    $('list').innerHTML=rows.map(function(r){
+      var a=r.st==='ans';
+      return '<article class="ak-it"><p class="q">'+esc(r.q)+'</p><p class="m">'+day(r.ts)+
+        '<span class="ak-st'+(a?' done':'')+'">'+(a?'উত্তর দিয়েছেন':'উত্তরের অপেক্ষায়')+'</span></p>'+
+        (a?'<div class="ak-a"><b>লেখকের উত্তর'+(r.ats?', '+day(r.ats):'')+'</b>'+esc(r.ans)+'</div>':'')+'</article>';
+    }).join('');
+  }).catch(function(){});
+}
+$('aq').addEventListener('input',function(){$('cnt').textContent=bn($('aq').value.length)+' / ১৫০০'});
+$('again').addEventListener('click',function(){$('done').hidden=true;$('form').hidden=false;$('aq').focus()});
+$('form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var name=$('an').value.trim(),q=$('aq').value.trim(),err=$('err');err.hidden=true;
+  var bad=function(t,el){err.textContent=t;err.hidden=false;el.focus()};
+  if(name.length<2)return bad('আপনার নাম লিখুন।',$('an'));
+  if(q.length<10)return bad('প্রশ্নটা আরেকটু খুলে লিখুন (অন্তত ১০ অক্ষর)।',$('aq'));
+  $('send').disabled=true;
+  fetchJ('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,q:q})}).then(function(j){
+    $('send').disabled=false;
+    if(j._s===200&&j.ok){$('form').hidden=true;$('done').hidden=false;$('aq').value='';$('cnt').textContent='০ / ১৫০০';mine();return}
+    if(j._s===401)return gate();
+    if(j._s===429){$('form').hidden=true;$('limit').hidden=false;return}
+    bad('পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।',$('send'));
+  }).catch(function(){$('send').disabled=false;bad('নেট পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।',$('send'))});
+});
+function start(){
+  if(!window.LBA){$('gbtn').innerHTML='<a href="/account/">লগইন করুন →</a>';return}
+  var u=LBA.user();
+  // ফোনে লগইনের চিহ্ন থাকলে সরাসরি ফর্ম; সার্ভারে মেয়াদ ফুরালে mine() 401 পেয়ে আবার লগইন দেখায়
+  if(u)open(u);else LBA.signin($('gbtn'),open);
+}
+document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start();
+})();
+</script>
+<!--seo-links--><nav style="max-width:760px;margin:24px auto 0;padding:0 16px 24px;text-align:center;font:13px/1.8 'Noto Sans Bengali',system-ui,sans-serif"><a href="/" style="color:inherit;opacity:.75">লিয়ানা বুকস</a> · <a href="/questions/" style="color:inherit;opacity:.75">সব প্রশ্ন ও সমাধান</a> · <a href="https://www.facebook.com/profile.php?id=61595898604238" target="_blank" rel="noopener" style="color:inherit;opacity:.75"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M13.5 22v-8.2h2.8l.4-3.3h-3.2V8.4c0-.9.3-1.6 1.6-1.6h1.7V3.9a23 23 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.3h2.8V22h3.4Z"/></svg>ফেসবুক পেজ</a></nav><!--/seo-links-->
+</body>
+</html>
