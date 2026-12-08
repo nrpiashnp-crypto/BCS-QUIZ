@@ -640,6 +640,26 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-12-03-e0af41@lyannabooks.com
+DTSTAMP:20261208T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:আবেদনের শেষ দিন: দুর্নীতি
+  দমন কমিশন · সহকারী পরিদর্শক 
+ + আরও ৫টা পদ (১৫৯ পদ)
+URL:https://lyannabooks.com/circular/2026-12-03-e0af41/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-03-e0af41/\nমূল নোটিশ: https://acc.teletalk.com.bd/
+ acc_2026/docs/ACC20261203.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: দুর
+ ্নীতি দমন কমিশন
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-12-06-a82f7e@lyannabooks.com
 DTSTAMP:20261206T000000Z
 DTSTART;VALUE=DATE:20261231
