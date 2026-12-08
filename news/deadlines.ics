@@ -682,6 +682,72 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-12-06-2ab67b@lyannabooks.com
+DTSTAMP:20261208T000000Z
+DTSTART;VALUE=DATE:20270107
+DTEND;VALUE=DATE:20270108
+SUMMARY:আবেদনের শেষ দিন: কমান্ড্য
+ ান্ট (অ্যাডিশনাল ডিআইজি) এর 
+ কার্যালয়\, আরআরএফ\, রংপুর · ক্
+ যাশিয়ার + আরও ১টা পদ (২ পদ)
+URL:https://lyannabooks.com/circular/2026-12-06-2ab67b/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-06-2ab67b/\nমূল নোটিশ: https://rrfrangpur.teletalk.
+ com.bd/rrfrang2026/docs/20261206.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কমা
+ ন্ড্যান্ট (অ্যাডিশনাল ডিআই
+ জি) এর কার্যালয়\, আরআরএফ\, রংপ
+ ুর
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-06-9961e7@lyannabooks.com
+DTSTAMP:20261208T000000Z
+DTSTART;VALUE=DATE:20270108
+DTEND;VALUE=DATE:20270109
+SUMMARY:আবেদনের শেষ দিন: বাংলাদেশ
+  পুলিশ\, রেঞ্জ ডিআইজি'র কার্য
+ ালয়\, চট্টগ্রাম · অফিস সহকারী
+  কাম কম্পিউটার মুদ্রাক্ষরি
+ ক (৪ পদ)
+URL:https://lyannabooks.com/circular/2026-12-06-9961e7/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-06-9961e7/\nমূল নোটিশ: https://digctg.teletalk.com.
+ bd/docs/20261206.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: বাং
+ লাদেশ পুলিশ\, রেঞ্জ ডিআইজি'র 
+ কার্যালয়\, চট্টগ্রাম
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-08-bf9153@lyannabooks.com
+DTSTAMP:20261208T000000Z
+DTSTART;VALUE=DATE:20270108
+DTEND;VALUE=DATE:20270109
+SUMMARY:আবেদনের শেষ দিন: বাংলাদেশ
+  সেনাবাহিনী · ধর্মীয় পরামর
+ ্শদানকারী কর্মকর্তা (১৩৬ পদ)
+URL:https://lyannabooks.com/circular/2026-12-08-bf9153/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-08-bf9153/\nমূল নোটিশ: https://baccp.teletalk.com.b
+ d/baccp202610/docs/20261208.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: বাং
+ লাদেশ সেনাবাহিনী
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-12-01-05d374@lyannabooks.com
 DTSTAMP:20261203T000000Z
 DTSTART;VALUE=DATE:20270117
