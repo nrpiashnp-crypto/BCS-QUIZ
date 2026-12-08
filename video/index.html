@@ -50,8 +50,10 @@
 <a class="rl-ch" href="https://www.youtube.com/@bookslyanna/shorts" target="_blank" rel="noopener"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c8326a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M10 9.2v5.6l4.8-2.8z" fill="#c8326a"/></svg>ইউটিউবে লিয়ানা বুকসের সব ভিডিও</a>
 </main>
 <script>
-/* তালিকা আসে /video/reels.json থেকে। নতুন রিল যোগ করতে ওই ফাইলে এক লাইন: {"id":"ইউটিউব-আইডি","date":"প্রকাশের সময়","title":"…","line":"…"}।
-   যে রিলের date এখনো আসেনি (শিডিউল করা), সেটা সময় হলে নিজে থেকে দেখা দেয়। নতুনটা আগে। */
+/* তালিকা দুই জায়গা থেকে, নিজে থেকেই হালনাগাদ:
+   ১. /api/videos: ইউটিউব চ্যানেলের নতুন ভিডিও (functions/api/videos.js, চ্যানেলের ফ্রি RSS, ৩০ মিনিট ক্যাশ)। প্রকাশ হলেই এখানে আসে।
+   ২. /video/reels.json: পুরোনো রিল আর হাতে লেখা বাংলা শিরোনাম/লাইন। একই id দুই জায়গায় থাকলে এখানকার লেখা আগে।
+   reels.json-এ ভবিষ্যতের date থাকলে (শিডিউল করা রিল) সময় হলে দেখা দেয়। নতুনটা আগে। */
 (function(){
 var L=document.getElementById('rl');
 var bn=function(n){return String(n).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})};
@@ -59,16 +61,26 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){re
 var MO=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 function day(t){var d=new Date(t+6*36e5);return bn(d.getUTCDate())+' '+MO[d.getUTCMonth()]+' '+bn(d.getUTCFullYear())}
 var PLAY='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
-fetch('/video/reels.json',{cache:'no-cache'}).then(function(r){return r.json()}).then(function(D){
- var now=Date.now(),R=(D.reels||[]).filter(function(x){return /^[\w-]{11}$/.test(x.id||'')}).map(function(x){x.t=Date.parse(x.date)||0;return x})
-  .filter(function(x){return x.t<=now}).sort(function(a,b){return b.t-a.t});
- L.innerHTML=R.map(function(x,k){var u='https://www.youtube.com/shorts/'+x.id;
-  return '<li><a href="'+u+'" target="_blank" rel="noopener"><span class="rl-t"><img src="https://i.ytimg.com/vi/'+x.id+'/oardefault.jpg" alt="" width="270" height="480"'+(k>3?' loading="lazy"':'')+' decoding="async" referrerpolicy="no-referrer"><span class="rl-p">'+PLAY+'</span></span>'+
-   '<b>'+esc(x.title)+'</b><small>'+esc(x.line)+'</small>'+(x.t?'<small class="rl-d">'+day(x.t)+'</small>':'')+'</a></li>'}).join('')||'<li>এখনো কোনো ভিডিও নেই।</li>';
+/* ইউটিউবের শিরোনাম থেকে #ট্যাগ আর "| বিসিএস …" লেজ বাদ; বিবরণের প্রথম বাক্য এক লাইন */
+function cleanT(t){t=String(t||'').replace(/#\S+/g,'').split(' | ')[0].replace(/\s+/g,' ').trim();return t}
+function cleanD(d){d=String(d||'').split('\n').map(function(x){return x.replace(/#\S+/g,'').replace(/https?:\/\/\S+/g,'').trim()}).filter(Boolean)[0]||'';
+ var m=d.match(/^.*?[।?!](\s|$)/);d=(m?m[0]:d).trim();return d.length>110?d.slice(0,108)+'…':d}
+function get(u){return fetch(u,{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null})}
+Promise.all([get('/video/reels.json'),get('/api/videos')]).then(function(z){
+ var C=(z[0]&&z[0].reels)||[],F=(z[1]&&z[1].videos)||[],M={},now=Date.now();
+ if(!z[0]&&!z[1]){L.innerHTML='<li>ভিডিওর তালিকা আসেনি; ইন্টারনেট দেখে আবার চেষ্টা করুন।</li>';return}
+ F.forEach(function(v){M[v.id]={id:v.id,url:v.url,title:cleanT(v.title),line:cleanD(v.desc),t:Date.parse(v.date)||0}});
+ C.forEach(function(c){if(!/^[\w-]{11}$/.test(c.id||''))return;var o=M[c.id]||{id:c.id};
+  o.title=c.title||o.title;o.line=c.line||o.line;if(!o.t)o.t=Date.parse(c.date)||0;
+  if(!M[c.id]&&o.t>now)return;M[c.id]=o});
+ var R=Object.keys(M).map(function(k){return M[k]}).filter(function(x){return x.title}).sort(function(a,b){return b.t-a.t});
+ L.innerHTML=R.map(function(x,k){var u=x.url||('https://www.youtube.com/shorts/'+x.id);
+  return '<li><a href="'+esc(u)+'" target="_blank" rel="noopener"><span class="rl-t"><img src="https://i.ytimg.com/vi/'+x.id+'/oardefault.jpg" alt="" width="270" height="480"'+(k>3?' loading="lazy"':'')+' decoding="async" referrerpolicy="no-referrer"><span class="rl-p">'+PLAY+'</span></span>'+
+   '<b>'+esc(x.title)+'</b>'+(x.line?'<small>'+esc(x.line)+'</small>':'')+(x.t?'<small class="rl-d">'+day(x.t)+'</small>':'')+'</a></li>'}).join('')||'<li>এখনো কোনো ভিডিও নেই।</li>';
  /* শর্টসের খাড়া ছবি না থাকলে সাধারণ ছবি */
- [].forEach.call(L.querySelectorAll('img'),function(im){function fb(){if(im.dataset.fb)return;im.dataset.fb=1;im.src=im.src.replace('oardefault','hqdefault')}
+ [].forEach.call(L.querySelectorAll('img'),function(im){function fb(){if(im.dataset.fb){im.style.visibility='hidden';return}im.dataset.fb=1;im.src=im.src.replace('oardefault','hqdefault')}
   im.addEventListener('error',fb);im.addEventListener('load',function(){if(im.naturalWidth<200)fb()})});
-}).catch(function(){L.innerHTML='<li>ভিডিওর তালিকা আসেনি; ইন্টারনেট দেখে আবার চেষ্টা করুন।</li>'});
+});
 })();
 </script>
 <!--seo-links--><nav style="max-width:760px;margin:24px auto 0;padding:0 16px 24px;text-align:center;font:13px/1.8 'Noto Sans Bengali',system-ui,sans-serif"><a href="/" style="color:inherit;opacity:.75">লিয়ানা বুকস</a> · <a href="/questions/" style="color:inherit;opacity:.75">সব প্রশ্ন ও সমাধান</a> · <a href="https://www.facebook.com/profile.php?id=61595898604238" target="_blank" rel="noopener" style="color:inherit;opacity:.75"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><path fill="currentColor" d="M13.5 22v-8.2h2.8l.4-3.3h-3.2V8.4c0-.9.3-1.6 1.6-1.6h1.7V3.9a23 23 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3v3.3h2.8V22h3.4Z"/></svg>ফেসবুক পেজ</a></nav><!--/seo-links-->
