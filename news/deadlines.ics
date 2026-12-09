@@ -619,6 +619,28 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-12-07-a11d10@lyannabooks.com
+DTSTAMP:20261209T000000Z
+DTSTART;VALUE=DATE:20261230
+DTEND;VALUE=DATE:20261231
+SUMMARY:আবেদনের শেষ দিন: কর কমিশন
+ ারের কার্যালয়\, কর অঞ্চল-৮\, ঢ
+ াকা · প্রধান সহকারী + আরও ৫টা 
+ পদ (৪৫ পদ)
+URL:https://lyannabooks.com/circular/2026-12-07-a11d10/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-07-a11d10/\nমূল নোটিশ: https://tax8.teletalk.com.bd
+ /docs/TAX820261207.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: কর ক
+ মিশনারের কার্যালয়\, কর অঞ্চল
+ -৮\, ঢাকা
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-12-03-e0af41@lyannabooks.com
 DTSTAMP:20261208T000000Z
 DTSTART;VALUE=DATE:20261231
@@ -723,6 +745,26 @@ BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:কাল আবেদনের শেষ দিন: বাং
  লাদেশ সেনাবাহিনী
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-06-9296a4@lyannabooks.com
+DTSTAMP:20261209T000000Z
+DTSTART;VALUE=DATE:20270112
+DTEND;VALUE=DATE:20270113
+SUMMARY:আবেদনের শেষ দিন: জনস্বাস্
+ থ্য প্রকৌশল অধিদপ্তর · উচ্চ
+ মান সহকারী (২১ পদ)
+URL:https://lyannabooks.com/circular/2026-12-06-9296a4/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-06-9296a4/\nমূল নোটিশ: https://dphe.teletalk.com.bd
+ /docs/DPHE_final.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: জনস
+ ্বাস্থ্য প্রকৌশল অধিদপ্তর
 TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
