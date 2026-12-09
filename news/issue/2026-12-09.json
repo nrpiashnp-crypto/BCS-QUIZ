@@ -1,0 +1,444 @@
+{
+ "v": 1,
+ "date": "2026-12-09",
+ "news_date": "2026-12-08",
+ "weekday": 3,
+ "template": "daily",
+ "generated_at": "2026-12-09T09:00+06:00",
+ "method": "script",
+ "glance": [
+  {
+   "kind": "jobs_new",
+   "text": "৪টা নতুন বিজ্ঞপ্তি, মোট পদ ৩০১",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  },
+  {
+   "kind": "jobs_closing",
+   "text": "আবেদন শেষ ৩ দিনে: ৫টা বিজ্ঞপ্তি",
+   "go": "নিয়োগ",
+   "href": "#niyog"
+  },
+  {
+   "kind": "notice",
+   "text": "আনসার ও গ্রাম প্রতিরক্ষা বাহিনী: ৫টি ক্যাটাগরির প্রাথমিক বাছাই পরীক্ষার ফলাফল",
+   "go": "ফল",
+   "href": "#notice"
+  },
+  {
+   "kind": "prep",
+   "text": "পেট্রোবাংলা-২: আজ টাস্ক ৫, ঐকিক নিয়ম ও পরিমাপ",
+   "go": "প্রস্তুতি",
+   "href": "#prep"
+  }
+ ],
+ "top": [
+  {
+   "id": "2026-12-08-01",
+   "title": "রোহিঙ্গা ইস্যুতে জাতিসংঘ মানবাধিকার পরিষদে প্রস্তাব গৃহীত",
+   "subject": "international",
+   "href": "/news/2026/12/08/#2026-12-08-01"
+  },
+  {
+   "id": "2026-12-08-06",
+   "title": "জার্মানির স্যাক্সনি-আনহাল্ট রাজ্যে কট্টর ডানপন্থী এএফডির জয়",
+   "subject": "international",
+   "href": "/news/2026/12/08/#2026-12-08-06"
+  },
+  {
+   "id": "2026-12-08-02",
+   "title": "গঙ্গা পানি বণ্টন চুক্তির মেয়াদ ও নবায়ন আলোচনা",
+   "subject": "bangladesh",
+   "href": "/news/2026/12/08/#2026-12-08-02"
+  }
+ ],
+ "jobs": {
+  "new": [
+   {
+    "id": "2026-12-03-e0af41",
+    "org": "দুর্নীতি দমন কমিশন",
+    "post": "সহকারী পরিদর্শক + আরও ৫টা পদ",
+    "posts": 159,
+    "deadline": "2026-12-31",
+    "href": "/circular/2026-12-03-e0af41/",
+    "notice": "https://acc.teletalk.com.bd/acc_2026/docs/ACC20261203.pdf"
+   },
+   {
+    "id": "2026-12-08-bf9153",
+    "org": "বাংলাদেশ সেনাবাহিনী",
+    "post": "ধর্মীয় পরামর্শদানকারী কর্মকর্তা",
+    "posts": 136,
+    "deadline": "2027-01-08",
+    "href": "/circular/2026-12-08-bf9153/",
+    "notice": "https://baccp.teletalk.com.bd/baccp202610/docs/20261208.pdf"
+   },
+   {
+    "id": "2026-12-06-9961e7",
+    "org": "বাংলাদেশ পুলিশ, রেঞ্জ ডিআইজি'র কার্যালয়, চট্টগ্রাম",
+    "post": "অফিস সহকারী কাম কম্পিউটার মুদ্রাক্ষরিক",
+    "posts": 4,
+    "deadline": "2027-01-08",
+    "href": "/circular/2026-12-06-9961e7/",
+    "notice": "https://digctg.teletalk.com.bd/docs/20261206.pdf"
+   },
+   {
+    "id": "2026-12-06-2ab67b",
+    "org": "কমান্ড্যান্ট (অ্যাডিশনাল ডিআইজি) এর কার্যালয়, আরআরএফ, রংপুর",
+    "post": "ক্যাশিয়ার + আরও ১টা পদ",
+    "posts": 2,
+    "deadline": "2027-01-07",
+    "href": "/circular/2026-12-06-2ab67b/",
+    "notice": "https://rrfrangpur.teletalk.com.bd/rrfrang2026/docs/20261206.pdf"
+   }
+  ],
+  "closing": [
+   {
+    "id": "2026-11-03-d1bc8f",
+    "org": "জেলা প্রশাসকের কার্যালয়, চাঁদপুর",
+    "post": "অফিস সহায়ক + আরও ৩টা পদ",
+    "posts": 14,
+    "deadline": "2026-12-09",
+    "href": "/circular/2026-11-03-d1bc8f/",
+    "notice": "https://dcchandpur.teletalk.com.bd/docs/DCChandpur_final.pdf"
+   },
+   {
+    "id": "2026-11-08-a64cad",
+    "org": "ডাক অধিদপ্তর",
+    "post": "জুনিয়র একাউন্ট্যান্ট + আরও ৩৫টা পদ",
+    "posts": 169,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-08-a64cad/",
+    "notice": "https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1794219374986.pdf"
+   },
+   {
+    "id": "2026-11-09-793bb4",
+    "org": "কৃষি বিপণন অধিদপ্তর",
+    "post": "মাঠ ও বাজার পরিদর্শক + আরও ৭টা পদ",
+    "posts": 97,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-09-793bb4/",
+    "notice": "https://dam.teletalk.com.bd/docs/DAM20261109.pdf"
+   },
+   {
+    "id": "2026-11-05-91b6eb",
+    "org": "বাংলাদেশ মৎস্য গবেষণা ইনস্টিটিউট",
+    "post": "বৈজ্ঞানিক কর্মকর্তা + আরও ১০টা পদ",
+    "posts": 81,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-05-91b6eb/",
+    "notice": "https://fri.teletalk.com.bd/docs/FRI_final.pdf"
+   },
+   {
+    "id": "2026-11-22-71fb82",
+    "org": "বাংলাদেশ পুলিশ, কমান্ড্যান্ট (পুলিশ সুপার) এর কার্যালয়, ইন-সার্ভিস ট্রেনিং সেন্টার (আইটিসি), নেত্রকোণা",
+    "post": "ডাটা এন্ট্রি অপারেটর",
+    "posts": 1,
+    "deadline": "2026-12-10",
+    "href": "/circular/2026-11-22-71fb82/",
+    "notice": "https://itcnetrokona.teletalk.com.bd/docs/20261122.pdf"
+   }
+  ],
+  "open_total": 34,
+  "new_posts": 301
+ },
+ "notices": [
+  {
+   "id": "2026-12-08-056ba9",
+   "org": "আনসার ও গ্রাম প্রতিরক্ষা বাহিনী",
+   "title": "৫টি ক্যাটাগরির প্রাথমিক বাছাই পরীক্ষার ফলাফল",
+   "kind": "result",
+   "date": "2026-12-08",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-ansarvdp/2026/11/7354bdff-6f09-4126-860d-dc6d888bb899.pdf"
+  },
+  {
+   "id": "2026-12-08-11693e",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "সাধারণ পুলের আওতায় নিয়োগযোগ্য বিভিন্ন মন্ত্রণালয়/বিভাগ/অধিদপ্তরের উপসহকারী প্রকৌশলী (সিভিল) (১০ম গ্রেড) পদের লিখিত পরীক্ষায় উত্তীর্ণ প্রার্থীদের মৌখিক পরীক্ষার তারিখ ও সময়সূচি",
+   "kind": "result",
+   "date": "2026-12-08",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/c836c108-2b9f-4535-9e1f-eb39337d9c85.pdf"
+  },
+  {
+   "id": "2026-12-08-36258c",
+   "org": "মাধ্যমিক ও উচ্চ শিক্ষা অধিদপ্তর",
+   "title": "৫১তম বি.সি.এস (বিশেষ) এর লিখিত পরীক্ষা (MCQ Type) অনুষ্ঠান সংক্রান্ত",
+   "kind": "schedule",
+   "date": "2026-12-08",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dshe/2026/11/90bee478-cc42-4d1d-a742-83140e9f3840.pdf"
+  },
+  {
+   "id": "2026-12-08-6aaceb",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "জনপ্রশাসন মন্ত্রণালয়ের অধীন সরকারি কর্মচারী হাসপাতালের পেডি. সাইকিয়াট্রিস্ট (৯ম গ্রেড) পদের প্রার্থীদের মৌখিক পরীক্ষার তারিখ, সময়সূচি এবং পরীক্ষা সংক্রান্ত নির্দেশাবলি।",
+   "kind": "schedule",
+   "date": "2026-12-08",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/d535cecd-8655-4ad8-94cb-f02674b0fced.pdf"
+  },
+  {
+   "id": "2026-12-08-d41827",
+   "org": "বাংলাদেশ বিদ্যুৎ উন্নয়ন বোর্ড",
+   "title": "বিআইএফপিসিএলে লিয়েনে পদায়নের লক্ষ্যে আবেদনকৃত প্রার্থীদের মৌখিক পরীক্ষার বিজ্ঞপ্তি।",
+   "kind": "schedule",
+   "date": "2026-12-08",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpdb/2026/11/d5a3738d-b9e6-4d0f-9efd-0cd90e7d9671.pdf"
+  },
+  {
+   "id": "2026-12-07-0e5f2c",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "৫১ তম বি.সি.এস (বিশেষ) পরীক্ষা-২০২৬ এর লিখিত পরীক্ষা (MCQ Type) সংক্রান্ত প্রেস বিজ্ঞপ্তি",
+   "kind": "schedule",
+   "date": "2026-12-07",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/e03250c3-df19-4e62-a9b8-c93005e48bea.pdf"
+  },
+  {
+   "id": "2026-12-07-0fe9f1",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "জনপ্রশাসন মন্ত্রণালয়ের অধীন সরকারি কর্মচারী হাসপাতালের এনেসথেসিওলজিস্ট (৯ম গ্রেড) পদের প্রার্থীদের মৌখিক পরীক্ষার তারিখ, সময়সূচি এবং পরীক্ষা সংক্রান্ত নির্দেশনাবলি",
+   "kind": "schedule",
+   "date": "2026-12-07",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/88d3d623-f6c5-4846-985a-c6d64d2eb027.pdf"
+  },
+  {
+   "id": "2026-12-07-90c105",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "৫১ তম বি.সি.এস (বিশেষ) পরীক্ষা-২০২৬ এর লিখিত পরীক্ষার (MCQ Type) আসন ব্যবস্থা, সময়সূচি ও নির্দেশনা।",
+   "kind": "schedule",
+   "date": "2026-12-07",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/51894412-58ea-4f5c-b470-d1e72163f9e6.pdf"
+  },
+  {
+   "id": "2026-12-07-a31e81",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "জনপ্রশাসন মন্ত্রণালয়ের অধীন সরকারি কর্মচারী হাসপাতালের পাবলিক রিলেশন অফিসার (১০ম গ্রেড) পদের প্রার্থীদের মৌখিক পরীক্ষার তারিখ, সময়সূচি এবং পরীক্ষা সংক্রান্ত নির্দেশনাবলি।",
+   "kind": "schedule",
+   "date": "2026-12-07",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/ccb9136a-9300-4c32-a192-c84d6e0f5cac.pdf"
+  },
+  {
+   "id": "2026-12-06-0b4d8d",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "গৃহায়ন ও গণপূর্ত মন্ত্রণালয়ের অধীন নগর উন্নয়ন অধিদপ্তরের সহকারী প্রকৌশলী (৯ম গ্রেড) পদের মৌখিক পরীক্ষার সময়সূচি।",
+   "kind": "schedule",
+   "date": "2026-12-06",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/24c2f1ae-2fe7-459f-ad88-c28b615c535a.pdf"
+  },
+  {
+   "id": "2026-12-06-74b9d6",
+   "org": "বাংলাদেশ সরকারি কর্ম কমিশন",
+   "title": "জনপ্রশাসন মন্ত্রণালয়ের অধীন সরকারি কর্মচারী হাসপাতালের বায়োকেমিস্ট (৯ম গ্রেড) পদের প্রার্থীদের মৌখিক পরীক্ষার তারিখ, সময়সূচি এবং পরীক্ষা সংক্রান্ত নির্দেশাবলি।",
+   "kind": "schedule",
+   "date": "2026-12-06",
+   "notice": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/691d67ac-8a6d-443d-9045-97f616ca5296.pdf"
+  }
+ ],
+ "subjects": [
+  {
+   "key": "bangladesh",
+   "name": "বাংলাদেশ বিষয়াবলি",
+   "news": [
+    {
+     "id": "2026-12-08-02",
+     "title": "গঙ্গা পানি বণ্টন চুক্তির মেয়াদ ও নবায়ন আলোচনা",
+     "href": "/news/2026/12/08/#2026-12-08-02"
+    },
+    {
+     "id": "2026-12-08-03",
+     "title": "কার্বন মার্কেট কাঠামোর খসড়া অনুমোদন দিল মন্ত্রিসভা",
+     "href": "/news/2026/12/08/#2026-12-08-03"
+    },
+    {
+     "id": "2026-12-08-05",
+     "title": "জমির বাজারমূল্য নির্ধারণে নতুন বিধিমালা জারি ও বাস্তবায়ন পরিকল্পনা",
+     "href": "/news/2026/12/08/#2026-12-08-05"
+    }
+   ],
+   "news_total": 3,
+   "questions": [
+    {
+     "ref": {
+      "t": "bda-environment-water",
+      "s": "x1",
+      "i": 10
+     },
+     "src": "জাতীয় নিরাপত্তা গোয়েন্দা সংস্থা (এনএসআই), জুনিয়র ফিল্ড অফিসার (২০১৯)"
+    },
+    {
+     "ref": {
+      "t": "bda-environment-water",
+      "s": "b1",
+      "i": 0
+     },
+     "src": "৩০তম বিসিএস"
+    }
+   ],
+   "href": "/news/bishoy/bangladesh/"
+  },
+  {
+   "key": "international",
+   "name": "আন্তর্জাতিক",
+   "news": [
+    {
+     "id": "2026-12-08-01",
+     "title": "রোহিঙ্গা ইস্যুতে জাতিসংঘ মানবাধিকার পরিষদে প্রস্তাব গৃহীত",
+     "href": "/news/2026/12/08/#2026-12-08-01"
+    },
+    {
+     "id": "2026-12-08-06",
+     "title": "জার্মানির স্যাক্সনি-আনহাল্ট রাজ্যে কট্টর ডানপন্থী এএফডির জয়",
+     "href": "/news/2026/12/08/#2026-12-08-06"
+    }
+   ],
+   "news_total": 2,
+   "questions": [
+    {
+     "ref": {
+      "t": "intl-countries-records",
+      "s": "x2",
+      "i": 24
+     },
+     "src": "নার্সিং ও মিডওয়াইফারি অধিদপ্তর, সিনিয়র স্টাফ নার্স (২০২১)"
+    },
+    {
+     "ref": {
+      "t": "intl-countries-records",
+      "s": "x2",
+      "i": 15
+     },
+     "src": "বাংলাদেশ কর্মচারী কল্যাণ বোর্ড, নিয়োগ পরীক্ষা (২০২৬)"
+    }
+   ],
+   "href": "/news/bishoy/international/"
+  },
+  {
+   "key": "science",
+   "name": "বিজ্ঞান ও প্রযুক্তি",
+   "news": [
+    {
+     "id": "2026-12-08-07",
+     "title": "ওয়ার্ল্ড ম্যাথম্যাটিকস টিম চ্যাম্পিয়নশিপে বাংলাদেশের প্রথম স্বর্ণ জয়",
+     "href": "/news/2026/12/08/#2026-12-08-07"
+    },
+    {
+     "id": "2026-12-08-09",
+     "title": "সৌদি আরবফেরত প্রবাসীর দেহে বাংলাদেশে দ্বিতীয় এমপক্স শনাক্ত",
+     "href": "/news/2026/12/08/#2026-12-08-09"
+    }
+   ],
+   "news_total": 2,
+   "questions": [
+    {
+     "ref": {
+      "t": "sci-disease",
+      "s": "b7",
+      "i": 6
+     },
+     "src": "৩৭তম বিসিএস"
+    },
+    {
+     "ref": {
+      "t": "sci-disease",
+      "s": "x13",
+      "i": 6
+     },
+     "src": "রেজিস্টার্ড প্রাথমিক সহকারী শিক্ষক, ২০১১"
+    }
+   ],
+   "href": "/news/bishoy/science/"
+  },
+  {
+   "key": "economy",
+   "name": "অর্থনীতি",
+   "news": [
+    {
+     "id": "2026-12-08-04",
+     "title": "নভেম্বরে দেশের পয়েন্ট-টু-পয়েন্ট মূল্যস্ফীতি কমে ৭.৯৭ শতাংশ",
+     "href": "/news/2026/12/08/#2026-12-08-04"
+    },
+    {
+     "id": "2026-12-08-08",
+     "title": "বিদ্যুৎ অবকাঠামো উন্নয়নে এডিবি ও বাংলাদেশের ঋণ চুক্তি",
+     "href": "/news/2026/12/08/#2026-12-08-08"
+    }
+   ],
+   "news_total": 2,
+   "questions": [
+    {
+     "ref": {
+      "t": "econ-trade-finance",
+      "s": "x1",
+      "i": 2
+     },
+     "src": "জনতা ব্যাংক, অফিসার (রেগুলার ক্যাডার) (২০২৫)"
+    },
+    {
+     "ref": {
+      "t": "econ-trade-finance",
+      "s": "x1",
+      "i": 16
+     },
+     "src": "বেসিক ব্যাংক, অ্যাসিস্ট্যান্ট ম্যানেজার (২০১৮)"
+    }
+   ],
+   "href": "/news/bishoy/economy/"
+  },
+  {
+   "key": "bangla_english",
+   "name": "বাংলা ও ইংরেজি",
+   "news": [],
+   "news_total": 0,
+   "questions": [
+    {
+     "ref": {
+      "t": "eng-grammar-punctuation",
+      "s": "x1",
+      "i": 1
+     },
+     "src": "বাংলাদেশ রেলওয়ে, উপ-সহকারী প্রকৌশলী (২০১৭)"
+    },
+    {
+     "ref": {
+      "t": "eng-grammar-punctuation",
+      "s": "x1",
+      "i": 19
+     },
+     "src": "কৃষি সম্প্রসারণ অধিদপ্তর, উপসহকারী কৃষি কর্মকর্তা (২০২১)"
+    }
+   ],
+   "href": "/news/bishoy/bangla_english/"
+  }
+ ],
+ "prep": [
+  {
+   "exam": "পেট্রোবাংলা-২",
+   "key": "pb2",
+   "start": "2026-12-05",
+   "end": "2027-02-03",
+   "days_left": 0,
+   "href": "/running/petrobangla/",
+   "today": {
+    "no": 5,
+    "title": "ঐকিক নিয়ম ও পরিমাপ",
+    "kind": "study"
+   }
+  },
+  {
+   "exam": "সাব-রেজিস্ট্রার",
+   "key": "sr",
+   "start": "2026-12-12",
+   "end": "2027-02-10",
+   "days_left": 3,
+   "href": "/running/sub-registrar/"
+  }
+ ],
+ "lyanna_today": [],
+ "checks": [],
+ "counts": {
+  "news": 9,
+  "jobs_new": 4,
+  "posts_new": 301,
+  "closing": 5,
+  "notices": 11,
+  "questions": 10
+ },
+ "skipped": []
+}

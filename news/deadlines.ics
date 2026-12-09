@@ -9,27 +9,6 @@ X-WR-TIMEZONE:Asia/Dhaka
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
 BEGIN:VEVENT
-UID:2026-11-16-77a4fc@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261208
-DTEND;VALUE=DATE:20261209
-SUMMARY:আবেদনের শেষ দিন: ট্রেডিং 
- কর্পোরেশন অব বাংলাদেশ · উপ-স
- হকারী প্রকৌশলী + আরও ৪টা পদ (১
- ০ পদ)
-URL:https://lyannabooks.com/circular/2026-11-16-77a4fc/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-16-77a4fc/\nমূল নোটিশ: https://tcb.teletalk.com.bd/
- tcb_2026/docs/TCB20261116.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: ট্র
- েডিং কর্পোরেশন অব বাংলাদেশ
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:2026-11-03-d1bc8f@lyannabooks.com
 DTSTAMP:20261116T000000Z
 DTSTART;VALUE=DATE:20261209
