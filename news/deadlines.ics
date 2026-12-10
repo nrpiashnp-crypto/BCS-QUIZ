@@ -9,27 +9,6 @@ X-WR-TIMEZONE:Asia/Dhaka
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
 BEGIN:VEVENT
-UID:2026-11-03-d1bc8f@lyannabooks.com
-DTSTAMP:20261116T000000Z
-DTSTART;VALUE=DATE:20261209
-DTEND;VALUE=DATE:20261210
-SUMMARY:আবেদনের শেষ দিন: জেলা প্র
- শাসকের কার্যালয়\, চাঁদপুর · অ
- ফিস সহায়ক + আরও ৩টা পদ (১৪ পদ)
-URL:https://lyannabooks.com/circular/2026-11-03-d1bc8f/
-DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
- 026-11-03-d1bc8f/\nমূল নোটিশ: https://dcchandpur.teletalk.
- com.bd/docs/DCChandpur_final.pdf
-TRANSP:TRANSPARENT
-BEGIN:VALARM
-ACTION:DISPLAY
-DESCRIPTION:কাল আবেদনের শেষ দিন: জেল
- া প্রশাসকের কার্যালয়\, চাঁদপ
- ুর
-TRIGGER:-PT15H
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
 UID:2026-11-05-91b6eb@lyannabooks.com
 DTSTAMP:20261116T000000Z
 DTSTART;VALUE=DATE:20261210
