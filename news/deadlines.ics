@@ -662,6 +662,48 @@ TRIGGER:-PT15H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:2026-12-07-60db2f@lyannabooks.com
+DTSTAMP:20261210T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:আবেদনের শেষ দিন: স্বাস্থ্
+ য প্রকৌশল অধিদপ্তর (এইচইডি) ·
+  কম্পিউটার অপারেটর + আরও ৫টা 
+ পদ (১১২ পদ)
+URL:https://lyannabooks.com/circular/2026-12-07-60db2f/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-07-60db2f/\nমূল নোটিশ: https://alljobs.teletalk.com
+ .bd/media/public/uploads/governments/jobs/advertisement-1796877110825.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: স্ব
+ াস্থ্য প্রকৌশল অধিদপ্তর (এই
+ চইডি)
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-09-dd8770@lyannabooks.com
+DTSTAMP:20261210T000000Z
+DTSTART;VALUE=DATE:20261231
+DTEND;VALUE=DATE:20270101
+SUMMARY:আবেদনের শেষ দিন: মাদ্রাসা
+  শিক্ষা অধিদপ্তর · প্রশাসনি
+ ক কর্মকর্তা + আরও ৪টা পদ (৬ পদ)
+URL:https://lyannabooks.com/circular/2026-12-09-dd8770/
+DESCRIPTION:বিস্তারিত: https://lyannabooks.com/circular/2
+ 026-12-09-dd8770/\nমূল নোটিশ: https://dme.teletalk.com.bd/
+ dme_2026/docs/DME20261209.pdf
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:কাল আবেদনের শেষ দিন: মাদ
+ ্রাসা শিক্ষা অধিদপ্তর
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:2026-12-06-2ab67b@lyannabooks.com
 DTSTAMP:20261208T000000Z
 DTSTART;VALUE=DATE:20270107
