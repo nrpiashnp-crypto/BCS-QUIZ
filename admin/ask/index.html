@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#13294b">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>লেখককে প্রশ্ন: অ্যাডমিন · লিয়ানা বুকস</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/logo/final-icon.svg" type="image/svg+xml">
+<script>/* ফন্ট: কম দামি ফোন/ধীর নেটে হালকা রূপ (tools/font_mode.py) */!function(){var n=navigator,c=n.connection||{},l=c.saveData||/2g/.test(c.effectiveType)||c.downlink<1||n.deviceMemory<=2;try{var q=location.search.match(/[?&]font=(lite|full|auto)/);if(q)localStorage.lyFont=q[1]=='auto'?'':q[1];if(localStorage.lyFont)l=localStorage.lyFont=='lite'}catch(e){}if(l)document.documentElement.classList.add('ly-lite');document.write(l?'<link rel="stylesheet" href="/fonts/lite.css">':'<link rel="preload" href="/fonts/AnekBangla-bengali.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/fonts.css">')}()</script><noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+<style>
+/* লেখককে প্রশ্ন: অ্যাডমিন (PIASH, ২০২৬-১২-০৭)। ছাত্রদের পাঠানো প্রশ্ন পড়া আর উত্তর লেখা; উত্তর ছাত্র নিজের পাতায় (/ask/) দেখে।
+   পথ /api/admin/ask (functions/api/admin/ask.js → functions/api/ask/[[p]].js); শুধু ADMIN_EMAILS-এর ইমেইল। */
+body{margin:0;background:#fbfaf7;color:#1d1f21;font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:16px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 80px;box-sizing:border-box}
+h1{font-family:'Tiro Bangla',Georgia,serif;font-weight:400;font-size:26px;margin:4px 0 4px;color:#13294b}
+.sub{color:#5f6366;font-size:14px;margin:0 0 12px}
+.tabs{display:flex;gap:8px;margin:8px 0 12px}
+.tabs button{flex:1;min-height:44px;border:1.4px solid #13294b;border-radius:3px;background:#fff;color:#13294b;font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#13294b;color:#fff}
+.it{background:#fff;border:1px solid #d9d6cf;border-radius:3px;padding:14px;margin:12px 0}
+.it .q{margin:0;font-size:17px;line-height:1.65;white-space:pre-line}
+.meta{margin:6px 0 0;font-size:13px;color:#5f6366;line-height:1.6;word-break:break-word}
+.it label{display:block;margin:12px 0 4px;font-weight:600;color:#13294b;font-size:14px}
+.it textarea{display:block;width:100%;box-sizing:border-box;min-height:130px;padding:10px;border:1px solid #b9b2a3;border-radius:3px;font:inherit;font-size:16px;line-height:1.6;resize:vertical}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1;min-height:44px;border-radius:3px;font:inherit;font-weight:600;cursor:pointer;border:1.4px solid #13294b}
+.row .go{background:#13294b;color:#fff}.row .no{background:transparent;color:#13294b}
+.msg{font-size:14px;margin:8px 0 0}.msg.bad{color:#a32b2b}
+.done{opacity:.55}
+</style>
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<div class="adbar"><a class="adback" href="/admin/">← Admin</a><span class="adname">লেখককে প্রশ্ন</span></div>
+<main class="wrap">
+<h1>লেখককে প্রশ্ন</h1>
+<p class="sub">ছাত্ররা <a href="/ask/">/ask/</a> পাতা থেকে পাঠায়। এখানে উত্তর লিখে "উত্তর পাঠান" চাপলে ছাত্র নিজের পাতায় দেখতে পায়। ইমেইল শুধু আপনি দেখেন।</p>
+<div class="tabs" role="group" aria-label="অবস্থা">
+<button type="button" data-st="new" aria-pressed="true">নতুন</button>
+<button type="button" data-st="ans" aria-pressed="false">উত্তর দেওয়া</button>
+<button type="button" data-st="no" aria-pressed="false">বাদ</button>
+</div>
+<p class="msg" id="msg" role="status"></p>
+<div id="list"></div>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var bn=function(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})};
+var when=function(t){return t?new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',dateStyle:'medium',timeStyle:'short'}):''};
+var st='new';
+function item(x){
+  return '<form class="it" data-id="'+x.id+'"><p class="q">'+esc(x.q)+'</p>'+
+    '<p class="meta">নাম: <b>'+esc(x.name)+'</b>'+(x.gname&&x.gname!==x.name?' (Google-এ: '+esc(x.gname)+')':'')+
+    '<br>ইমেইল: '+esc(x.email||'')+'<br>পাঠানো: '+when(x.ts)+(x.ats?'<br>উত্তর: '+when(x.ats):'')+'</p>'+
+    '<label>উত্তর</label><textarea name="ans" maxlength="4000">'+esc(x.ans||'')+'</textarea>'+
+    '<div class="row"><button class="go" type="submit">'+(x.st==='ans'?'উত্তর বদলান':'উত্তর পাঠান')+'</button>'+
+    (x.st==='no'?'<button class="no" type="button" data-st="new">ফেরত আনুন</button>':'<button class="no" type="button" data-st="no">বাদ</button>')+'</div>'+
+    '<p class="msg" aria-live="polite"></p></form>';
+}
+function post(b){
+  return fetch('/api/admin/ask',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){j._s=r.status;return j})});
+}
+function done(f,j,word){
+  var m=f.querySelector('.msg');
+  if(j._s===200&&j.ok){m.className='msg';m.textContent=word;f.classList.add('done');f.querySelectorAll('button,textarea').forEach(function(e){e.disabled=true})}
+  else{m.className='msg bad';m.textContent=j.error==='ans'?'উত্তর লিখুন (৪০০০ অক্ষরের মধ্যে)।':'হয়নি ('+bn(j._s)+')।'}
+}
+$('list').addEventListener('submit',function(e){
+  e.preventDefault();var f=e.target;
+  post({id:+f.getAttribute('data-id'),st:'ans',ans:f.elements.ans.value.trim()}).then(function(j){done(f,j,'উত্তর গেছে। ছাত্র /ask/ পাতায় দেখবে।')});
+});
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-st]');if(!b)return;var f=b.closest('form');
+  post({id:+f.getAttribute('data-id'),st:b.getAttribute('data-st')}).then(function(j){done(f,j,b.getAttribute('data-st')==='no'?'বাদ দেওয়া হলো।':'নতুন তালিকায় ফেরত গেল।')});
+});
+function load(){
+  $('msg').className='msg';$('msg').textContent='';$('list').innerHTML='';
+  fetch('/api/admin/ask?st='+st,{credentials:'same-origin',cache:'no-store'}).then(function(r){
+    if(r.status===401)throw 'login';if(r.status===403)throw 'admin';if(!r.ok)throw 'err';return r.json();
+  }).then(function(j){
+    var rows=j.rows||[];
+    $('msg').textContent=rows.length?bn(rows.length)+'টি':'এখানে কিছু নেই।';
+    $('list').innerHTML=rows.map(item).join('');
+  }).catch(function(e){
+    $('msg').className='msg bad';
+    $('msg').innerHTML=e==='login'?'আগে <a href="/account/">লগইন</a> করুন (অ্যাডমিন ইমেইল দিয়ে)।':e==='admin'?'এই ইমেইল অ্যাডমিন তালিকায় নেই।':'সার্ভারে সমস্যা, একটু পরে আবার চেষ্টা করুন।';
+  });
+}
+document.querySelector('.tabs').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;st=b.getAttribute('data-st');
+  document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});load();
+});
+load();
+})();
+</script>
+</body>
+</html>
