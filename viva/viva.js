@@ -15,16 +15,19 @@
     if(e.t)bits.push('কারিগরি/পেশাগত');
     if(e.m)bits.push('বোর্ড '+e.m);
     var q=e.q.map(function(r){
-      var t=esc(r[0]), m='';
-      if(r[1]===0)m=' <span class="vv-no">পারেননি</span>'; else if(r[1]===2)m=' <span class="vv-no">আংশিক</span>';
-      return '<li>'+(r[2]?'<span class="vv-ch">চেয়ারম্যান:</span> ':'')+t+m+'</li>'}).join('');
+      var m='';
+      if(r.s===0)m=' <span class="vv-no">পারেননি</span>'; else if(r.s===2)m=' <span class="vv-no">আংশিক</span>';
+      var ans='';
+      if(r.u)ans+='<div class="vv-u"><b>প্রার্থী:</b> '+esc(r.u)+'</div>';
+      if(r.a)ans+='<div class="vv-a"><b>সম্ভাব্য উত্তর:</b> '+esc(r.a)+'</div>';
+      return '<li>'+(r.c?'<span class="vv-ch">চেয়ারম্যান:</span> ':'')+esc(r.t)+m+ans+'</li>'}).join('');
     return '<details class="vv-e"><summary><b>অভিজ্ঞতা '+bn(n)+'</b><span>'+(bits.length?bits.join('; ')+'। ':'')+bn(e.q.length)+'টা প্রশ্ন</span></summary><ol>'+q+'</ol></details>';
   }
   function match(e){
     var c=cad&&cad.value;
     if(c==='t'){if(!e.t)return false}else if(c&&!(e.c&&e.c.indexOf(c)>-1))return false;
     var s=qin.value.trim(); if(!s)return true;
-    return e.q.some(function(r){return r[0].indexOf(s)>-1})||(e.s&&e.s.indexOf(s)>-1);
+    return e.q.some(function(r){return r.t.indexOf(s)>-1||(r.a&&r.a.indexOf(s)>-1)||(r.u&&r.u.indexOf(s)>-1)})||(e.s&&e.s.indexOf(s)>-1);
   }
   var data=[],next=1,gen=0;
   function filtering(){return !!(qin.value.trim()||(cad&&cad.value))}
